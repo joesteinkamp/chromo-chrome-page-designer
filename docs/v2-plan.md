@@ -1,26 +1,40 @@
 # Page Designer v2 plan
 
-**Status:** proposal, December 23, 2026. Nothing here is built yet.
+**Status:** proposal, revised December 23, 2026. Nothing here is built yet.
 
 ## The idea
 
-Page Designer v2 turns the browser tab you already have open into the design tool for your local app. You select, drag and edit as you do today. The coding agent already installed on your computer changes the real code, and the page hot reloads. Zoom out and the tab becomes a canvas showing every page and every variant, live.
+Page Designer v2 turns the browser tab you already have open into the design tool for your local app.
 
-Two things set it apart:
+- **On the page:** select, drag and edit as you do today. The coding agent already installed on your computer changes the real code, and the page hot reloads.
+- **On the canvas:** zoom out to see every page live, beside variants and new designs that are not in code yet. The canvas is a JSON file in your repo that you and your agents both edit.
 
-- **You stay in the browser.** There is no new app to live in. Gui and T3 Code are both separate apps built around a chat.
-- **Variants sit side by side.** Gui flips through variants one at a time. Its README lists "Parallel variations" under "Not yet", and its docs plan a side-by-side grid. The gap is real, but it may not last.
+What sets it apart:
 
-What we will not build: a terminal, a file tree, a code editor or a general chat app. The agent gets a small prompt box attached to the selection and a compact activity list.
+| | Works in your browser | Changes real code | Live variants side by side | Canvas uses your real components |
+|---|---|---|---|---|
+| **Gui** | No, separate app | Yes | No, one at a time | No, canvas frames are separate HTML files |
+| **pen.dev** | No, app or editor extension | Through an agent | No | No, an agent redraws them as design layers |
+| **Page Designer v2** | Yes | Yes | Yes | Yes |
+
+What we will not build: a terminal, a file tree, a code editor or a general chat app.
+
+## Decisions made
+
+1. **Before is your own checkout.** All code edits happen in a separate copy until you choose Keep.
+2. **Any codebase.** If it runs on localhost, it works. Framework support adds precision and is never required.
+3. **Agents work the way T3 Code does it.** We use the programs already installed and signed in on your computer.
+4. **The canvas is our own JSON format,** stored in the codebase, with real design tools.
 
 ## How it feels to use
 
-1. In your project folder, run `npx chromo` (working name). It finds your running dev server, or starts one, and opens it in Chrome.
-2. Select a card. Drag its padding, or type "make this feel calmer". The change is written to code and the page updates.
-3. Hold a key to see **Before**. Release it to see **After**.
-4. Switch to **Canvas**. The tab zooms out to show all your pages.
-5. Select the hero and ask for four variants. Four live frames appear beside the original. Edit any of them by hand, then choose **Use this**.
-6. Choose **Keep changes**. They land in your own checkout, uncommitted, for you to review.
+1. In your project folder, run `npx chromo` (working name). It finds your running local site, or starts it, and opens it in Chrome.
+2. Pick Claude, Codex or another agent from the menu. No keys and no new login.
+3. Select a card and drag its padding, or type "make this feel calmer". The code changes and the page updates.
+4. Hold a key to see **Before**. Release it to see **After**.
+5. Switch to **Canvas**. Every page is there, live. Ask for four variants of the hero and they appear side by side.
+6. Draw a new pricing page next to them using your real buttons and cards. Choose **Build this**, and the agent writes it.
+7. Choose **Keep changes**. They land in your checkout, uncommitted, for you to review.
 
 Copying instructions and MCP keep working on any website, with no companion installed.
 
@@ -34,114 +48,190 @@ Extension worker ◄──► Side panel (properties, prompt, activity)
    │  authenticated WebSocket, loopback only
    ▼
 Companion (`npx chromo`, runs on your computer)
-   ├─ Agents      drives your installed Claude Code, Codex and others
+   ├─ Agents      drives your installed CLIs
    ├─ Workspaces  Before and After copies, checkpoints, Keep
-   ├─ Servers     starts, watches and stops dev servers
-   ├─ Source      element → file and line, direct edits
-   ├─ Canvas      serves the canvas page
-   └─ MCP         the existing tools, now local
+   ├─ Servers     starts, watches and stops local servers
+   ├─ Canvas      serves the canvas, owns the design file
+   ├─ Source      element → code, using adapters where available
+   └─ MCP         existing tools plus canvas tools
 ```
 
-An extension cannot start programs or read a project folder, so the **companion** is unavoidable. It is a small Node program in this repo, sharing message types with the extension. It must own the project path too, because Chrome's folder picker never reveals one.
+An extension cannot start programs or read a project folder, so the **companion** is unavoidable. It is a small Node program in this repo. Your project does not need to use Node.
 
 ## What I tested
 
-I built a throwaway extension and ran it in Chrome 159 on Linux, with small Vite 8 and Next 16 apps.
+I ran a throwaway extension in Chrome 159 on Linux against small Next 16, Vite 8 and plain static sites.
 
-| Question | Result | What it means |
-|---|---|---|
-| Can live localhost pages sit on a zoomed canvas? | Yes, including pages that forbid framing, once the extension removes those headers | The canvas can use real pages, not pictures |
-| Does hot reload reach every frame? | Yes. One edit updated all four Vite frames | Agent edits appear across the canvas |
-| Do clicks land correctly at 25% zoom? | Yes. Frames report their own unscaled coordinates | The current element picker should carry over |
-| Can one page show different variants in different frames? | Yes, using a per-frame name. It survived navigation and reload | Side-by-side variants need only one dev server |
-| Would Gui's variant switch work here? | No. It uses `localStorage`, which all frames of an app share | We need our own switch |
-| Can an extension page host the canvas? | Partly. The server gets login cookies, but page scripts cannot read any cookies | Host the canvas on localhost, where cookies worked fully |
-| Can Before and After overlay in one tab? | Yes, a second copy loaded inside the normal tab | The toggle can be instant |
-| Can a second copy share `node_modules` by symlink? | No. Next 16 (Turbopack) failed. A hard-linked copy worked | Copy dependencies, never symlink them |
-| What do many frames cost? | Chrome's page processes used about 640 MB with 6 tiny pages and 920 MB with 30 | Real apps will cost more, so we need a limit on live frames |
-
-**Not tested:** macOS, large or logged-in production apps, trackpad smoothness, and driving an actual agent.
-
-## The five parts
-
-### 1. Live editing with agents
-
-**Connecting to agents.** Use the Agent Client Protocol (ACP) for Codex and others, as both references do. That gives streaming, approvals and cancel through one interface.
-
-**Claude Code needs separate handling.** Anthropic's docs say third-party products may not offer claude.ai login or plan limits through the Agent SDK without approval. They also say users may sign in to the *unmodified Claude Code program* with their own subscription. The common ACP adapter for Claude is built on the Agent SDK. I recommend running the user's installed `claude` program directly, and confirming with Anthropic before launch.
-
-**Two ways an edit reaches code:**
-
-| Edit | Route |
+| Question | Result |
 |---|---|
-| Plain text, or one Tailwind class, with an exact source match | The companion writes it directly |
-| Everything else: drag, layout, component props, prompts | Sent to the agent with the element, source location and before/after values |
+| Can live localhost pages sit on a zoomed canvas? | Yes, including pages that forbid framing, once the extension removes those headers |
+| Does hot reload reach every frame? | Yes. One edit updated all four Vite frames |
+| Do clicks land correctly at 25% zoom? | Yes |
+| Can variants show side by side from one server? | Yes, on a plain static page with no framework |
+| Can a JSON design contain the codebase's real components? | Yes in Next. A real button worked and kept its state, a server component rendered, and design tokens applied |
+| How fast does a design file edit appear? | 127 ms in that small app |
+| What if a component cannot render alone? | It can fail by itself without breaking the rest of the design |
+| Can an extension page host the canvas? | Partly. Page scripts cannot read cookies there, so the companion should serve the canvas on localhost, where they can |
+| Can Before and After overlay in one tab? | Yes |
+| Can the second copy share `node_modules` by symlink? | No, Next 16 failed. A hard-linked copy worked |
+| What do many frames cost? | Chrome's page processes used about 640 MB with 6 tiny pages and 920 MB with 30. Real apps will cost more |
 
-**Making human and agent edits coexist.** Today a manual edit is an inline `!important` style. If the agent then changes the same property, the override hides the result. So each edit moves through *draft → writing → verified*. When hot reload lands, we remove the override and check the real page matches. If it does not, the edit is flagged rather than quietly lost.
+**Not tested:** macOS, large or logged-in apps, trackpad smoothness, driving an actual agent, and real components outside Next.
 
-Agent work shows as a labeled outline on the element. You can keep editing elsewhere; edits to that same element queue until the agent finishes.
+## The parts
 
-**Undo.** The companion snapshots files before and after each agent turn, outside your Git history. Undo restores only what that turn changed.
+### 1. Agents, the T3 Code way
 
-### 2. Working on your local project
+T3 Code has no agent login of its own. It launches the program you already installed, and that program uses its own saved sign-in. We do the same, with the same connection for each agent:
 
-- `npx chromo` in a folder connects that project. Recent projects can be reopened from the panel while the companion is running.
-- It detects the framework, package manager and dev command, and asks before the first run.
-- React with Next.js or Vite comes first. Other frameworks still get prompts and visual edits, but less precise source matching.
-- **Existing gap:** we read source locations from a React field that React 19 removed. Exact file and line needs React 19's debug stack plus source maps. Everything else depends on this, so it comes first.
+| Agent | How it connects |
+|---|---|
+| Claude Code | Anthropic's client library, pointed at your installed `claude` |
+| Codex | Your installed `codex`, through its `app-server` mode |
+| OpenCode, Grok Build, Kiro and others | Follow T3 Code's connection for each |
+| Anything else | Agent Client Protocol (ACP), from its registry or a local command |
+
+**Switching agents:**
+
+- One menu lists the agents found on your computer, with their models and sign-in status.
+- You can switch in the middle of a conversation. The same agent resumes its own session. A different one receives a trimmed copy of the conversation, as in T3 Code.
+- Each agent declares what it supports, and the panel shows only those options.
+- Permission modes match T3 Code: Supervised, Auto-accept edits, Auto and Full access. I suggest starting on Auto-accept edits, where T3 Code starts on Full access.
+
+**Two ways a page edit reaches code:** plain text with one exact match is written directly. Everything else goes to the agent with the element, its likely source and the before/after values.
+
+**Human and agent edits together.** Today a manual edit is an inline `!important` style, which would hide the agent's result. In v2 each edit moves through *draft → writing → verified*. When the page reloads, we remove the override and check that the real page matches. If it does not, the edit is flagged.
+
+**Undo.** The companion snapshots files around each agent turn, outside your Git history.
+
+### 2. Any codebase
+
+| Works everywhere | Better with an adapter |
+|---|---|
+| Select and edit visually | Exact file and line, instead of the agent searching |
+| Prompt an agent, hot reload or auto refresh | Editing component props |
+| Before and after | A complete page list from route files |
+| Canvas, variants and drawing | Placing live components on the canvas |
+
+Without an adapter, the agent finds the code from the element's text, classes and structure. Pages come from links, the sitemap and where you browse.
+
+We already detect React, Vue and Svelte components. React 19 removed the field we use for source locations, so that adapter needs repair first.
 
 ### 3. Before and after
 
-**Before is your own checkout. After is a separate Git worktree where all edits happen.** Your files stay untouched until you choose Keep.
+**Before is your checkout. After is a separate Git worktree where all code edits happen.**
 
-- **Start:** the worktree begins from your current state, including uncommitted and new files.
-- **Setup:** copy dependencies (a space-saving clone where the disk supports it, otherwise a fresh install), copy ignored `.env` files, and run an optional setup command.
-- **Run:** start a second dev server on a free port.
-- **Toggle:** both copies stay loaded at the same route and scroll position. A split view uses the same pieces.
-- **Keep:** apply the difference to your checkout, uncommitted. If you changed the same lines meanwhile, show the conflict and change nothing.
-- **Discard:** remove the worktree after confirming.
+- **Start:** After begins from your current state, including uncommitted and new files.
+- **Setup:** copy dependencies and ignored `.env` files, or run a setup command you provide.
+- **Run:** start a second server on a free port.
+- **Toggle:** both copies stay loaded at the same page and scroll position. A split view uses the same pieces.
+- **Keep:** apply the changes to your checkout, uncommitted. If you changed the same lines, show the conflict and change nothing.
+- **Discard:** remove the copy after confirming.
 
-**Limits to state plainly in the product:**
+**Limits:**
 
-- Both copies use the same database and backend unless the project separates them. Before/After compares code, not data.
-- Copies on `localhost` share cookies across ports, but not `localStorage`. Some logins will need a second sign-in.
-- Fixed ports, OAuth callbacks and Docker setups may block a second copy. Those projects use **in-place mode**: edits go to your checkout, protected by undo, with a screenshot as Before.
-- Dev servers write files of their own. Next 16 generated an `AGENTS.md` in my test. Keep must leave these out.
+- Both copies use the same database unless the project separates them.
+- Copies share cookies but not `localStorage`, so some logins will need a second sign-in.
+- Fixed ports, login callbacks or Docker can block a second copy. Those projects use **in-place mode**: edits go to your checkout with undo, and Before is a screenshot.
+- Servers create files of their own. Keep must leave those out.
 
-### 4. Canvas
+### 4. The canvas file
 
-A second mode of the same tab, served by the companion on `localhost`.
+Each canvas is one readable JSON file, such as `design/home.canvas.json`, with images in `design/assets/`. It borrows good ideas from both references:
 
-- **Finding pages:** read the framework's route files, then add links found on loaded pages and pages you visit. A route like `/blog/[slug]` uses a real example link or asks for one.
-- **Frames:** real pages at a fixed device size. Frames do not stretch to full page height by default, because that breaks full-height sections. An "expand" option shows the whole page.
-- **Navigation:** Figma's pan, zoom, fit and select shortcuts. Double-click enters a frame to edit it. Escape returns.
-- **Performance:** frames near the view are live and the rest are stills. Start with a limit of 12 live frames, then tune it on real projects.
-- **Same tools:** the side panel edits whichever frame is selected.
+- **From Gui:** a plain file in the repo, agent tools for changing it, and view position stored elsewhere so panning never creates a Git change.
+- **From pen.dev:** a tree of typed objects with stable IDs, auto layout, components with overrides and slots, variables, and notes for agents.
 
-**Changes needed in today's code:**
+**The main difference:** pen.dev has its own drawing model, and code is translated into it. Ours uses CSS layout and points at your real components and tokens, so there is less to translate when an agent builds it.
 
-- Script injection targets every frame in a tab, and token edits always go to the top frame. On the canvas, the top frame is the canvas itself.
-- Saved edits are keyed by URL alone, so two variants of one page would overwrite each other. The key must become project + copy + route + variant.
-- Selection outlines must counter-scale so they stay visible when zoomed out.
+```json
+{
+  "version": 1,
+  "name": "Pricing refresh",
+  "nodes": [
+    { "id": "home", "type": "page", "route": "/", "x": 0, "y": 0, "width": 1440, "height": 900 },
+    {
+      "id": "pricing", "type": "frame", "name": "New pricing page", "status": "idea",
+      "x": 1520, "y": 0, "width": 1440,
+      "style": { "display": "flex", "flexDirection": "column", "gap": "var(--space-6)" },
+      "context": "Annual billing is the default.",
+      "children": [
+        { "id": "title", "type": "text", "text": "Simple pricing", "style": { "color": "var(--brand)" } },
+        { "id": "buy", "type": "component", "ref": "components/Button#Button", "props": { "label": "Buy" } }
+      ]
+    }
+  ]
+}
+```
 
-### 5. Variants on the canvas
+| Object | What it is |
+|---|---|
+| `page` | A live page of your app |
+| `variants` | A set of live variants, linked to the element they came from |
+| `component` | A real component from your codebase |
+| `frame`, `group`, `section` | Containers. Frames have auto layout |
+| `rect`, `ellipse`, `line`, `path`, `image`, `icon`, `text` | Drawing objects |
+| `note` | Guidance for people and agents, never built |
 
-Select an element, ask for options, and each one appears as a live frame beside the original.
+**Rules that keep it trustworthy:**
 
-- **Default: one copy, many variants.** The agent writes each variant as its own component file behind a small switch. Each frame tells the switch which to show, so all of them run from one dev server.
-- **For big changes: one worktree per variant.** Use this when variants change global styles, tokens or page structure, or when several agents work in parallel. Each needs its own server, so limit it to three at first.
-- **Actions:** edit by hand, ask for changes to one, make more like this, combine two, or **Use this**.
-- **Use this** keeps the chosen version and removes the other files and the switch. The result is checked for leftovers and can be undone.
-- **Shared state:** variants in one copy share login and `localStorage`, so changing a stored setting in one can affect the others.
+- **Code wins for anything built.** The file is a reference for what does not exist yet, not a second copy of your app. We will not attempt two-way sync.
+- **Designs have a status:** idea, building, built. A built design links to its page or component so you can compare them.
+- **The file saves straight to your checkout,** because it is design work and not app code. Agents get it through canvas tools, and it is not part of Keep.
+- **People and agents edit by object.** Changes to different objects merge. A broken hand edit is reported and never overwrites the last good version.
+- **Clean Git diffs:** stable IDs, stable ordering and no view position.
+
+### 5. Design tools
+
+The goal is Figma-level comfort for interface design. Matching all of Figma would swallow the project, so the tools come in tiers:
+
+| Tier | Tools |
+|---|---|
+| **Core** | Frames, auto layout, shapes, lines, text, images, icons, components. Pan and zoom, multi-select, snapping, align, layers, groups, copy/paste, undo, Figma shortcuts |
+| **Advanced** | Pen tool, boolean shapes, masks, design-only components with overrides, responsive previews, import from `.pen`, SVG and Figma |
+| **Not planned** | Live multiplayer, plugins, prototyping links, complex vector networks |
+
+**We already have a head start.** The canvas draws with normal web elements, so today's selection, snapping, layers, auto layout, color, type and effects controls can be adapted to it.
+
+**Pulling from the codebase:**
+
+- **Tokens:** colors, spacing, type and shadows come from CSS variables and the styles in use. Pickers show these first, and choosing one saves the token, not its value.
+- **Icons and fonts:** the project's own icon set and fonts come first.
+- **Components, with an adapter:** the companion adds a temporary preview page to the After copy, which draws the design using your real components. Keep leaves it out. In-place mode uses captured components instead.
+- **Components, in any codebase:** pick an element on a live page and save it as a component. It is a snapshot that keeps its link to the original, not a running component.
+- **Storybook:** if the project has it, use its examples as the component library.
+
+**Moving between design and code:**
+
+- **Build this:** sends the selected design to the agent as structure, a picture, and the components and tokens it uses. The result appears live beside the design.
+- **Bring to canvas:** copies part of a live page into editable layers, so you can explore without touching code.
+
+### 6. Variants
+
+Select a page element or a design, ask for options, and each one appears beside the original.
+
+- **How it works:** the agent writes each version into the page, labeled, with all but the original hidden. Each canvas frame reveals a different one. This needs no framework, one server, and your normal page looks unchanged.
+- **Bigger changes:** use a separate copy per variant for global styles or page structure, or when several agents work at once. Limit this to three at first.
+- **Actions:** edit by hand, ask for changes to one, combine two, or **Use this**, which keeps one and removes the rest.
+- **Quick sketches:** variants can also be canvas designs, so you can explore before writing code.
+- **Limit:** variants in one copy share login and saved settings, and hidden versions still load. Elements that use unique IDs or play media need care.
+
+### 7. Canvas behavior
+
+- Live pages use a fixed device size. "Expand" shows the full page.
+- Double-click enters a page to edit it, and Escape returns.
+- Frames near the view are live and the rest are still images. Start with 12 live frames and tune on real projects.
+
+**Changes needed in today's code:** script injection and token edits assume the app is the top page of the tab, which is not true on the canvas. Saved edits are keyed by URL alone, so two variants of one page would overwrite each other.
 
 ## Security
 
-The companion can run agents that execute commands, so this is a launch requirement.
+The companion runs agents that can execute commands, so this is a launch requirement.
 
 - Listen on loopback only, check request origins, and require a pairing token. Websites must never be able to reach it.
-- Never expose agent control through the hosted relay. Today's relay accepts any origin, listens on all network interfaces, and treats the user ID in the URL as the only credential. That is not enough for running code.
-- Treat page content as untrusted when it goes into a prompt.
-- Ask before running a project's commands for the first time. Show agent approvals in the panel.
+- Never expose agent control through the hosted relay. Today's relay accepts any origin, listens on all network interfaces, and treats the user ID in the URL as the only credential.
+- Treat page content and canvas files as untrusted when they go into a prompt.
+- Ask before running a project's commands for the first time.
 - Remove framing and content security headers only for the connected project's own frames.
 
 ## Build order
@@ -150,43 +240,42 @@ Each milestone is usable on its own.
 
 | | Milestone | Done when |
 |---|---|---|
-| **0** | **Foundations:** React 19 source locations, new edit keys, frame-aware messaging | Selecting an element in a Next 16 and a Vite app gives the right file and line |
-| **1** | **Live agent:** companion, pairing, Claude Code, prompt on selection, direct text edits, undo. In-place mode | A drag and a prompt both become code and hot reload, with no copy and paste |
-| **2** | **Before and after:** worktree, second server, toggle, Keep, Discard | Works on three real projects, including one with uncommitted changes |
-| **3** | **Canvas:** route discovery, live frames, stills, editing in a frame | A 20-page app pans smoothly, and an edit in a frame reaches code |
-| **4** | **Variants:** switch, side-by-side frames, Use this | Four hero variants, one edited by hand, one kept, no leftover code |
-| **5** | **Breadth:** Codex and other agents, a worktree per variant, more frameworks | Two agents work on two variants at once |
+| **0** | **Foundations:** new edit keys, frame-aware messaging, React 19 source repair | Selecting an element gives exact source in React 19, and useful search hints in a non-JavaScript app |
+| **1** | **Live agents:** companion, pairing, Claude Code, Codex and ACP, switching, undo. In-place mode | The same edit works through two agents, switching mid-conversation, with no copy and paste |
+| **2** | **Before and after:** second copy, toggle, Keep, Discard | Works on your test projects, including one with a login |
+| **3** | **Canvas and its file:** live pages, sections, notes, agent canvas tools | A 20-page app pans smoothly, and you and an agent can edit the file at the same time |
+| **4** | **Variants** | Four hero variants, one edited by hand, one kept, no leftover code |
+| **5** | **Core design tools,** codebase components and tokens, Build this, Bring to canvas | You design a new page from real components and the agent builds it |
+| **6** | **Advanced tools,** more adapters, a copy per variant | Set by what people miss most |
 
-Milestone 1 uses in-place mode on purpose. It proves the main loop sooner, and in-place mode is needed permanently as the fallback.
-
-If speed to the headline feature matters most, build 4 before 2. Variants depend on the canvas, not on worktrees. The cost is that early variants are written straight into your checkout.
+Milestone 5 is the largest by far. The file format arrives in milestone 3 so that pages and variants never need migrating.
 
 ## Biggest risks
 
 | Risk | Response |
 |---|---|
-| The second copy will not run on many real projects | Test on your own projects early in milestone 2, and keep in-place mode good |
-| Real pages are too heavy for a canvas | Test a large app before building canvas controls. If 12 live frames is too many, use more stills |
-| Installing a companion loses non-technical designers | Keep no-install mode, start with `npx`, then consider an installer that Chrome can launch itself |
-| Claude subscription rules | Run the unmodified program and get written confirmation |
-| Gui ships side-by-side variants first | Keep milestones 1, 3 and 4 narrow |
+| Design tools grow without end | Hold to the core tier. Real components and tokens matter more than vector features |
+| The design file and code drift apart | Code wins, status is visible, and there is no two-way sync |
+| Real pages are too heavy for a canvas | Test a large app before milestone 3, and use more still images if needed |
+| The second copy will not run on some projects | Keep in-place mode good permanently |
+| Components need app data or login to render | Contain the failure, then offer a captured version |
+| Installing a companion loses non-technical designers | Keep no-install mode. Later, an installer Chrome can launch itself |
 
 ## Borrowing from the references
 
-- **Gui** (Apache 2.0): React 19 source matching, checkpoints, direct text edits, and the prompts and checks around variants. Copied code must keep its license notices.
-- **T3 Code** (MIT): agent process handling, worktree setup and cleanup.
+- **T3 Code** (MIT): agent connections, switching, conversation handoff, worktree setup.
+- **Gui** (Apache 2.0): React 19 source matching, checkpoints, canvas file handling, variant prompts.
+- **pen.dev:** ideas from the published format only. No code, and our format is separate.
 
-Borrow specific pieces rather than forking either one. Both are large desktop products built around chat.
+Copied code must keep its license notices. Borrow specific pieces rather than forking either app.
 
-## Decisions needed
+## Still needed
 
-1. **Is Before your own checkout, with edits in a separate copy?** I recommend yes. The alternative edits your checkout directly and freezes a copy as Before. Hot reload then happens in your usual server, but unfinished agent work sits in your files.
-2. **Before/After first, or variants first?** I recommend the order above, because Keep and Discard make agent edits safe.
-3. **Next.js and Vite with React only at launch?** I recommend yes.
-4. **Which projects should we test on?** Two or three real ones, ideally including one with a login.
+- Two or three real projects to test on, named before milestone 2. One should have a login.
 
 ## Sources
 
-- Gui at `3c892a8`: [README](https://github.com/brijr/gui/blob/3c892a8/README.md), [variations](https://github.com/brijr/gui/blob/3c892a8/docs/variations.md), [architecture](https://github.com/brijr/gui/blob/3c892a8/docs/architecture.md)
-- T3 Code at `9f25a242`: [README](https://github.com/pingdotgg/t3code/blob/9f25a242/README.md), [providers](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/internals/03_providers.md)
-- Anthropic: [legal and compliance](https://code.claude.com/docs/en/legal-and-compliance), [Agent SDK overview](https://code.claude.com/docs/en/agent-sdk/overview)
+- T3 Code at `9f25a242`: [Claude](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-claude.md), [Codex](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-codex.md), [ACP](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-acp.md), [handoffs](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/portable-handoffs.md), [permission modes](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/permission-modes.md)
+- Gui at `3c892a8`: [variations](https://github.com/brijr/gui/blob/3c892a8/docs/variations.md), [architecture](https://github.com/brijr/gui/blob/3c892a8/docs/architecture.md)
+- pen.dev: [the .pen format](https://docs.pencil.dev/for-developers/the-pen-format), [design and code](https://docs.pencil.dev/design-and-code/design-to-code)
+- Anthropic: [legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)

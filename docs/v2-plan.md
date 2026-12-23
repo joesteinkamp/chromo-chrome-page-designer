@@ -23,13 +23,13 @@ What we will not build: a terminal, a file tree, a code editor or a general chat
 
 1. **Before is your own checkout.** All code edits happen in a separate copy until you choose Keep.
 2. **Any codebase.** If it runs on localhost, it works. Framework support adds precision and is never required.
-3. **Agents work the way T3 Code does it.** We use the programs already installed and signed in on your computer.
+3. **Agents work the way T3 Code and Gui do it.** We use the programs already installed and signed in on your computer. Claude Code, Codex, Cursor, Grok Build and Antigravity are all supported from the first agent milestone.
 4. **The canvas is our own JSON format,** stored in the codebase, with real design tools.
 
 ## How it feels to use
 
 1. In your project folder, run `npx chromo` (working name). It finds your running local site, or starts it, and opens it in Chrome.
-2. Pick Claude, Codex or another agent from the menu. No keys and no new login.
+2. Pick Claude Code, Codex, Cursor, Grok Build or Antigravity from the menu. No keys and no new login.
 3. Select a card and drag its padding, or type "make this feel calmer". The code changes and the page updates.
 4. Hold a key to see **Before**. Release it to see **After**.
 5. Switch to **Canvas**. Every page is there, live. Ask for four variants of the hero and they appear side by side.
@@ -80,23 +80,38 @@ I ran a throwaway extension in Chrome 159 on Linux against small Next 16, Vite 8
 
 ## The parts
 
-### 1. Agents, the T3 Code way
+### 1. Agents
 
-T3 Code has no agent login of its own. It launches the program you already installed, and that program uses its own saved sign-in. We do the same, with the same connection for each agent:
+We launch the program you already installed, and it uses its own saved sign-in. Page Designer never handles your login.
 
-| Agent | How it connects |
-|---|---|
-| Claude Code | Anthropic's client library, pointed at your installed `claude` |
-| Codex | Your installed `codex`, through its `app-server` mode |
-| OpenCode, Grok Build, Kiro and others | Follow T3 Code's connection for each |
-| Anything else | Agent Client Protocol (ACP), from its registry or a local command |
+| Agent | How we launch it | Sign-in, if needed | Copied from |
+|---|---|---|---|
+| **Claude Code** | Anthropic's client library, pointed at your installed `claude` | `claude auth login` | T3 Code |
+| **Codex** | `codex app-server` | `codex login` | T3 Code |
+| **Cursor** | `cursor-agent acp` | `cursor-agent login` | Gui |
+| **Grok Build** | `grok agent stdio` | `grok login` | Gui |
+| **Antigravity** | `agy acp --process-per-session` (1.5.0 or later) | `agy acp --login` | Gui |
+| **Anything else** | Any command that speaks the Agent Client Protocol (ACP) | Its own | Both |
 
-**Switching agents:**
+**Why Gui's approach for those three.** T3 Code has merged Cursor into Grok Build, runs it through Cursor's SDK, and keeps a separate sign-in for it. It also signs in to Antigravity separately. Gui launches each installed CLI with the login you already have. That also means one shared ACP connection covers all three, plus any custom agent.
 
-- One menu lists the agents found on your computer, with their models and sign-in status.
-- You can switch in the middle of a conversation. The same agent resumes its own session. A different one receives a trimmed copy of the conversation, as in T3 Code.
-- Each agent declares what it supports, and the panel shows only those options.
-- Permission modes match T3 Code: Supervised, Auto-accept edits, Auto and Full access. I suggest starting on Auto-accept edits, where T3 Code starts on Full access.
+**Known traps, already solved in the references:**
+
+- Cursor and Grok can both install a command called `agent`. We use it for Cursor only after checking it belongs to Cursor.
+- Antigravity accepts our canvas and page tools only when launched with one process per session.
+- Old versions can misread launch commands, so we check the minimum version first and offer the update command.
+
+**Managing agents, copied from T3 Code:**
+
+- **Setup screen:** shows each agent as ready, needs sign-in, outdated or not installed. One button starts the maker's own install or sign-in.
+- **One picker:** agents on one side, their models and effort levels on the other, with search and keyboard control.
+- **Switch mid-conversation:** the same agent resumes its own session. A different one receives a trimmed copy of the conversation.
+- **Honest options:** each agent declares what it supports, and the panel shows only that.
+- **Multiple accounts:** add the same agent twice, for example work and personal. This comes after the first release.
+
+**Permissions.** One control offers T3 Code's modes: Supervised, Auto-accept edits, Auto and Full access. Each maps to the agent's own setting, and modes it cannot enforce are hidden. Grok Build takes its mode when a session starts, so changing it resumes the session. Gui found no switchable modes for Cursor, so Cursor's own settings decide what it asks. I suggest starting on Auto-accept edits where available, while T3 Code starts on Full access.
+
+**Same prompt, several agents.** T3 Code can send one prompt to several models, each in its own copy of the project. On our canvas, that becomes Claude, Cursor and Antigravity versions of the same hero, live and side by side.
 
 **Two ways a page edit reaches code:** plain text with one exact match is written directly. Everything else goes to the agent with the element, its likely source and the before/after values.
 
@@ -211,7 +226,7 @@ The goal is Figma-level comfort for interface design. Matching all of Figma woul
 Select a page element or a design, ask for options, and each one appears beside the original.
 
 - **How it works:** the agent writes each version into the page, labeled, with all but the original hidden. Each canvas frame reveals a different one. This needs no framework, one server, and your normal page looks unchanged.
-- **Bigger changes:** use a separate copy per variant for global styles or page structure, or when several agents work at once. Limit this to three at first.
+- **Bigger changes:** use a separate copy per variant for global styles or page structure, or when several agents work at once. Limit this to three at first. This is also how one prompt goes to several agents.
 - **Actions:** edit by hand, ask for changes to one, combine two, or **Use this**, which keeps one and removes the rest.
 - **Quick sketches:** variants can also be canvas designs, so you can explore before writing code.
 - **Limit:** variants in one copy share login and saved settings, and hidden versions still load. Elements that use unique IDs or play media need care.
@@ -241,12 +256,12 @@ Each milestone is usable on its own.
 | | Milestone | Done when |
 |---|---|---|
 | **0** | **Foundations:** new edit keys, frame-aware messaging, React 19 source repair | Selecting an element gives exact source in React 19, and useful search hints in a non-JavaScript app |
-| **1** | **Live agents:** companion, pairing, Claude Code, Codex and ACP, switching, undo. In-place mode | The same edit works through two agents, switching mid-conversation, with no copy and paste |
+| **1** | **Live agents:** companion, pairing, setup screen, picker, switching, undo. Claude Code, Codex, Cursor, Grok Build, Antigravity and custom ACP agents. In-place mode | The same edit works through all five agents, including a mid-conversation switch, with no copy and paste |
 | **2** | **Before and after:** second copy, toggle, Keep, Discard | Works on your test projects, including one with a login |
 | **3** | **Canvas and its file:** live pages, sections, notes, agent canvas tools | A 20-page app pans smoothly, and you and an agent can edit the file at the same time |
 | **4** | **Variants** | Four hero variants, one edited by hand, one kept, no leftover code |
 | **5** | **Core design tools,** codebase components and tokens, Build this, Bring to canvas | You design a new page from real components and the agent builds it |
-| **6** | **Advanced tools,** more adapters, a copy per variant | Set by what people miss most |
+| **6** | **One prompt to several agents,** a copy per variant, multiple accounts, advanced tools, more adapters | Three agents design the same section side by side |
 
 Milestone 5 is the largest by far. The file format arrives in milestone 3 so that pages and variants never need migrating.
 
@@ -258,24 +273,26 @@ Milestone 5 is the largest by far. The file format arrives in milestone 3 so tha
 | The design file and code drift apart | Code wins, status is visible, and there is no two-way sync |
 | Real pages are too heavy for a canvas | Test a large app before milestone 3, and use more still images if needed |
 | The second copy will not run on some projects | Keep in-place mode good permanently |
+| Agent CLIs change often and break connections | Check versions, test each agent against recorded sessions, and keep failures to that one agent |
 | Components need app data or login to render | Contain the failure, then offer a captured version |
 | Installing a companion loses non-technical designers | Keep no-install mode. Later, an installer Chrome can launch itself |
 
 ## Borrowing from the references
 
-- **T3 Code** (MIT): agent connections, switching, conversation handoff, worktree setup.
-- **Gui** (Apache 2.0): React 19 source matching, checkpoints, canvas file handling, variant prompts.
+- **T3 Code** (MIT): Claude Code and Codex connections, agent setup and picker, conversation handoff, worktree setup.
+- **Gui** (Apache 2.0): Cursor, Grok Build and Antigravity connections, React 19 source matching, checkpoints, canvas file handling, variant prompts.
 - **pen.dev:** ideas from the published format only. No code, and our format is separate.
 
 Copied code must keep its license notices. Borrow specific pieces rather than forking either app.
 
 ## Still needed
 
+- Signed-in accounts for all five agents on the computer used for testing.
 - Two or three real projects to test on, named before milestone 2. One should have a login.
 
 ## Sources
 
-- T3 Code at `9f25a242`: [Claude](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-claude.md), [Codex](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-codex.md), [ACP](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-acp.md), [handoffs](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/portable-handoffs.md), [permission modes](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/permission-modes.md)
-- Gui at `3c892a8`: [variations](https://github.com/brijr/gui/blob/3c892a8/docs/variations.md), [architecture](https://github.com/brijr/gui/blob/3c892a8/docs/architecture.md)
+- T3 Code at `9f25a242`: [Claude](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-claude.md), [Codex](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-codex.md), [Grok Build and Cursor](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-grok.md), [Antigravity](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-antigravity.md), [ACP](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-acp.md), [handoffs](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/portable-handoffs.md), [permission modes](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/permission-modes.md)
+- Gui at `3c892a8`: [agent launch settings](https://github.com/brijr/gui/blob/3c892a8/src/main/agents.ts), [supported agents](https://github.com/brijr/gui/blob/3c892a8/docs/using-gui.md#supported-agents), [variations](https://github.com/brijr/gui/blob/3c892a8/docs/variations.md), [architecture](https://github.com/brijr/gui/blob/3c892a8/docs/architecture.md)
 - pen.dev: [the .pen format](https://docs.pencil.dev/for-developers/the-pen-format), [design and code](https://docs.pencil.dev/design-and-code/design-to-code)
 - Anthropic: [legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)

@@ -286,7 +286,7 @@ Most reviewers do not have the repo. They are looking at a deployed version of t
 
 **Direct:**
 
-- It uses whatever Git login works in the terminal: an SSH key, a saved Git login, or one set up with `glab auth login` or `gh auth login`. The setup screen checks for one and offers the CLI's own browser sign-in, as it does for agents.
+- It uses whatever Git login works in the terminal: an SSH key, a saved Git login, or one set up with `glab auth login` or `gh auth login`. Setup finds one, or creates one through the browser (see part 9).
 - It downloads only the canvas file and the comments branch, never the app's code.
 - It works with any Git host, including self-hosted GitLab, because it is only Git.
 
@@ -296,11 +296,60 @@ Most reviewers do not have the repo. They are looking at a deployed version of t
 - When a teammate with the companion opens that issue in Chrome, the extension offers to add the comments to the canvas.
 - People with no Git account can save a comment file, like PagePin's export, for a teammate to import.
 
-**The real hurdle is installing the companion.** Reviewers will not have Node or a terminal open, so this route needs a normal installer that Chrome can launch by itself. That moves the installer from "later" into the comments milestone.
+**The real hurdle is installing the companion.** Part 9 covers how to make that easy.
 
 **From comment to code.** Locally, **Fix this** sends the comment, element and page to your agent. When you keep the change, the comment resolves with a link to it. A person always chooses what gets fixed, because comment text goes into an agent's prompt.
 
 **Check at work before building:** whether designers can push to a new branch, whether push rules restrict commit messages, authors or branch names, and whether people may install a small desktop program.
+
+### 9. Setup
+
+One setup screen covers the companion, Git and agents, based on T3 Code's agent setup. T3 Code installs agents with one click but only shows a written hint for `gh` and `glab`. We give Git the same one-click treatment.
+
+**Goal:** a designer who has never opened a terminal goes from clicking the extension to posting a comment without typing a command.
+
+**It asks only for what the person needs:**
+
+| "I want to…" | Sets up |
+|---|---|
+| **Leave comments** | Companion, Git sign-in |
+| **Design and edit** | Companion, project folder, one agent. Git sign-in is optional |
+
+**Leaving comments, step by step:**
+
+1. **Install Page Designer Helper.** One download with a normal installer. Chrome starts it when needed, so there is nothing to keep running. Pairing with the extension is automatic.
+2. **Check.** It tries the repo with whatever Git login already exists. If that works, setup is finished.
+3. **Sign in.** One button, **Sign in to GitLab** or **Sign in to GitHub**, opens the host's own page in Chrome.
+4. **Confirm.** It checks that the person can read the canvas and send comments, then returns to the page with comment mode on.
+
+**What happens behind those steps:**
+
+- **Git comes with the helper.** It uses its own private copy, as GitHub Desktop does, so nobody has to install Git or Apple's developer tools.
+- **The right CLI is fetched only when needed.** The pointer file says which host the repo uses, so GitLab users never see GitHub steps. The official `glab` or `gh` download is checked and kept in the helper's own folder, with no admin password.
+- **Sign-in is the CLI's own.** `glab auth login --web` opens gitlab.com and can then supply the login to Git. GitLab's docs say recent versions need no app setup. `gh` has its own browser sign-in.
+- **Existing setups are left alone.** The helper keeps its Git settings separate and never edits the person's own.
+- **Name and email** come from existing Git settings, or are asked once, because some companies reject commits from unknown emails.
+
+**Copied from T3 Code:**
+
+- Each step shows as ready, needs sign-in, outdated or not installed, with one step open at a time.
+- Agents install with their maker's own installer, and **Show details** reveals the exact command.
+- Sign-in pages open only after a click.
+- **Set up all** handles several agents, and **Cancel** stops cleanly.
+- If a tool is missing or signed out later, the message where it failed has a **Fix** button that opens that step.
+
+**When something is blocked, say what to do next:**
+
+| Problem | What the person sees |
+|---|---|
+| Installs are blocked at work | "Comment with a GitLab issue instead", which needs no install |
+| Signed in, but cannot push | "You can view but not send comments." A ready-made message to ask a project owner for access, and the issue option |
+| Company sign-in or VPN needed | The page to open first, then **Try again** |
+| Push rejected by a company rule | The rule in plain words. The comment is kept and can be sent as an issue |
+
+Comments save on the computer first, so a failed setup or push never loses one.
+
+**Cost to plan for:** Mac and Windows installers must be signed, or the computer warns people away. That needs an Apple developer account and a Windows signing certificate.
 
 ## Security
 
@@ -310,6 +359,7 @@ The companion runs agents that can execute commands, so this is a launch require
 - Never expose agent control through the hosted relay. Today's relay accepts any origin, listens on all network interfaces, and treats the user ID in the URL as the only credential.
 - Treat page content and canvas files as untrusted when they go into a prompt.
 - Treat comments as untrusted too, and show the Git account that posted each one, not a typed name.
+- Check every tool we download against a known fingerprint, and sign our own installers.
 - Never read, copy or store Git logins. The companion runs `git` and lets it handle sign-in.
 - Never use the browser's GitLab or GitHub session behind the scenes. The reviewer always clicks Create.
 - Ask before running a project's commands for the first time.
@@ -326,7 +376,7 @@ Each milestone is usable on its own.
 | **2** | **Before and after:** second copy, toggle, Keep, Discard | Works on your test projects, including one with a login |
 | **3** | **Canvas and its file:** live pages, sections, notes, agent canvas tools | A 20-page app pans smoothly, and you and an agent can edit the file at the same time |
 | **4** | **Variants** | Four hero variants, one edited by hand, one kept, no leftover code |
-| **5** | **Comments:** pointer file, view-only canvas on deployed apps, comments over plain Git, prefilled issues, companion installer, Fix this | A teammate without the repo comments on a deployed app from GitLab and GitHub projects, with and without the companion, and an agent fixes it locally |
+| **5** | **Comments:** pointer file, view-only canvas on deployed apps, comments over plain Git, prefilled issues, signed installer, one-click Git setup, Fix this | A teammate without the repo comments on a deployed app from GitLab and GitHub projects, with and without the companion, and an agent fixes it locally. Someone who has never used Git finishes setup alone |
 | **6** | **Core design tools,** codebase components and tokens, Build this, Bring to canvas | You design a new page from real components and the agent builds it |
 | **7** | **One prompt to several agents,** a copy per variant, multiple accounts, advanced tools, more adapters | Three agents design the same section side by side |
 
@@ -347,7 +397,7 @@ Milestone 6 is the largest by far. Comments need only the canvas from milestone 
 
 ## Borrowing from the references
 
-- **T3 Code** (MIT): Claude Code and Codex connections, agent setup and picker, conversation handoff, worktree setup.
+- **T3 Code** (MIT): Claude Code and Codex connections, one-click install and setup screen and picker, conversation handoff, worktree setup.
 - **Gui** (Apache 2.0): Cursor, Grok Build and Antigravity connections, React 19 source matching, checkpoints, canvas file handling, variant prompts.
 - **PagePin** (yours): element fingerprints, separate records for replies and deletes, comment file import and export.
 - **pen.dev:** ideas from the published format only. No code, and our format is separate.
@@ -357,6 +407,7 @@ Copied code must keep its license notices. Borrow specific pieces rather than fo
 ## Still needed
 
 - Who comments most: teammates who can push, or people who cannot. This decides which route gets the most polish.
+- An Apple developer account and a Windows signing certificate, before milestone 5.
 - Your work rules on pushes, branch names and installing desktop programs.
 - Signed-in accounts for all five agents on the computer used for testing.
 - Two or three real projects to test on, named before milestone 2. One should have a login.
@@ -366,6 +417,7 @@ Copied code must keep its license notices. Borrow specific pieces rather than fo
 - T3 Code at `9f25a242`: [Claude](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-claude.md), [Codex](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-codex.md), [Grok Build and Cursor](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-grok.md), [Antigravity](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-antigravity.md), [ACP](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-acp.md), [handoffs](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/portable-handoffs.md), [permission modes](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/permission-modes.md)
 - Gui at `3c892a8`: [agent launch settings](https://github.com/brijr/gui/blob/3c892a8/src/main/agents.ts), [supported agents](https://github.com/brijr/gui/blob/3c892a8/docs/using-gui.md#supported-agents), [variations](https://github.com/brijr/gui/blob/3c892a8/docs/variations.md), [architecture](https://github.com/brijr/gui/blob/3c892a8/docs/architecture.md)
 - pen.dev: [the .pen format](https://docs.pencil.dev/for-developers/the-pen-format), [design and code](https://docs.pencil.dev/design-and-code/design-to-code)
+- Setup: [T3 Code's welcome page](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/welcome-page.md), [dugite, GitHub Desktop's bundled Git](https://github.com/desktop/dugite), [`glab` sign-in](https://docs.gitlab.com/cli/authentication/) (search summary only).
 - GitLab: [creating issues with prefilled links](https://docs.gitlab.com/user/project/issues/create_issues/), [roles](https://docs.gitlab.com/user/permissions). Read through search summaries only. GitHub's prefilled issue links still need checking.
 - PagePin at `560ba13`: [README](https://github.com/joesteinkamp/pagepin/blob/560ba13/README.md)
 - Anthropic: [legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)

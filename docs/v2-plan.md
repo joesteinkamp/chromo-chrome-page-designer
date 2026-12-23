@@ -25,6 +25,7 @@ What we will not build: a terminal, a file tree, a code editor or a general chat
 2. **Any codebase.** If it runs on localhost, it works. Framework support adds precision and is never required.
 3. **Agents work the way T3 Code and Gui do it.** We use the programs already installed and signed in on your computer. Claude Code, Codex, Cursor, Grok Build and Antigravity are all supported from the first agent milestone.
 4. **The canvas is our own JSON format,** stored in the codebase, with real design tools.
+5. **Comments travel through Git,** on GitHub and GitLab, including self-hosted GitLab. No new backend.
 
 ## How it feels to use
 
@@ -35,6 +36,7 @@ What we will not build: a terminal, a file tree, a code editor or a general chat
 5. Switch to **Canvas**. Every page is there, live. Ask for four variants of the hero and they appear side by side.
 6. Draw a new pricing page next to them using your real buttons and cards. Choose **Build this**, and the agent writes it.
 7. Choose **Keep changes**. They land in your checkout, uncommitted, for you to review.
+8. Teammates open the deployed app, see the canvas in view-only mode and leave comments. You see them locally and choose **Fix this**.
 
 Copying instructions and MCP keep working on any website, with no companion installed.
 
@@ -73,10 +75,12 @@ I ran a throwaway extension in Chrome 159 on Linux against small Next 16, Vite 8
 | What if a component cannot render alone? | It can fail by itself without breaking the rest of the design |
 | Can an extension page host the canvas? | Partly. Page scripts cannot read cookies there, so the companion should serve the canvas on localhost, where they can |
 | Can Before and After overlay in one tab? | Yes |
+| Can the canvas open over a strict deployed site? | Yes, with login cookies intact, after removing its framing and content security headers and reloading |
+| Can ten people comment at once? | Force pushing one shared file kept 1 of 10 comments. Normal pushes of one file each, with retry, kept all 10 (local Git, not a real host) |
 | Can the second copy share `node_modules` by symlink? | No, Next 16 failed. A hard-linked copy worked |
 | What do many frames cost? | Chrome's page processes used about 640 MB with 6 tiny pages and 920 MB with 30. Real apps will cost more |
 
-**Not tested:** macOS, large or logged-in apps, trackpad smoothness, driving an actual agent, and real components outside Next.
+**Not tested:** macOS, large or logged-in apps, trackpad smoothness, driving an actual agent, real components outside Next, and comments on a real GitHub or GitLab project.
 
 ## The parts
 
@@ -239,6 +243,61 @@ Select a page element or a design, ask for options, and each one appears beside 
 
 **Changes needed in today's code:** script injection and token edits assume the app is the top page of the tab, which is not true on the canvas. Saved edits are keyed by URL alone, so two variants of one page would overwrite each other.
 
+### 8. Comments and deployed apps
+
+Most reviewers do not have the repo. They are looking at a deployed version of the app, with only the extension installed.
+
+**Finding the canvas.** The app publishes a small pointer file, `chromo.json`, at its site root:
+
+```json
+{
+  "chromo": 1,
+  "host": "https://gitlab.example.com",
+  "provider": "gitlab",
+  "project": "design/storefront",
+  "canvas": "design/home.canvas.json",
+  "version": "<deployed commit>",
+  "clientId": "<public application ID, self-hosted GitLab only>"
+}
+```
+
+- **The pointer is public, so the canvas itself is not deployed.** The extension loads the canvas and comments from Git with the viewer's own access. If you can read the repo, you can see the canvas.
+- The extension checks for the pointer only when someone clicks it, not on every site.
+- The first time, it shows which host and project the site is linked to and asks before signing in. A site could point anywhere, so the canvas file must also list that site as allowed.
+- With no pointer, there is no canvas and no commenting.
+
+**View-only canvas.** It opens over the deployed page in the same tab, so reviewers keep their login. Pages cannot be edited or clicked by accident. Still images are the default, because opening many live pages can affect analytics. Designs that are not built yet appear as saved pictures.
+
+**Saving comments.**
+
+- Comments live on their own branch, `chromo/comments`. The canvas shows them as one more layer.
+- Each comment, reply, resolve and delete is its own small file, added with a normal push and never a force push. Nobody can erase anyone else's comment, and the design file and main branch stay free of comment commits.
+- The companion creates the branch once with no app code in it, which should avoid most builds and preview deployments. Some hosts may still need the branch excluded.
+
+**Anchoring, from PagePin.** Each pin saves the page path, screen size, deployed version, position and a fingerprint of the element. The same pin can then be found on localhost, staging and production. If the element is gone, the pin is marked as moved and not silently misplaced. Query strings are removed, and screenshots are off by default because production pages can show customer data.
+
+**Signing in:**
+
+| | GitHub | GitLab.com | Self-hosted GitLab |
+|---|---|---|---|
+| **Reviewer, extension only** | Enter a short code on github.com | Sign in on gitlab.com | Sign in on your company's GitLab |
+| **One-time setup** | We register one app. An organization may need to approve it | We register one app | Someone registers an app on that server and puts its public ID in `chromo.json` |
+| **With the companion** | Reuse `gh` | Reuse `glab` | Reuse `glab` for that server |
+| **Fallback** | Access token | Access token | Access token |
+
+- Neither host needs a server of ours or a secret in the extension.
+- Requests go straight from the reviewer's browser, so a GitLab behind a company VPN works if that browser can reach it.
+- Both hosts sit behind one small interface: read files, add files, create an issue, say who is signed in. Other hosts can follow.
+
+**People who cannot push.** Adding files needs write access: Write on GitHub, normally Developer on GitLab. For everyone else, in this order:
+
+1. **Issues:** comments become issues on GitHub or GitLab, which need less access.
+2. **Comment file:** like PagePin's export, for a teammate to import. No account needed.
+
+**From comment to code.** Locally, **Fix this** sends the comment, element and page to your agent. When you keep the change, the comment resolves with a link to it. A person always chooses what gets fixed, because comment text goes into an agent's prompt.
+
+**Check on a work GitLab before building:** its version, whether people may register apps, push rules that restrict commit messages or authors, and protected branch patterns.
+
 ## Security
 
 The companion runs agents that can execute commands, so this is a launch requirement.
@@ -246,8 +305,10 @@ The companion runs agents that can execute commands, so this is a launch require
 - Listen on loopback only, check request origins, and require a pairing token. Websites must never be able to reach it.
 - Never expose agent control through the hosted relay. Today's relay accepts any origin, listens on all network interfaces, and treats the user ID in the URL as the only credential.
 - Treat page content and canvas files as untrusted when they go into a prompt.
+- Treat comments as untrusted too, and show the Git account that posted each one, not a typed name.
+- Store sign-ins only in the extension's own storage, separately for each host, with the smallest access that works.
 - Ask before running a project's commands for the first time.
-- Remove framing and content security headers only for the connected project's own frames.
+- Remove framing and content security headers only for the connected project, and only while the canvas is open.
 
 ## Build order
 
@@ -260,10 +321,11 @@ Each milestone is usable on its own.
 | **2** | **Before and after:** second copy, toggle, Keep, Discard | Works on your test projects, including one with a login |
 | **3** | **Canvas and its file:** live pages, sections, notes, agent canvas tools | A 20-page app pans smoothly, and you and an agent can edit the file at the same time |
 | **4** | **Variants** | Four hero variants, one edited by hand, one kept, no leftover code |
-| **5** | **Core design tools,** codebase components and tokens, Build this, Bring to canvas | You design a new page from real components and the agent builds it |
-| **6** | **One prompt to several agents,** a copy per variant, multiple accounts, advanced tools, more adapters | Three agents design the same section side by side |
+| **5** | **Comments:** pointer file, view-only canvas on deployed apps, GitHub, GitLab.com and self-hosted GitLab, Fix this | A teammate without the repo comments on a deployed app through each host, and an agent fixes it locally |
+| **6** | **Core design tools,** codebase components and tokens, Build this, Bring to canvas | You design a new page from real components and the agent builds it |
+| **7** | **Issues route for people who cannot push,** one prompt to several agents, a copy per variant, multiple accounts, advanced tools, more adapters | Three agents design the same section side by side |
 
-Milestone 5 is the largest by far. The file format arrives in milestone 3 so that pages and variants never need migrating.
+Milestone 6 is the largest by far. Comments need only the canvas from milestone 3, so they can move ahead of variants. The file format arrives in milestone 3 so that pages and variants never need migrating.
 
 ## Biggest risks
 
@@ -275,18 +337,22 @@ Milestone 5 is the largest by far. The file format arrives in milestone 3 so tha
 | The second copy will not run on some projects | Keep in-place mode good permanently |
 | Agent CLIs change often and break connections | Check versions, test each agent against recorded sessions, and keep failures to that one agent |
 | Components need app data or login to render | Contain the failure, then offer a captured version |
+| Company GitLab rules block sign-in or pushes | Check your work GitLab early, and keep access tokens and Issues as fallbacks |
 | Installing a companion loses non-technical designers | Keep no-install mode. Later, an installer Chrome can launch itself |
 
 ## Borrowing from the references
 
 - **T3 Code** (MIT): Claude Code and Codex connections, agent setup and picker, conversation handoff, worktree setup.
 - **Gui** (Apache 2.0): Cursor, Grok Build and Antigravity connections, React 19 source matching, checkpoints, canvas file handling, variant prompts.
+- **PagePin** (yours): element fingerprints, separate records for replies and deletes, comment file import and export.
 - **pen.dev:** ideas from the published format only. No code, and our format is separate.
 
 Copied code must keep its license notices. Borrow specific pieces rather than forking either app.
 
 ## Still needed
 
+- Who comments most: teammates who can push, or people who cannot. The second group moves the Issues route earlier.
+- Your work GitLab's version, and whether it is self-hosted.
 - Signed-in accounts for all five agents on the computer used for testing.
 - Two or three real projects to test on, named before milestone 2. One should have a login.
 
@@ -295,4 +361,6 @@ Copied code must keep its license notices. Borrow specific pieces rather than fo
 - T3 Code at `9f25a242`: [Claude](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-claude.md), [Codex](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-codex.md), [Grok Build and Cursor](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-grok.md), [Antigravity](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-antigravity.md), [ACP](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-acp.md), [handoffs](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/portable-handoffs.md), [permission modes](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/permission-modes.md)
 - Gui at `3c892a8`: [agent launch settings](https://github.com/brijr/gui/blob/3c892a8/src/main/agents.ts), [supported agents](https://github.com/brijr/gui/blob/3c892a8/docs/using-gui.md#supported-agents), [variations](https://github.com/brijr/gui/blob/3c892a8/docs/variations.md), [architecture](https://github.com/brijr/gui/blob/3c892a8/docs/architecture.md)
 - pen.dev: [the .pen format](https://docs.pencil.dev/for-developers/the-pen-format), [design and code](https://docs.pencil.dev/design-and-code/design-to-code)
+- GitHub: [app sign-in](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app). GitLab: [sign-in](https://docs.gitlab.com/api/oauth2), [adding files by API](https://docs.gitlab.com/ee/api/commits.html), [roles](https://docs.gitlab.com/user/permissions). Read through search summaries only, so recheck sign-in details and role permissions before building.
+- PagePin at `560ba13`: [README](https://github.com/joesteinkamp/pagepin/blob/560ba13/README.md)
 - Anthropic: [legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)

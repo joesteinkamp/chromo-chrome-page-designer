@@ -25,7 +25,7 @@ What we will not build: a terminal, a file tree, a code editor or a general chat
 2. **Any codebase.** If it runs on localhost, it works. Framework support adds precision and is never required.
 3. **Agents work the way T3 Code and Gui do it.** We use the programs already installed and signed in on your computer. Claude Code, Codex, Cursor, Grok Build and Antigravity are all supported from the first agent milestone.
 4. **The canvas is our own JSON format,** stored in the codebase, with real design tools.
-5. **Comments travel through Git,** on GitHub and GitLab, including self-hosted GitLab. No new backend.
+5. **Comments travel through Git,** on GitHub and gitlab.com first. Self-hosted GitLab follows. No new backend.
 
 ## How it feels to use
 
@@ -252,12 +252,11 @@ Most reviewers do not have the repo. They are looking at a deployed version of t
 ```json
 {
   "chromo": 1,
-  "host": "https://gitlab.example.com",
+  "host": "https://gitlab.com",
   "provider": "gitlab",
   "project": "design/storefront",
   "canvas": "design/home.canvas.json",
-  "version": "<deployed commit>",
-  "clientId": "<public application ID, self-hosted GitLab only>"
+  "version": "<deployed commit>"
 }
 ```
 
@@ -278,7 +277,7 @@ Most reviewers do not have the repo. They are looking at a deployed version of t
 
 **Signing in:**
 
-| | GitHub | GitLab.com | Self-hosted GitLab |
+| | GitHub | gitlab.com | Self-hosted GitLab (later) |
 |---|---|---|---|
 | **Reviewer, extension only** | Enter a short code on github.com | Sign in on gitlab.com | Sign in on your company's GitLab |
 | **One-time setup** | We register one app. An organization may need to approve it | We register one app | Someone registers an app on that server and puts its public ID in `chromo.json` |
@@ -296,7 +295,7 @@ Most reviewers do not have the repo. They are looking at a deployed version of t
 
 **From comment to code.** Locally, **Fix this** sends the comment, element and page to your agent. When you keep the change, the comment resolves with a link to it. A person always chooses what gets fixed, because comment text goes into an agent's prompt.
 
-**Check on a work GitLab before building:** its version, whether people may register apps, push rules that restrict commit messages or authors, and protected branch patterns.
+**Check on the work gitlab.com group before building:** whether it requires company single sign-on or restricts outside apps, push rules on commit messages or authors, and protected branch patterns.
 
 ## Security
 
@@ -321,9 +320,9 @@ Each milestone is usable on its own.
 | **2** | **Before and after:** second copy, toggle, Keep, Discard | Works on your test projects, including one with a login |
 | **3** | **Canvas and its file:** live pages, sections, notes, agent canvas tools | A 20-page app pans smoothly, and you and an agent can edit the file at the same time |
 | **4** | **Variants** | Four hero variants, one edited by hand, one kept, no leftover code |
-| **5** | **Comments:** pointer file, view-only canvas on deployed apps, GitHub, GitLab.com and self-hosted GitLab, Fix this | A teammate without the repo comments on a deployed app through each host, and an agent fixes it locally |
+| **5** | **Comments:** pointer file, view-only canvas on deployed apps, GitHub and gitlab.com, Fix this | A teammate without the repo comments on a deployed app through both hosts, and an agent fixes it locally |
 | **6** | **Core design tools,** codebase components and tokens, Build this, Bring to canvas | You design a new page from real components and the agent builds it |
-| **7** | **Issues route for people who cannot push,** one prompt to several agents, a copy per variant, multiple accounts, advanced tools, more adapters | Three agents design the same section side by side |
+| **7** | **Issues route for people who cannot push,** self-hosted GitLab, one prompt to several agents, a copy per variant, multiple accounts, advanced tools, more adapters | Three agents design the same section side by side |
 
 Milestone 6 is the largest by far. Comments need only the canvas from milestone 3, so they can move ahead of variants. The file format arrives in milestone 3 so that pages and variants never need migrating.
 
@@ -337,7 +336,7 @@ Milestone 6 is the largest by far. Comments need only the canvas from milestone 
 | The second copy will not run on some projects | Keep in-place mode good permanently |
 | Agent CLIs change often and break connections | Check versions, test each agent against recorded sessions, and keep failures to that one agent |
 | Components need app data or login to render | Contain the failure, then offer a captured version |
-| Company GitLab rules block sign-in or pushes | Check your work GitLab early, and keep access tokens and Issues as fallbacks |
+| Company GitLab rules block sign-in or pushes | Check your work group's settings early, and keep access tokens and Issues as fallbacks |
 | Installing a companion loses non-technical designers | Keep no-install mode. Later, an installer Chrome can launch itself |
 
 ## Borrowing from the references
@@ -352,7 +351,7 @@ Copied code must keep its license notices. Borrow specific pieces rather than fo
 ## Still needed
 
 - Who comments most: teammates who can push, or people who cannot. The second group moves the Issues route earlier.
-- Your work GitLab's version, and whether it is self-hosted.
+- Your work gitlab.com group's rules on single sign-on, outside apps, pushes and branch names.
 - Signed-in accounts for all five agents on the computer used for testing.
 - Two or three real projects to test on, named before milestone 2. One should have a login.
 

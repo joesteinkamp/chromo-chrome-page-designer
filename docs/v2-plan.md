@@ -4,170 +4,179 @@
 
 ## The idea
 
-Page Designer v2 turns the browser tab you already have open into the design tool for your local app.
+Page Designer v2 turns Chrome into the design tool for your local and deployed apps—without shipping a desktop installer or weakening site security headers.
 
 - **On the page:** select, drag and edit as you do today. The coding agent already installed on your computer changes the real code, and the page hot reloads.
-- **On the canvas:** zoom out to see every page live, beside variants and new designs that are not in code yet. The canvas is a JSON file in your repo that you and your agents both edit.
+- **On the canvas:** zoom out to see every page side by side—pulled live from real tabs tucked into a collapsed Chrome Tab Group—alongside variants and lightweight wireframes not in code yet. The canvas is a JSON file in your repo that you and your agents both edit.
 
 What sets it apart:
 
-| | Works in your browser | Changes real code | Live variants side by side | Canvas uses your real components |
+| | Works in Chrome | Changes real code | Live variants side by side | Real logged-in pages on canvas |
 |---|---|---|---|---|
 | **Gui** | No, separate app | Yes | No, one at a time | No, canvas frames are separate HTML files |
 | **pen.dev** | No, app or editor extension | Through an agent | No | No, an agent redraws them as design layers |
-| **Page Designer v2** | Yes | Yes | Yes | Yes |
+| **Page Designer v2** | Yes (extension + `npx` CLI when editing code) | Yes | Yes | Yes (real Chrome tabs piped to canvas) |
 
-What we will not build: a terminal, a file tree, a code editor or a general chat app.
+What we will not build: a terminal, a file tree, a code editor, a general chat app, or a desktop installer to sign and maintain.
 
 ## Decisions made
 
-1. **Before is your own checkout.** All code edits happen in a separate copy until you choose Keep.
-2. **Any codebase.** If it runs on localhost, it works. Framework support adds precision and is never required.
-3. **Agents work the way T3 Code and Gui do it.** We use the programs already installed and signed in on your computer. Claude Code, Codex, Cursor, Grok Build and Antigravity are all supported from the first agent milestone.
-4. **The canvas is our own JSON format,** stored in the codebase, with real design tools.
-5. **Comments travel through plain Git,** using the login already on the computer. No app to register, no access tokens, no host API and no new backend.
+1. **Extension + `npx chromo` only—no notarized desktop app.** The Chrome extension works standalone for visual editing, copy-paste export, viewing deployed canvases, and exporting/importing comment files. Local agent editing, worktrees, CLI setup, and direct Git comment pushes run through `npx chromo` in your project folder. No OS installers and no Native Messaging.
+2. **Real tabs piped into an extension canvas (Option A).** Live pages stay in real top-level Chrome tabs inside a collapsed Tab Group and pipe serialized DOM/CSSOM snapshots into `chrome-extension://.../canvas.html`. No iframes of target apps, no framing or CSP header stripping, and full cookies, `localStorage`, and SSO intact.
+3. **Zoomed-out pages, not live components on the canvas.** We drop live component preview routes, provider reconstruction, and DOM-to-editable-layer conversion. The canvas focuses on real piped pages, variants, lightweight wireframes, CSS tokens, and notes.
+4. **Before is your own checkout.** All code edits happen in a separate Git worktree with copy-on-write dependency clones (never hard links) until you choose Keep. In-place mode stays a first-class fallback.
+5. **Any codebase.** If it runs in Chrome, it works. Framework adapters only add source-location precision, props editing, and route discovery—they are never required.
+6. **All five agents from Milestone 1.** We launch the CLIs already installed on your computer—Claude Code, Codex, Cursor, Grok Build, and Antigravity—plus custom ACP agents, with API-key auth supported as a fallback.
+7. **Plain-Git comments + file export/import.** Reviewers with Git + `npx chromo` push to `chromo/comments`. Reviewers without Git export a small `.chromo-comments.json` file that a teammate imports into the extension. No app registration, no host API, and no new backend.
 
 ## How it feels to use
 
-1. In your project folder, run `npx chromo` (working name). It finds your running local site, or starts it, and opens it in Chrome.
-2. Pick Claude Code, Codex, Cursor, Grok Build or Antigravity from the menu. No keys and no new login.
-3. Select a card and drag its padding, or type "make this feel calmer". The code changes and the page updates.
-4. Hold a key to see **Before**. Release it to see **After**.
-5. Switch to **Canvas**. Every page is there, live. Ask for four variants of the hero and they appear side by side.
-6. Draw a new pricing page next to them using your real buttons and cards. Choose **Build this**, and the agent writes it.
+1. In your project folder, run `npx chromo` (working name). It finds your running local site, or starts it, and connects to the Chrome extension over loopback WebSocket.
+2. Pick Claude Code, Codex, Cursor, Grok Build, or Antigravity from the menu (or install/sign in to one via the setup screen).
+3. Select a card and drag its padding, or type "make this feel calmer". The agent edits the real code and the page updates.
+4. Hold a key to see **Before** (your checkout) over the page you are working on. Release it to return to **After** (the worktree).
+5. Switch to **Canvas**. Pages load inside a collapsed "Chromo" Chrome Tab Group and appear side by side, zoomed out. Double-click a frame to jump into the real tab for interactive flows; switch back and the updated state mirrors onto the canvas.
+6. Ask for variants of the hero or sketch a new pricing wireframe next to them using your project's CSS tokens and notes. Choose **Build this**, and the agent writes it.
 7. Choose **Keep changes**. They land in your checkout, uncommitted, for you to review.
-8. Teammates open the deployed app, see the canvas in view-only mode and leave comments. You see them locally and choose **Fix this**.
+8. Teammates open the deployed app, see the view-only canvas over real logged-in tabs, and pin comments. Those with Git + `npx chromo` sync via `chromo/comments`; everyone else exports a `.chromo-comments.json` file for a teammate to import. Locally, you click **Fix this**.
 
-Copying instructions and MCP keep working on any website, with no companion installed.
+Basic visual editing, copying instructions, existing MCP export, and comment file export/import all work with just the Chrome extension installed.
 
 ## Architecture
 
 ```
-Chrome tab (your app, or the canvas)
-   │  content script: select, drag, edit
-   ▼
-Extension worker ◄──► Side panel (properties, prompt, activity)
-   │  authenticated WebSocket, loopback only
-   ▼
+Chrome Tab Group ("Chromo", collapsed)
+  Real top-level tabs: Before, After, routes, variants, deployed pages
+    │  content script: DOM + CSSOM snapshot (rrweb-snapshot style), debounced diffs
+    ▼
+Extension worker (chrome.storage.session + chrome.alarms)
+    ├──► Canvas tab (chrome-extension://.../canvas.html)
+    │      Scaled sandboxed <iframe srcdoc> screens (scripts disabled)
+    │      Lightweight sketching, tokens, notes, comment pins
+    ├──► Side panel (properties, prompt, diff/activity, setup)
+    └──► Authenticated loopback WebSocket (127.0.0.1 only, pairing token)
+           ▼
 Companion (`npx chromo`, runs on your computer)
-   ├─ Agents      drives your installed CLIs
-   ├─ Workspaces  Before and After copies, checkpoints, Keep
+   ├─ Agents      drives installed CLIs (T3 Code + Gui ACP) + setup/install
+   ├─ Workspaces  Before/After worktrees, CoW node_modules, checkpoints, Keep
    ├─ Servers     starts, watches and stops local servers
-   ├─ Canvas      serves the canvas, owns the design file
+   ├─ Canvas      owns design/*.canvas.json with object-level merge
    ├─ Source      element → code, using adapters where available
-   └─ MCP         existing tools plus canvas tools
+   └─ Git         fetches canvas / pushes chromo/comments with hardened URLs
 ```
 
-An extension cannot start programs or read a project folder, so the **companion** is unavoidable. It is a small Node program in this repo. Your project does not need to use Node.
+An extension cannot spawn CLIs or read a project folder, so `npx chromo` is unavoidable for local code edits and direct Git operations. It is a small Node program in this repo, and it **does not** serve an HTTP canvas origin—the canvas lives inside `chrome-extension://`, so it never sees `localhost` app cookies or exposes a browser-reachable web app. Your project does not need to use Node.
 
 ## What I tested
 
-I ran a throwaway extension in Chrome 159 on Linux against small Next 16, Vite 8 and plain static sites.
+Early throwaway tests ran in Chrome 159 on Linux against small Next 16, Vite 8, and plain static sites. Several of those experiments informed this revision—and four approaches were **explicitly superseded** rather than carried forward:
 
-| Question | Result |
-|---|---|
-| Can live localhost pages sit on a zoomed canvas? | Yes, including pages that forbid framing, once the extension removes those headers |
-| Does hot reload reach every frame? | Yes. One edit updated all four Vite frames |
-| Do clicks land correctly at 25% zoom? | Yes |
-| Can variants show side by side from one server? | Yes, on a plain static page with no framework |
-| Can a JSON design contain the codebase's real components? | Yes in Next. A real button worked and kept its state, a server component rendered, and design tokens applied |
-| How fast does a design file edit appear? | 127 ms in that small app |
-| What if a component cannot render alone? | It can fail by itself without breaking the rest of the design |
-| Can an extension page host the canvas? | Partly. Page scripts cannot read cookies there, so the companion should serve the canvas on localhost, where they can |
-| Can Before and After overlay in one tab? | Yes |
-| Can the canvas open over a strict deployed site? | Yes, with login cookies intact, after removing its framing and content security headers and reloading |
-| Can ten people comment at once? | Force pushing one shared file kept 1 of 10 comments. Normal pushes of one file each, with retry, kept all 10 (local Git, not a real host) |
-| Can a reviewer comment without downloading the repo? | Yes. Plain Git fetched 292 KB of a 39 MB test repo, read the canvas and pushed a comment (local Git, not a real host) |
-| Can the second copy share `node_modules` by symlink? | No, Next 16 failed. A hard-linked copy worked |
-| What do many frames cost? | Chrome's page processes used about 640 MB with 6 tiny pages and 920 MB with 30. Real apps will cost more |
+| Early question | Prototype result | Status in this revision |
+|---|---|---|
+| Live localhost pages in zoomed iframes by stripping framing headers? | Worked on small sites | **Superseded** by Option A (collapsed Tab Group + DOM piping) so no headers are stripped |
+| Hot reload across 4 Vite frames? | One edit updated all 4 | **Re-validate** that snapshots refresh from background tabs after an agent turn |
+| Clicks land at 25% zoom? | Yes for clicks | **Re-validate** zoom-aware selection and comment pins on snapshots, and drag/resize handles on wireframes |
+| Variants as hidden siblings on a static page? | Worked without framework | **Superseded** for stateful frameworks by separate worktrees or wireframe variants |
+| JSON design with real Next 16 components (127 ms)? | Worked for a trivial button + server component | **Dropped**—no live component preview routes on the canvas |
+| Canvas hosted on localhost to read cookies? | Needed to work around extension-page cookies | **Superseded** by `chrome-extension://` canvas piping from real tabs |
+| Before/After overlay in one tab? | Yes visually, with live iframes | **Changed** to a Before snapshot over the real After tab; needs testing on a real logged-in app with a strict security policy |
+| Deployed site canvas after stripping framing + CSP headers? | Cookies survived after reload | **Superseded**—real tabs keep auth/SSO intact with zero header stripping |
+| 10 concurrent commenters + 292 KB partial fetch (local Git)? | Per-file normal push with retry kept 10/10 | **Needs real GitHub/GitLab test** (hooks, push rules, CI, latency) |
+| Second copy sharing `node_modules` by symlink? | Next 16 failed; hard-linked copy worked | **Superseded**—use APFS `cp -cR` / Linux `--reflink=auto` CoW clones (hard links share inodes and can corrupt Before) |
+| Memory with 6–30 tiny framed pages? | ~640 MB (6) to ~920 MB (30) | **Re-measure** with 6–8 managed real tabs + cached static snapshots |
 
-**Not tested:** macOS, large or logged-in apps, trackpad smoothness, driving an actual agent, real components outside Next, and comments on a real GitHub or GitLab project.
+**Not tested yet (validate next):** DOM+CSSOM serialization (`rrweb-snapshot` style) on real macOS apps, collapsed Chrome Tab Group + `autoDiscardable: false` memory/HMR sync, APFS/reflink worktree cloning, driving all five agent CLIs end to end, trackpad pan/zoom smoothness, and pushing `chromo/comments` to real GitLab/GitHub repos.
 
 ## The parts
 
 ### 1. Agents
 
-We launch the program you already installed, and it uses its own saved sign-in. Page Designer never handles your login.
+We launch the coding-agent CLIs already installed on your computer via `npx chromo`, reusing their saved sign-ins as T3 Code does and supporting API-key auth as a fallback.
 
 | Agent | How we launch it | Sign-in, if needed | Copied from |
 |---|---|---|---|
-| **Claude Code** | Anthropic's client library, pointed at your installed `claude` | `claude auth login` | T3 Code |
+| **Claude Code** | Anthropic's client library pointed at installed `claude` (or API key fallback) | `claude auth login` or API key | T3 Code |
 | **Codex** | `codex app-server` | `codex login` | T3 Code |
 | **Cursor** | `cursor-agent acp` | `cursor-agent login` | Gui |
 | **Grok Build** | `grok agent stdio` | `grok login` | Gui |
 | **Antigravity** | `agy acp --process-per-session` (1.5.0 or later) | `agy acp --login` | Gui |
 | **Anything else** | Any command that speaks the Agent Client Protocol (ACP) | Its own | Both |
 
-**Why Gui's approach for those three.** T3 Code has merged Cursor into Grok Build, runs it through Cursor's SDK, and keeps a separate sign-in for it. It also signs in to Antigravity separately. Gui launches each installed CLI with the login you already have. That also means one shared ACP connection covers all three, plus any custom agent.
+**Why Gui's approach for Cursor, Grok Build, and Antigravity.** T3 Code merged Cursor into Grok Build via Cursor's SDK with separate sign-ins, and signs in to Antigravity separately. Gui launches each installed CLI directly, so one shared ACP connection covers all three plus custom ACP agents.
 
-**Known traps, already solved in the references:**
+**Known traps already solved in the references:**
 
-- Cursor and Grok can both install a command called `agent`. We use it for Cursor only after checking it belongs to Cursor.
-- Antigravity accepts our canvas and page tools only when launched with one process per session.
-- Old versions can misread launch commands, so we check the minimum version first and offer the update command.
+- Cursor and Grok can both install a command called `agent`. We use it for Cursor only after confirming it belongs to Cursor.
+- Antigravity accepts our canvas and page tools only when launched with `--process-per-session`.
+- Old CLI versions can misread launch flags, so we check minimum versions first and show the update command.
+
+**Sign-in approach (decided):** follow T3 Code. Launch each vendor's installed, unmodified CLI with the sign-in the user already has, and never read, copy, or store those logins. API keys remain an option.
 
 **Managing agents, copied from T3 Code:**
 
-- **Setup screen:** shows each agent as ready, needs sign-in, outdated or not installed. One button starts the maker's own install or sign-in.
-- **One picker:** agents on one side, their models and effort levels on the other, with search and keyboard control.
-- **Switch mid-conversation:** the same agent resumes its own session. A different one receives a trimmed copy of the conversation.
+- **Setup screen:** shows each agent as ready, needs sign-in, outdated, or not installed. One button asks `npx chromo` to run the vendor's official install or sign-in command (with **Show details** revealing the exact command).
+- **One picker:** agents on one side, models and effort levels on the other, with search and keyboard control.
+- **Switch mid-conversation:** the same agent resumes its own session; a different one receives a trimmed copy of the conversation.
 - **Honest options:** each agent declares what it supports, and the panel shows only that.
-- **Multiple accounts:** add the same agent twice, for example work and personal. This comes after the first release.
+- **Multiple accounts:** add the same agent twice (e.g., work and personal) after the first release.
 
-**Permissions.** One control offers T3 Code's modes: Supervised, Auto-accept edits, Auto and Full access. Each maps to the agent's own setting, and modes it cannot enforce are hidden. Grok Build takes its mode when a session starts, so changing it resumes the session. Gui found no switchable modes for Cursor, so Cursor's own settings decide what it asks. I suggest starting on Auto-accept edits where available, while T3 Code starts on Full access.
+**Permissions.** One control exposes Supervised, Auto-accept edits, Auto, and Full access, mapped to each agent's own setting; modes an agent cannot enforce are hidden. Grok Build takes its mode at session start (changing it resumes the session). Cursor delegates approval prompts to its own settings. Default to Auto-accept edits where supported, **except** always require confirmation before modifying or running project scripts, configs, or Git hooks (`package.json`, `vite.config.*`, `.husky`, `.git/hooks`) and before restarting a dev server after config changes.
 
-**Same prompt, several agents.** T3 Code can send one prompt to several models, each in its own copy of the project. On our canvas, that becomes Claude, Cursor and Antigravity versions of the same hero, live and side by side.
+**Same prompt, several agents.** In Milestone 7, send one prompt to up to three models, each in its own worktree and collapsed tab, piped side by side on the canvas.
 
-**Two ways a page edit reaches code:** plain text with one exact match is written directly. Everything else goes to the agent with the element, its likely source and the before/after values.
+**How edits reach code & verify:**
 
-**Human and agent edits together.** Today a manual edit is an inline `!important` style, which would hide the agent's result. In v2 each edit moves through *draft → writing → verified*. When the page reloads, we remove the override and check that the real page matches. If it does not, the edit is flagged.
+- All edits go through the agent with the element, its likely source location, HTML/CSS context, and before/after values—**no raw string search-and-replace patching** across the repo (which risks corrupting i18n files, tests, or JSX).
+- Temporary inline `!important` styles act strictly as preview drafts while you drag. After the agent finishes its turn and HMR settles (or on manual refresh), the extension clears the draft overrides and presents the **actual file diff plus a visual before/after comparison**—rather than brittle exact computed-style equality checks that misfire on Tailwind rounding (`17px` → `16px`), CSS variables, media queries, or state styles.
 
-**Undo.** The companion snapshots files around each agent turn, outside your Git history.
+**Undo.** The companion snapshots touched files around each agent turn outside your Git history (noting that external side effects like DB migrations or `npm install` are not automatically reverted).
 
 ### 2. Any codebase
 
 | Works everywhere | Better with an adapter |
 |---|---|
-| Select and edit visually | Exact file and line, instead of the agent searching |
+| Select, drag, and edit visually | Exact file and line instead of the agent searching |
 | Prompt an agent, hot reload or auto refresh | Editing component props |
 | Before and after | A complete page list from route files |
-| Canvas, variants and drawing | Placing live components on the canvas |
+| Tab-piped canvas, variants, and lightweight wireframes | — |
 
-Without an adapter, the agent finds the code from the element's text, classes and structure. Pages come from links, the sitemap and where you browse.
+Without an adapter, the agent finds code from the element's text, classes, and structure. Pages come from links, the sitemap, and routes you visit.
 
-We already detect React, Vue and Svelte components. React 19 removed the field we use for source locations, so that adapter needs repair first.
+We already detect React, Vue, and Svelte components. React 19 removed `_debugSource` (needs owner-stack inspection) and Svelte 5 replaced Svelte 4's `$$.ctx`/`$set` internals, so Milestone 0 repairs both. Server Components have no client fiber and fall back to hierarchy/text hints.
 
 ### 3. Before and after
 
-**Before is your checkout. After is a separate Git worktree where all code edits happen.**
+**Before is your main checkout (`localhost:<portA>`). After is a separate Git worktree (`localhost:<portB>`).**
 
-- **Start:** After begins from your current state, including uncommitted and new files.
-- **Setup:** copy dependencies and ignored `.env` files, or run a setup command you provide.
-- **Run:** start a second server on a free port.
-- **Toggle:** both copies stay loaded at the same page and scroll position. A split view uses the same pieces.
-- **Keep:** apply the changes to your checkout, uncommitted. If you changed the same lines, show the conflict and change nothing.
-- **Discard:** remove the copy after confirming.
+- **Start:** `git worktree add` only checks out tracked files, so the companion explicitly snapshots your current uncommitted edits and untracked files into After.
+- **Dependencies & env:** clone `node_modules` with **copy-on-write clones**—`cp -cR` on macOS (APFS) and `cp --reflink=auto` on Linux (Btrfs/XFS). They are instant, use zero extra disk space, work with Next 16 (unlike symlinks), and are **100% isolated** so writes in After (`node_modules/.cache`, `.vite`, `prisma generate`, installs) never corrupt Before. On filesystems without reflinks, fall back to offline install (`pnpm install --offline` / `npm ci --prefer-offline`) or a regular copy. Copy ignored `.env` files only with explicit user opt-in, or run a user-supplied setup command.
+- **Run:** start the second server on a free port, rewriting obvious port env vars when configured.
+- **Toggle:** you work in the real After tab. Holding the key lays a static snapshot of Before over it, at the same route, width, and scroll position; releasing it removes the overlay. Nothing reloads and no tab switches.
+  - **How it draws:** the overlay is an extension page in a frame that covers the After tab, so the app's own security headers do not need changing and the app cannot read it. It uses the same serializer as the canvas and shows only content the extension worker sends it.
+  - **Keeping it current:** the Before tab stays open in the group and follows After's route. Recapture it when the route or window width changes, or when your checkout changes. Show "Updating Before" until it is ready, never an old route.
+  - **Limits:** Before is a static view, so open menus, dialogs, and unsaved form input in After are not repeated in it. **Open Before** switches to the real tab when you need to click around.
+  - **On the canvas:** Before and After appear side by side as two screens once Milestone 3 lands. The toggle does not depend on it.
+- **Keep:** compute a diff of After excluding server-generated/ignored build artifacts (e.g., `.next`, `next-env.d.ts`, codegen caches), then apply cleanly to your checkout, uncommitted. If you edited the same lines in your IDE meanwhile, show the conflict and change nothing.
+- **Discard:** confirm, stop the server cleanly, and remove the worktree.
 
-**Limits:**
+**Limits & in-place mode:**
 
-- Both copies use the same database unless the project separates them.
-- Copies share cookies but not `localStorage`, so some logins will need a second sign-in.
-- Fixed ports, login callbacks or Docker can block a second copy. Those projects use **in-place mode**: edits go to your checkout with undo, and Before is a screenshot.
-- Servers create files of their own. Keep must leave those out.
+- Both copies share the same database unless the project isolates them.
+- On `localhost`, cookies are shared across ports while `localStorage` is per-port; apps using rotating refresh tokens or fixed OAuth callbacks (`:3000`) can collide or log out.
+- Fixed ports, Docker Compose stacks, or multi-process monorepos can block a second server. Those projects use **in-place mode**: edits go to your checkout with per-turn file-snapshot undo, and Before is a snapshot taken before the agent's first edit, shown with the same hold-to-compare overlay. Pages not captured before that edit have no Before. Keep in-place mode permanently good.
 
 ### 4. The canvas file
 
-Each canvas is one readable JSON file, such as `design/home.canvas.json`, with images in `design/assets/`. It borrows good ideas from both references:
+Each canvas is one readable JSON file, such as `design/home.canvas.json`, with image assets in `design/assets/`.
 
-- **From Gui:** a plain file in the repo, agent tools for changing it, and view position stored elsewhere so panning never creates a Git change.
-- **From pen.dev:** a tree of typed objects with stable IDs, auto layout, components with overrides and slots, variables, and notes for agents.
-
-**The main difference:** pen.dev has its own drawing model, and code is translated into it. Ours uses CSS layout and points at your real components and tokens, so there is less to translate when an agent builds it.
+- **From Gui:** a plain file in the repo, agent tools for changing it, and viewport pan/zoom stored separately so panning never dirties Git.
+- **From pen.dev:** a tree of typed objects with stable IDs, auto layout, variables, and notes for agents.
 
 ```json
 {
   "version": 1,
   "name": "Pricing refresh",
+  "allowedOrigins": ["http://localhost:3000", "https://staging.example.com"],
   "nodes": [
     { "id": "home", "type": "page", "route": "/", "x": 0, "y": 0, "width": 1440, "height": 900 },
     {
@@ -177,7 +186,7 @@ Each canvas is one readable JSON file, such as `design/home.canvas.json`, with i
       "context": "Annual billing is the default.",
       "children": [
         { "id": "title", "type": "text", "text": "Simple pricing", "style": { "color": "var(--brand)" } },
-        { "id": "buy", "type": "component", "ref": "components/Button#Button", "props": { "label": "Buy" } }
+        { "id": "cta", "type": "rect", "name": "Buy button", "style": { "background": "var(--brand)", "borderRadius": "8px" } }
       ]
     }
   ]
@@ -186,67 +195,64 @@ Each canvas is one readable JSON file, such as `design/home.canvas.json`, with i
 
 | Object | What it is |
 |---|---|
-| `page` | A live page of your app |
-| `variants` | A set of live variants, linked to the element they came from |
-| `component` | A real component from your codebase |
-| `frame`, `group`, `section` | Containers. Frames have auto layout |
-| `rect`, `ellipse`, `line`, `path`, `image`, `icon`, `text` | Drawing objects |
+| `page` | A static view of a real Chrome tab (route + captured size + cached snapshot). Scaled, never reflowed |
+| `variants` | A group of side-by-side variant screens (separate worktrees or wireframe alternatives) |
+| `frame`, `group`, `section` | Containers. Frames support CSS auto layout |
+| `rect`, `ellipse`, `line`, `path`, `image`, `icon`, `text` | Lightweight sketching objects |
 | `note` | Guidance for people and agents, never built |
 
 **Rules that keep it trustworthy:**
 
-- **Code wins for anything built.** The file is a reference for what does not exist yet, not a second copy of your app. We will not attempt two-way sync.
-- **Designs have a status:** idea, building, built. A built design links to its page or component so you can compare them.
-- **The file saves straight to your checkout,** because it is design work and not app code. Agents get it through canvas tools, and it is not part of Keep.
-- **People and agents edit by object.** Changes to different objects merge. A broken hand edit is reported and never overwrites the last good version.
-- **Clean Git diffs:** stable IDs, stable ordering and no view position.
+- **Code wins for anything built.** No live component nodes, no injected preview routes, and no two-way sync. Wireframes represent ideas not in code yet; once built, a node links to its `route` so you can compare the wireframe next to the live piped tab.
+- **Designs have a status:** `idea`, `building`, `built`.
+- **Saved straight to your checkout** (outside Keep), edited by both people and agents through the companion's canvas controller.
+- **Concurrent edits:** the companion serializes writes and performs object-level AST merging by node ID (not raw line-based Git merges) so editing one node never clobbers another node an agent just updated. Broken hand edits are reported without overwriting the last good state.
+- **Clean Git diffs:** stable IDs, deterministic ordering, and no pan/zoom state.
 
-### 5. Design tools
+### 5. Lightweight canvas sketching tools
 
-The goal is Figma-level comfort for interface design. Matching all of Figma would swallow the project, so the tools come in tiers:
+The goal is fast, clear interface sketching right beside real piped pages—not rebuilding Figma.
 
 | Tier | Tools |
 |---|---|
-| **Core** | Frames, auto layout, shapes, lines, text, images, icons, components. Pan and zoom, multi-select, snapping, align, layers, groups, copy/paste, undo, Figma shortcuts |
-| **Advanced** | Pen tool, boolean shapes, masks, design-only components with overrides, responsive previews, import from `.pen`, SVG and Figma |
-| **Not planned** | Live multiplayer, plugins, prototyping links, complex vector networks |
+| **Core** | Frames, CSS auto layout, basic shapes, lines, text, images, icons, notes. Pan and zoom, multi-select, snapping, align, layers, groups, copy/paste, undo, familiar shortcuts |
+| **Advanced (later)** | Pen tool, boolean shapes, masks, reusable design-only groups with overrides, responsive presets, SVG/`.pen` import |
+| **Not planned** | Real-time components on canvas, live multiplayer, plugins, prototyping links, complex vector networks |
 
-**We already have a head start.** The canvas draws with normal web elements, so today's selection, snapping, layers, auto layout, color, type and effects controls can be adapted to it.
+**Pulling context from the live app (no framework adapters needed):**
 
-**Pulling from the codebase:**
+- **Tokens & styles:** extract CSS custom properties, colors, spacing, radii, fonts, and active classes straight from the piped tabs' DOM/CSSOM. Pickers list project tokens first and store `var(--token)` references.
+- **Static reference snapshots:** save a visual snapshot of any element on a piped tab onto the canvas for quick side-by-side comparison.
 
-- **Tokens:** colors, spacing, type and shadows come from CSS variables and the styles in use. Pickers show these first, and choosing one saves the token, not its value.
-- **Icons and fonts:** the project's own icon set and fonts come first.
-- **Components, with an adapter:** the companion adds a temporary preview page to the After copy, which draws the design using your real components. Keep leaves it out. In-place mode uses captured components instead.
-- **Components, in any codebase:** pick an element on a live page and save it as a component. It is a snapshot that keeps its link to the original, not a running component.
-- **Storybook:** if the project has it, use its examples as the component library.
+**From sketch to code:**
 
-**Moving between design and code:**
-
-- **Build this:** sends the selected design to the agent as structure, a picture, and the components and tokens it uses. The result appears live beside the design.
-- **Bring to canvas:** copies part of a live page into editable layers, so you can explore without touching code.
+- **Build this:** sends the selected frame's JSON structure, a rendered image of the wireframe, referenced CSS tokens, and attached `note` nodes to the agent. The agent writes the real code, and the new route opens in a managed tab right beside the wireframe.
 
 ### 6. Variants
 
-Select a page element or a design, ask for options, and each one appears beside the original.
+Select a page element, route, or canvas wireframe, ask for options, and see them side by side.
 
-- **How it works:** the agent writes each version into the page, labeled, with all but the original hidden. Each canvas frame reveals a different one. This needs no framework, one server, and your normal page looks unchanged.
-- **Bigger changes:** use a separate copy per variant for global styles or page structure, or when several agents work at once. Limit this to three at first. This is also how one prompt goes to several agents.
-- **Actions:** edit by hand, ask for changes to one, combine two, or **Use this**, which keeps one and removes the rest.
-- **Quick sketches:** variants can also be canvas designs, so you can explore before writing code.
-- **Limit:** variants in one copy share login and saved settings, and hidden versions still load. Elements that use unique IDs or play media need care.
+- **Code variants (default):** spin up a separate worktree + dev server per variant (up to 3 initially), each loaded in its own tab inside the collapsed Tab Group and piped side by side on the canvas. This isolates global CSS, React/Vue/Svelte state, hooks, analytics, and DOM IDs cleanly—and powers sending one prompt to several agents in Milestone 7.
+- **Quick sketches:** generate variants directly as canvas wireframe frames before writing any code.
+- **Static-only shortcut:** route/query-switched variants inside one server are allowed only on plain static or explicitly isolated pages—**never** hidden duplicate sibling subtrees inside stateful React/Vue/Svelte components.
+- **Actions:** inspect, request tweaks on one, combine ideas from two, or **Use this**, which applies the winning variant's diff to your checkout and discards the others.
 
-### 7. Canvas behavior
+### 7. Canvas behavior (Option A: collapsed Chrome Tab Group)
 
-- Live pages use a fixed device size. "Expand" shows the full page.
-- Double-click enters a page to edit it, and Escape returns.
-- Frames near the view are live and the rest are still images. Start with 12 live frames and tune on real projects.
-
-**Changes needed in today's code:** script injection and token edits assume the app is the top page of the tab, which is not true on the canvas. Saved edits are keyed by URL alone, so two variants of one page would overwrite each other.
+- **Canvas origin:** `chrome-extension://.../canvas.html` (requires `"tabGroups"` in `public/manifest.json`; **no** `"declarativeNetRequest"` and **no** `"nativeMessaging"`).
+- **Managed tabs:** live pages open as normal top-level tabs inside a single collapsed Chrome Tab Group (`chrome.tabs.group` + `chrome.tabGroups.update({ collapsed: true, title: "Chromo" })`) with `autoDiscardable: false` so Chrome's Memory Saver does not evict active targets.
+- **Serialization & piping:** each managed tab's content script runs an `rrweb-snapshot`-style serializer capturing DOM, CSSOM (`CSSStyleSheet.cssRules`, `document.adoptedStyleSheets`), Shadow DOM, form values, and inlined/rewritten auth-gated assets (`data:`/`blob:` URLs fetched from inside the tab). `<video>`, WebGL, and closed Shadow DOM fall back to bitmap captures when needed.
+- **Static views, never reflowed:** each screen shows the page exactly as its tab laid it out, at the width it was captured. Zooming or resizing a screen on the canvas only scales it; it never triggers responsive breakpoints. To see another width, capture the page from a tab at that width.
+- **Refresh when the agent changes code:** when an agent turn finishes and hot reload settles, recapture the affected workspace's pages automatically. If the project has no hot reload, reload the tab first. On-screen pages update first. Pages whose tab was closed are marked **Out of date**, then reopened and recaptured in turn within the tab limit. On deployed apps, pages refresh only when the reviewer asks. Keep the old snapshot visible until the new one is ready, and if the page fails to load, keep it and show the error.
+- **Debounced sync (never 60fps):** also capture on initial load, after other hot reloads settle, and when returning from the tab—avoiding message-bus floods across background tabs.
+- **Sandboxed preview frames:** each canvas screen renders inside a scaled, sandboxed `<iframe srcdoc>` with scripts disabled. Real pages are **view-only on the canvas**: you can pan, zoom, select an element, inspect its styles, comment on it, or prompt an agent about it. Only wireframes and other sketch objects can be edited there.
+- **Selecting maps back to the real tab:** every element in a snapshot carries the ID the serializer gave it in the real tab. Selecting it on the canvas sends the agent the real element's details, not the copy's. If the tab is closed, reopen it first. After a recapture, find the element again by its fingerprint, or clear the selection if it is gone.
+- **Double-click to edit or interact:** double-clicking a screen activates its real Chrome tab, with the selected element still selected, so you can drag and edit it, click dropdowns, open modals, fill forms, and test live hover states. Returning to the canvas recaptures the page, including draft edits. Drafts live only in the real tab, so there is nothing to sync back from a snapshot.
+- **Lazy tab pool:** keep at most ~6–8 tabs live at once (tunable). Idle or offscreen frames drop back to cached static snapshots and close their tabs to cap RAM and prevent unintended analytics traffic. Never close a tab that has unsaved draft edits.
 
 ### 8. Comments and deployed apps
 
-Most reviewers do not have the repo. They are looking at a deployed version of the app. Designers also rarely have permission to register apps, approve them or create access tokens, so nothing here depends on that.
+Reviewers look at a deployed app—some have repo push access and `npx chromo`, while many only have the Chrome extension.
 
 **Finding the canvas.** The app publishes a small pointer file, `chromo.json`, at its site root:
 
@@ -259,111 +265,76 @@ Most reviewers do not have the repo. They are looking at a deployed version of t
 }
 ```
 
-- **By default only the pointer is public.** The canvas and comments load through Git with the viewer's own access. If you can read the repo, you can see the canvas.
-- **A site already behind a company login can deploy the canvas too.** Reviewers then see it with only the extension installed. This is a setting, because anyone who can open the site can read the file.
-- The extension checks for the pointer only when someone clicks it, not on every site.
-- The first time, it shows which repo the site is linked to and asks before connecting. A site could point anywhere, so the canvas file must also list that site as allowed.
-- With no pointer, there is no canvas and no commenting.
+- The extension checks for `chromo.json` only when the user clicks it, never on every site.
+- Only `https://` and `git@` repo URLs are accepted; `npx chromo` rejects `ext::`, `file://`, and option-injection patterns, passes `--no-recurse-submodules`, and uses fixed `argv`.
+- On first connect, the extension shows the linked repo URL and asks the user to confirm. Treat both the pointer and fetched canvas as untrusted input.
+- Note for security-sensitive apps: `chromo.json` exposes the repo path and commit SHA, so teams can keep it behind staging auth/VPN. With no pointer, canvas/Git sync is disabled (comment export/import still works anywhere).
 
-**View-only canvas.** It opens over the deployed page in the same tab, so reviewers keep their login. Pages cannot be edited or clicked by accident. Still images are the default, because opening many live pages can affect analytics. Designs that are not built yet appear as saved pictures.
+**View-only canvas over deployed apps.** Uses the exact same Option A tab-piped canvas—no framing or CSP header stripping, full login cookies and SSO preserved. Tabs are opened lazily only when the reviewer opens or refreshes a screen (never 15 production tabs at once). Unbuilt wireframes display as saved images or JSON sketches inside the extension canvas.
 
-**Saving comments.**
+**Saving comments on `chromo/comments`.**
 
-- Comments live on their own branch, `chromo/comments`. The canvas shows them as one more layer.
-- Each comment, reply, resolve and delete is its own small file, added with a normal push and never a force push. Nobody can erase anyone else's comment, and the design file and main branch stay free of comment commits.
-- The companion creates the branch once with no app code in it, which should avoid most builds and preview deployments. Some hosts may still need the branch excluded.
+- Comments live on a separate orphan branch, `chromo/comments`, keeping design files and `main` free of comment commits.
+- The extension appends one small file per comment, reply, resolve, or delete using a normal push with retry—never a force push. Standard Git branch permissions apply: like any unprotected Git branch, anyone with push access can force-push or delete it; that is normal Git rather than an extension-enforced guarantee.
+- Commit author metadata in plain Git is self-reported unless commits are cryptographically signed and checked against a host API. Always show a clear warning and require human approval before **Fix this** passes comment text into an agent prompt.
+- Hosts like Vercel or Netlify may run builds on every branch push; document adding an ignore rule for `chromo/comments`.
 
-**Anchoring, from PagePin.** Each pin saves the page path, screen size, deployed version, position and a fingerprint of the element. The same pin can then be found on localhost, staging and production. If the element is gone, the pin is marked as moved and not silently misplaced. Query strings are removed, and screenshots are off by default because production pages can show customer data.
+**Anchoring, from PagePin.** Each pin stores the page path, viewport size, deployed version, position, and an element fingerprint so it relocates cleanly across localhost, staging, and production (marking missing elements as moved rather than misplacing them). Query strings are stripped and screenshots stay off by default to avoid capturing customer data.
 
-**Two ways to send comments:**
+**Two ways to share comments:**
 
-| | Direct | No install |
+| | Direct (Git + `npx chromo`) | Extension-only (file export/import) |
 |---|---|---|
-| **Needs** | Extension, companion, and a Git login on the computer | Extension only, and being signed in to GitLab or GitHub in Chrome |
-| **How it works** | The companion runs `git` to fetch the canvas and push comments | The extension opens the host's normal "New issue" page, already filled in. The reviewer clicks Create |
-| **Permission** | Can push: normally Developer on GitLab, Write on GitHub | Can create issues, which needs less access |
-| **Sees others' comments** | Yes, live on the canvas | Only on the issue page |
+| **Needs** | Chrome extension, `npx chromo`, existing Git login & push access | Chrome extension only (no Git, no CLI, no terminal) |
+| **How it works** | `npx chromo` fetches the canvas and pushes per-comment files to `chromo/comments` | Reviewer pins comments, exports `.chromo-comments.json`; a teammate with Git imports it into the extension to apply to `chromo/comments` |
+| **Sees others' comments** | Yes, on the canvas (polling/refresh) | Only if the site publishes a canvas snapshot behind login or a teammate shares a file |
 
-**Direct:**
+**From comment to code.** Locally, **Fix this** lets a developer review the comment text, then sends the comment, element, and page context to the selected agent. Keeping the resulting change marks the comment resolved with a reference to the commit or change.
 
-- It uses whatever Git login works in the terminal: an SSH key, a saved Git login, or one set up with `glab auth login` or `gh auth login`. Setup finds one, or creates one through the browser (see part 9).
-- It downloads only the canvas file and the comments branch, never the app's code.
-- It works with any Git host, including self-hosted GitLab, because it is only Git.
-
-**No install:**
-
-- One issue holds all of a reviewer's comments from that visit, in readable form plus the data needed to place the pins. Long sets are copied to the clipboard to paste in, because links have a length limit.
-- When a teammate with the companion opens that issue in Chrome, the extension offers to add the comments to the canvas.
-- People with no Git account can save a comment file, like PagePin's export, for a teammate to import.
-
-**The real hurdle is installing the companion.** Part 9 covers how to make that easy.
-
-**From comment to code.** Locally, **Fix this** sends the comment, element and page to your agent. When you keep the change, the comment resolves with a link to it. A person always chooses what gets fixed, because comment text goes into an agent's prompt.
-
-**Check at work before building:** whether designers can push to a new branch, whether push rules restrict commit messages, authors or branch names, and whether people may install a small desktop program.
+**Check at work before building:** whether contributors can push to `chromo/comments`, whether push rules restrict commit messages/authors/branch names, and how to exclude `chromo/comments` from CI/preview deploys.
 
 ### 9. Setup
 
-One setup screen covers the companion, Git and agents, based on T3 Code's agent setup. T3 Code installs agents with one click but only shows a written hint for `gh` and `glab`. We give Git the same one-click treatment.
+There is **no** notarized installer, no bundled Git binary, and no downloaded `gh`/`glab` CLI.
 
-**Goal:** a designer who has never opened a terminal goes from clicking the extension to posting a comment without typing a command.
+- **Extension-only users (reviewers):** install the Chrome extension, open the site, pin comments, and export `.chromo-comments.json`. Zero terminal steps.
+- **Local developers/designers (`npx chromo`):** run `npx chromo` inside the project folder. On first run it pairs with the extension via a cryptographically random loopback token and opens a single T3-Code-inspired setup screen inside the side panel:
+  - Shows each agent CLI (Claude Code, Codex, Cursor, Grok Build, Antigravity) as ready, needs sign-in, outdated, or not installed.
+  - One button asks `npx chromo` to run that vendor's official install or sign-in command; **Show details** reveals the exact command, **Set up all** handles several agents, and **Cancel** stops cleanly.
+  - Sign-in browser pages open only after a click.
+  - Checks that system `git` works for `chromo/comments` when the user enables comment sync, surfacing plain-language remediation (missing push permission, VPN/SSO needed, push-rule rejection, or fallback to `.chromo-comments.json` export).
+  - If a tool is missing or signed out later, the inline error includes a **Fix** button pointing straight to that setup step.
 
-**It asks only for what the person needs:**
+Comments always save locally first (with care for `chrome.storage.local` quotas—or IndexedDB for larger comment sets) so a failed push never loses feedback.
 
-| "I want to…" | Sets up |
-|---|---|
-| **Leave comments** | Companion, Git sign-in |
-| **Design and edit** | Companion, project folder, one agent. Git sign-in is optional |
+## Codebase foundations (Milestone 0)
 
-**Leaving comments, step by step:**
+Inspecting the current repo turned up concrete gaps that must be fixed before building v2 features:
 
-1. **Install Page Designer Helper.** One download with a normal installer. Chrome starts it when needed, so there is nothing to keep running. Pairing with the extension is automatic.
-2. **Check.** It tries the repo with whatever Git login already exists. If that works, setup is finished.
-3. **Sign in.** One button, **Sign in to GitLab** or **Sign in to GitHub**, opens the host's own page in Chrome.
-4. **Confirm.** It checks that the person can read the canvas and send comments, then returns to the page with comment mode on.
-
-**What happens behind those steps:**
-
-- **Git comes with the helper.** It uses its own private copy, as GitHub Desktop does, so nobody has to install Git or Apple's developer tools.
-- **The right CLI is fetched only when needed.** The pointer file says which host the repo uses, so GitLab users never see GitHub steps. The official `glab` or `gh` download is checked and kept in the helper's own folder, with no admin password.
-- **Sign-in is the CLI's own.** `glab auth login --web` opens gitlab.com and can then supply the login to Git. GitLab's docs say recent versions need no app setup. `gh` has its own browser sign-in.
-- **Existing setups are left alone.** The helper keeps its Git settings separate and never edits the person's own.
-- **Name and email** come from existing Git settings, or are asked once, because some companies reject commits from unknown emails.
-
-**Copied from T3 Code:**
-
-- Each step shows as ready, needs sign-in, outdated or not installed, with one step open at a time.
-- Agents install with their maker's own installer, and **Show details** reveals the exact command.
-- Sign-in pages open only after a click.
-- **Set up all** handles several agents, and **Cancel** stops cleanly.
-- If a tool is missing or signed out later, the message where it failed has a **Fix** button that opens that step.
-
-**When something is blocked, say what to do next:**
-
-| Problem | What the person sees |
-|---|---|
-| Installs are blocked at work | "Comment with a GitLab issue instead", which needs no install |
-| Signed in, but cannot push | "You can view but not send comments." A ready-made message to ask a project owner for access, and the issue option |
-| Company sign-in or VPN needed | The page to open first, then **Try again** |
-| Push rejected by a company rule | The rule in plain words. The comment is kept and can be sent as an issue |
-
-Comments save on the computer first, so a failed setup or push never loses one.
-
-**Cost to plan for:** Mac and Windows installers must be signed, or the computer warns people away. That needs an Apple developer account and a Windows signing certificate.
+- **Relay bugs & security (`src/background/relay-client.ts`, `relay/src/server.ts`):**
+  1. Schema mismatch: `relay-client.ts` sends flat `{ type: "state_update", ...data }`, while `relay/src/server.ts` reads `message.data`.
+  2. Takeover ping-pong loop: the 8-char `Math.random()` user ID lives in `chrome.storage.sync`, so two synced browsers share one ID and kick each other on reconnect.
+  3. Open CORS (`*`), all-interface bind (`server.listen(PORT)`), and URL-ID-only authentication—replace with crypto random per-device IDs, strict origin checks, and loopback binding for local use.
+- **MV3 service worker persistence (`src/background/service-worker.ts`, `src/background/relay-client.ts`):** `activeTabId`, `activeFrameIds`, `activatedTabs`, `pendingReinjects`, and `injectingTabs` live only in memory; `PING_INTERVAL = 30_000` sits right on Chrome's 30 s worker idle cutoff. Persist routing + tab-group state in `chrome.storage.session` and replace `setInterval` keepalive with `chrome.alarms` / resilient reconnect.
+- **Manifest & injection:** Add `"tabGroups"` and a web-accessible Before overlay page to `public/manifest.json` (no `"declarativeNetRequest"`, no `"nativeMessaging"`). Fix `ensureContentScript` (currently pings without `frameId`) and top-frame assumptions (`APPLY_TOKEN`/`GET_PAGE_TOKENS` hardcoded to `{ frameId: 0 }`, `TOGGLE_LAYERS_PANE` skipping iframes in `src/content/main.ts`, `onRelayCommand` broadcasting via `sendToTab` with `setTimeout(..., 50)`).
+- **Storage keys (`src/background/storage.ts`):** Edits are keyed by lowercased normalized URL (merging case-sensitive routes and preventing per-tab/per-worktree/per-variant separation). Switch to tab/workspace/route keys preserving path case.
+- **Framework detection (`src/content/main-world-bridge.ts`):** Repair React 19 source resolution (owner stacks instead of removed `_debugSource`) and Svelte 5 detection/props (replacing Svelte 4 `$$.ctx`/`$set`).
+- **Canvas overlay geometry (`src/content/overlay.ts`, `drag-drop.ts`, `resize.ts`, `element-picker.ts`):** Generalize hardcoded 1:1 viewport math and fixed-pixel handles for a zoomed canvas: selection and pins on snapshots, full drag and resize on wireframes. Content scripts cannot be injected into `chrome-extension://` pages, so split this into shared modules the canvas page imports directly.
+- **Panel state clearing (`src/panel/App.tsx`):** Stop wiping changes and selection on reloads and on tab switches (`onTabActivated`). Keep them per managed tab, so moving between the canvas and a real tab, or a hot reload, never loses drafts or the diff under review.
 
 ## Security
 
-The companion runs agents that can execute commands, so this is a launch requirement.
+`npx chromo` runs coding agents that can edit files and execute commands, so these are launch requirements:
 
-- Listen on loopback only, check request origins, and require a pairing token. Websites must never be able to reach it.
-- Never expose agent control through the hosted relay. Today's relay accepts any origin, listens on all network interfaces, and treats the user ID in the URL as the only credential.
-- Treat page content and canvas files as untrusted when they go into a prompt.
-- Treat comments as untrusted too, and show the Git account that posted each one, not a typed name.
-- Check every tool we download against a known fingerprint, and sign our own installers.
-- Never read, copy or store Git logins. The companion runs `git` and lets it handle sign-in.
-- Never use the browser's GitLab or GitHub session behind the scenes. The reviewer always clicks Create.
-- Ask before running a project's commands for the first time.
-- Remove framing and content security headers only for the connected project, and only while the canvas is open.
+- **Loopback companion hardening:** bind strictly to `127.0.0.1`, validate `Origin` and `Host` headers (blocks DNS rebinding), and require a cryptographically random pairing token on every WebSocket/request.
+- **Extension-hosted canvas:** serving the canvas from `chrome-extension://` keeps it completely isolated from `localhost` app cookies and prevents any webpage from framing or reading it.
+- **Zero header stripping:** never remove `Content-Security-Policy` or framing headers on local or production apps.
+- **Never expose agent control through the hosted relay:** keep local agent/companion/canvas tools strictly on the loopback companion connection.
+- **Hardened `chromo.json` Git handling:** allowlist `https://` and `git@` URLs only, reject `ext::`/`file://`/leading-dash arguments, pass `--no-recurse-submodules`, use fixed `argv` (no shell interpolation), and require first-time user confirmation.
+- **Untrusted input into agent prompts:** page DOM, canvas JSON, and comment files/commits are untrusted—never auto-apply comments, always require human review before **Fix this**, and never assume plain-Git commit author strings prove identity.
+- **Command & config gating:** ask before running a project's commands the first time, and require explicit confirmation when an agent modifies `package.json` scripts, bundler configs, or Git hooks (remembering worktrees share `$GIT_COMMON_DIR/hooks`) before restarting dev servers.
+- **Secrets handling:** do not copy `.env` files into worktrees silently; require opt-in.
+- **Privacy on deployed apps:** strip query strings and keep screenshots off by default on comment pins.
 
 ## Build order
 
@@ -371,53 +342,52 @@ Each milestone is usable on its own.
 
 | | Milestone | Done when |
 |---|---|---|
-| **0** | **Foundations:** new edit keys, frame-aware messaging, React 19 source repair | Selecting an element gives exact source in React 19, and useful search hints in a non-JavaScript app |
-| **1** | **Live agents:** companion, pairing, setup screen, picker, switching, undo. Claude Code, Codex, Cursor, Grok Build, Antigravity and custom ACP agents. In-place mode | The same edit works through all five agents, including a mid-conversation switch, with no copy and paste |
-| **2** | **Before and after:** second copy, toggle, Keep, Discard | Works on your test projects, including one with a login |
-| **3** | **Canvas and its file:** live pages, sections, notes, agent canvas tools | A 20-page app pans smoothly, and you and an agent can edit the file at the same time |
-| **4** | **Variants** | Four hero variants, one edited by hand, one kept, no leftover code |
-| **5** | **Comments:** pointer file, view-only canvas on deployed apps, comments over plain Git, prefilled issues, signed installer, one-click Git setup, Fix this | A teammate without the repo comments on a deployed app from GitLab and GitHub projects, with and without the companion, and an agent fixes it locally. Someone who has never used Git finishes setup alone |
-| **6** | **Core design tools,** codebase components and tokens, Build this, Bring to canvas | You design a new page from real components and the agent builds it |
-| **7** | **One prompt to several agents,** a copy per variant, multiple accounts, advanced tools, more adapters | Three agents design the same section side by side |
+| **0** | **Foundations:** fix relay schema/ID/auth bugs, persist MV3 SW state in `chrome.storage.session`, add `"tabGroups"`, workspace/case-preserving edit keys, React 19 owner stacks + Svelte 5 detection, zoom-aware geometry foundations | Exact dev source hints in React 19/Svelte 5, stable MV3 routing across SW restarts, and clean relay protocol |
+| **1** | **Live agents:** `npx chromo` (loopback, `Origin`/`Host`/token auth), T3-style CLI setup screen, picker, switching, per-turn snapshot undo, agent-diff + HMR-settle draft clearing. Claude Code, Codex, Cursor, Grok Build, Antigravity, and custom ACP agents. In-place mode | A real visual edit works end to end across all five agents (with mid-conversation switch and verified diff) without copy-paste |
+| **2** | **Before and after:** the page serializer, Git worktree with uncommitted-file snapshot, APFS/reflink `node_modules` clone, second server, hold-to-compare Before overlay, Keep, Discard | Holding the key shows the right Before page at the same route, width, and scroll position on real macOS/Linux test projects (including one with a login), with in-place fallback for fixed-port/Docker apps |
+| **3** | **Tab-piped canvas & JSON file:** collapsed Chrome Tab Group, `autoDiscardable: false`, piping snapshots from the Milestone 2 serializer, sandboxed `<iframe srcdoc>` rendering, double-click to real tab, lazy tab pool (6–8 live), `design/*.canvas.json` with companion object-level merge, agent canvas tools | A 20-page app pans smoothly with 6–8 active tabs, keeps each page's captured layout at every zoom level, refreshes snapshots after an agent changes code, preserves login/SSO, and survives concurrent human + agent node edits |
+| **4** | **Variants:** worktree-backed code variants (up to 3) piped side by side + canvas wireframe variants + Use this / Discard | Three isolated variants of a section appear side by side, one kept cleanly with no leftover branches/worktrees |
+| **5** | **Comments:** `chromo.json` (hardened URLs), deployed view-only tab-piped canvas, `chromo/comments` orphan branch push/retry, `.chromo-comments.json` export/import for extension-only reviewers, **Fix this** | A teammate with Git and a reviewer with only the extension both comment on a deployed app (with login/SSO intact) and a developer fixes it locally |
+| **6** | **Lightweight sketching tools:** frames, CSS auto layout, shapes, text, images, icons, notes, DOM-extracted CSS tokens, static element snapshots, **Build this** | Sketch a new page wireframe next to live piped tabs using project tokens and have the agent build it into a real route |
+| **7** | **Scale & polish:** one prompt to up to 3 agents in parallel worktrees, multiple accounts per agent, advanced drawing tools, `.pen`/SVG import, more framework adapters | Three agents design the same section side by side in separate tabs |
 
-Milestone 6 is the largest by far. Comments need only the canvas from milestone 3, so they can move ahead of variants. The file format arrives in milestone 3 so that pages and variants never need migrating.
+Comments need only the canvas from Milestone 3, so Milestone 5 can move ahead of Variants if needed. The `.canvas.json` format lands in Milestone 3 so pages and variants never need migrating.
 
 ## Biggest risks
 
 | Risk | Response |
 |---|---|
-| Design tools grow without end | Hold to the core tier. Real components and tokens matter more than vector features |
-| The design file and code drift apart | Code wins, status is visible, and there is no two-way sync |
-| Real pages are too heavy for a canvas | Test a large app before milestone 3, and use more still images if needed |
-| The second copy will not run on some projects | Keep in-place mode good permanently |
-| Agent CLIs change often and break connections | Check versions, test each agent against recorded sessions, and keep failures to that one agent |
-| Components need app data or login to render | Contain the failure, then offer a captured version |
-| Company rules block pushes or installing the companion | Prefilled issues need neither |
-| Installing a companion loses non-technical designers | Keep no-install mode, and ship an installer Chrome can launch itself in milestone 5 |
+| `rrweb-snapshot` CSSOM/asset fidelity drops styles or auth-gated media | Prototype on 2–3 real logged-in apps (Tailwind, CSS-in-JS, Shadow DOM, private images) before committing to M2; fall back to bitmap snapshots for `<video>`/WebGL/closed Shadow DOM |
+| Background tabs throttle or eat RAM on large apps | Keep 6–8 live tabs max in the collapsed group, debounce snapshots on load/HMR settle/return, and dehydrate idle frames to static snapshots |
+| Worktree + second server fails on fixed ports, Docker, or rotating auth tokens | Keep in-place mode permanent and first-class; use APFS/reflink CoW clones to prevent `node_modules` corruption |
+| Vendor CLI updates break agent connections or sign-in | Version-check CLIs, keep the API-key option, and isolate failures per agent |
+| `chromo/comments` triggers CI/preview builds or hits push-rule blocks | Document branch ignore rules; treat `.chromo-comments.json` export/import as a permanent zero-permission path |
+| Lightweight canvas sketching grows into a Figma clone | Hold the line—no live component runtime on canvas, no plugins, no multiplayer, no complex vector networks |
+| Design file drifts from built code | Code always wins; no two-way sync; built nodes link to their route for side-by-side comparison |
 
 ## Borrowing from the references
 
-- **T3 Code** (MIT): Claude Code and Codex connections, one-click install and setup screen and picker, conversation handoff, worktree setup.
-- **Gui** (Apache 2.0): Cursor, Grok Build and Antigravity connections, React 19 source matching, checkpoints, canvas file handling, variant prompts.
-- **PagePin** (yours): element fingerprints, separate records for replies and deletes, comment file import and export.
+- **T3 Code** (MIT): Claude Code and Codex connections, CLI install/setup screen and picker, conversation handoff, worktree patterns.
+- **Gui** (Apache 2.0): Cursor, Grok Build, and Antigravity ACP connections, React 19 source matching, checkpoints, canvas file handling, variant prompts.
+- **`rrweb-snapshot`** (MIT): DOM + CSSOM (`adoptedStyleSheets`, `cssRules`, Shadow DOM, form values) serialization for piping real tabs into the extension canvas.
+- **PagePin** (yours): element fingerprints, separate records for replies and deletes, `.chromo-comments.json` export/import.
 - **pen.dev:** ideas from the published format only. No code, and our format is separate.
 
-Copied code must keep its license notices. Borrow specific pieces rather than forking either app.
+Copied code must keep its license notices. Borrow specific pieces rather than forking any project.
 
 ## Still needed
 
-- Who comments most: teammates who can push, or people who cannot. This decides which route gets the most polish.
-- An Apple developer account and a Windows signing certificate, before milestone 5.
-- Your work rules on pushes, branch names and installing desktop programs.
-- Signed-in accounts for all five agents on the computer used for testing.
-- Two or three real projects to test on, named before milestone 2. One should have a login.
+- Two or three real macOS projects to test on before Milestone 2 (at least one with auth/SSO and one with Tailwind or CSS-in-JS).
+- Your work rules on pushing to `chromo/comments`, branch names, and ignoring that branch in CI/preview deploys.
+- Accounts or API keys for all five agents on the machine used for testing.
+- Decision on whether Git teammates or extension-only reviewers will be the majority of commenters (to prioritize polish in Milestone 5).
 
 ## Sources
 
-- T3 Code at `9f25a242`: [Claude](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-claude.md), [Codex](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-codex.md), [Grok Build and Cursor](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-grok.md), [Antigravity](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-antigravity.md), [ACP](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-acp.md), [handoffs](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/portable-handoffs.md), [permission modes](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/permission-modes.md)
+- T3 Code at `9f25a242`: [Claude](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-claude.md), [Codex](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-codex.md), [Grok Build and Cursor](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-grok.md), [Antigravity](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-antigravity.md), [ACP](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/providers-acp.md), [handoffs](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/portable-handoffs.md), [permission modes](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/permission-modes.md), [welcome page](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/welcome-page.md)
 - Gui at `3c892a8`: [agent launch settings](https://github.com/brijr/gui/blob/3c892a8/src/main/agents.ts), [supported agents](https://github.com/brijr/gui/blob/3c892a8/docs/using-gui.md#supported-agents), [variations](https://github.com/brijr/gui/blob/3c892a8/docs/variations.md), [architecture](https://github.com/brijr/gui/blob/3c892a8/docs/architecture.md)
+- Chrome Extensions: [`chrome.tabGroups` API](https://developer.chrome.com/docs/extensions/reference/api/tabGroups), [MV3 service worker lifecycle](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle/)
+- `rrweb`: [snapshot serialization](https://github.com/rrweb-io/rrweb)
 - pen.dev: [the .pen format](https://docs.pencil.dev/for-developers/the-pen-format), [design and code](https://docs.pencil.dev/design-and-code/design-to-code)
-- Setup: [T3 Code's welcome page](https://github.com/pingdotgg/t3code/blob/9f25a242/docs/user/welcome-page.md), [dugite, GitHub Desktop's bundled Git](https://github.com/desktop/dugite), [`glab` sign-in](https://docs.gitlab.com/cli/authentication/) (search summary only).
-- GitLab: [creating issues with prefilled links](https://docs.gitlab.com/user/project/issues/create_issues/), [roles](https://docs.gitlab.com/user/permissions). Read through search summaries only. GitHub's prefilled issue links still need checking.
 - PagePin at `560ba13`: [README](https://github.com/joesteinkamp/pagepin/blob/560ba13/README.md)
 - Anthropic: [legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)

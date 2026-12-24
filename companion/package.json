@@ -2,6 +2,15 @@
   "name": "chromo",
   "version": "0.3.0",
   "description": "Companion for the Page Designer Chrome extension. Runs your installed coding agents against your project.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joesteinkamp/chromo-chrome-page-designer.git",
+    "directory": "companion"
+  },
+  "homepage": "https://github.com/joesteinkamp/chromo-chrome-page-designer#readme",
+  "bugs": "https://github.com/joesteinkamp/chromo-chrome-page-designer/issues",
+  "keywords": ["design", "chrome-extension", "coding-agent", "claude-code", "codex"],
   "type": "module",
   "bin": { "chromo": "dist/cli.js" },
   "files": ["dist"],
@@ -9,6 +18,7 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm test",
     "test": "npm run build && node --test --test-force-exit --test-timeout=30000 --test-concurrency=4 test/*.test.mjs"
   },
   "dependencies": { "ws": "^8.18.0" },

@@ -181,7 +181,6 @@ export class Companion {
   /** One agent turn with a snapshot on each side. The caller holds the lock. */
   private async runTurn(r: RunArgs): Promise<{ before: string; after: string; files: TurnFile[] }> {
     const { turn, workspace: w } = r;
-    const publish = () => { if (r.thread) this.emit({ event: "thread", data: r.thread }); };
     const before = await w.snapshots.take();
     const agent = await this.agents.get(r.agent);
     const key = JSON.stringify([r.agent, r.model, r.effort, r.mode]);
@@ -199,21 +198,24 @@ export class Companion {
       intro = handoff(r.thread?.turns.slice(0, -1) ?? []);
     }
     this.live.set(hold, current);
+    // The turn stays "running" until its files are known, so nobody sees a
+    // finished turn with a missing diff.
+    let status: Turn["status"];
     try {
       const { stop } = await current.session.prompt(intro + r.text, r.images);
-      turn.status = stop === "cancelled" ? "cancelled" : "done";
+      status = stop === "cancelled" ? "cancelled" : "done";
     } catch (e) {
-      turn.status = "failed";
+      status = "failed";
       turn.error = (e as Error).message;
       current.session.close();
       this.live.delete(hold);
     }
-    for (const t of turn.tools) if (t.status === "running") t.status = turn.status === "done" ? "done" : "failed";
+    for (const t of turn.tools) if (t.status === "running") t.status = status === "done" ? "done" : "failed";
     const after = await w.snapshots.take();
     turn.files = mark(await w.snapshots.changes(before, after));
     turn.patch = await w.snapshots.patch(before, after);
     this.trees.set(turn.id, { before, after, workspace: w.id });
-    publish();
+    turn.status = status;
     return { before, after, files: turn.files };
   }
   private trees = new Map<string, { before: string; after: string; workspace: string }>();
@@ -271,9 +273,9 @@ export class Companion {
         await this.runTurn({ ...p, workspace: w, text, turn, thread: t });
       } catch (e) {
         turn.status = "failed"; turn.error = (e as Error).message;
-        this.emit({ event: "thread", data: t });
       } finally {
-        this.busy.delete(w.id);
+        this.busy.delete(w.id); // before announcing the end, so a reply can start at once
+        this.emit({ event: "thread", data: t });
         if (turn.files.length) this.codeChanged(w, turn.files);
       }
     })();

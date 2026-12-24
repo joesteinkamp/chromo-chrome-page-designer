@@ -9,8 +9,15 @@ import { AgentSyncSection, type AgentSyncStatus } from "./components/AgentSyncSe
 import { exportAsSummary, type ComponentContext } from "../shared/export";
 import type { Change } from "../shared/types";
 import type { Message } from "../shared/messages";
+import { AgentPanel, type AgentTarget } from "../agent/AgentPanel";
+import { Comments } from "../agent/Comments";
+import { useCompanion } from "../agent/store";
+import { app } from "../shared/app";
+import { pathOf } from "../shared/urls";
 
 type Tab = "design" | "changes";
+type View = "edit" | "agent" | "comments";
+const VIEWS: Array<[View, string]> = [["edit", "Edit"], ["agent", "Agent"], ["comments", "Comments"]];
 
 /** Viewport presets for responsive editing (CSS px) */
 const VIEWPORT_PRESETS = [
@@ -33,6 +40,9 @@ export function App() {
     chrome.runtime.sendMessage({ type: "REMOVE_AUTO_LAYOUT" } satisfies Message);
   }, []);
   const [activeTab, setActiveTab] = useState<Tab>("design");
+  const [view, setView] = useState<View>("edit");
+  const [seed, setSeed] = useState<{ text: string; key: number; fixing?: string } | undefined>();
+  const companion = useCompanion();
   const [changes, setChanges] = useState<Change[]>([]);
   const [archivedSends, setArchivedSends] = useState<ArchivedSend[]>([]);
   const [canRedo, setCanRedo] = useState(false);
@@ -416,6 +426,24 @@ export function App() {
     },
   ];
 
+  const onCanvas = pageUrl.startsWith(chrome.runtime.getURL("canvas.html"));
+  const component = elementData?.componentInfo;
+  const target: AgentTarget = {
+    label: elementData ? component?.componentName ?? elementData.breadcrumbTrail?.[elementData.breadcrumbTrail.length - 1]?.label ?? elementData.tag : undefined,
+    drafts: changes.length,
+    route: pageUrl ? pathOf(pageUrl) : "/",
+    context: async () => ({
+      url: pageUrl.replace(/[?#].*$/, ""),
+      selector: elementData?.selector,
+      component: component?.componentName ?? undefined,
+      hierarchy: component?.componentHierarchy,
+      source: component?.sourceFile ? `${component.sourceFile}${component.sourceLine ? `:${component.sourceLine}` : ""}` : undefined,
+      html: elementData?.outerHTML,
+      styles: elementData?.computedStyles,
+      changes: changes.length ? exportAsSummary(pageUrl, changes, undefined, componentMapRef.current) : undefined,
+    }),
+  };
+
   return (
     <div className="pd-panel">
       <header className="pd-panel__header">
@@ -464,6 +492,7 @@ export function App() {
         </div>
 
         <div className="pd-panel__header-right">
+          <button className="pd-panel__canvas-btn" onClick={() => void app("canvas.open", {})} title="See your pages side by side">Canvas</button>
           <div className="pd-panel__send-wrap" ref={sendMenuRef}>
             <button
               className={`pd-panel__send-btn ${changes.length === 0 ? "pd-panel__send-btn--disabled" : ""}`}
@@ -492,6 +521,12 @@ export function App() {
         </div>
       </header>
 
+      <nav className="pd-panel__tabs" aria-label="Panel sections">
+        {VIEWS.map(([id, label]) => (
+          <button key={id} aria-current={view === id} className={`pd-panel__tab ${view === id ? "pd-panel__tab--active" : ""}`} onClick={() => setView(id)}>{label}</button>
+        ))}
+      </nav>
+
       {responsiveBarOpen && (
       <div className="pd-panel__viewport-bar">
         {VIEWPORT_PRESETS.map((preset) => (
@@ -519,7 +554,10 @@ export function App() {
       </div>
       )}
 
-      <div className="pd-panel__body">
+      {view === "agent" && <div className="pd-panel__view">{onCanvas ? <p className="ag-pad ag-dim">Use the panel on the canvas to prompt agents about pages and designs there.</p> : <AgentPanel c={companion} target={target} seed={seed} />}</div>}
+      {view === "comments" && <div className="pd-panel__view pd-panel__view--scroll"><Comments key={pageUrl} url={pageUrl || undefined} canFix={companion.project !== null && companion.project.mode !== "none"} onFix={(f) => { setSeed({ text: f.text, key: Date.now(), fixing: f.thread.id }); setView("agent"); void app("comments.reveal", { thread: f.thread.id }).catch(() => {}); }} /></div>}
+
+      <div className="pd-panel__body" hidden={view !== "edit"}>
         {elementData || changes.length > 0 ? (
           <>
             {elementData && (
@@ -570,7 +608,7 @@ export function App() {
           </>
         ) : (
           <div className="pd-panel__empty">
-            {injectionFailed && (
+            {injectionFailed && !onCanvas && (
               <div className="pd-panel__injection-banner">
                 <div className="pd-panel__injection-banner-text">
                   Cannot access this page. Click the extension icon in the toolbar to grant access, then toggle edit mode on.
@@ -687,7 +725,7 @@ export function App() {
           </div>
         )}
       </div>
-      <AgentSyncSection syncStatus={agentSyncStatus} />
+      {view === "edit" && <AgentSyncSection syncStatus={agentSyncStatus} />}
     </div>
   );
 }

@@ -5,7 +5,7 @@
 import type { ProjectInfo, SendParams } from "../../companion/src/protocol";
 import type { BeforeInfo } from "../shared/app";
 import { getSnapshot, type PageSnapshot } from "../shared/snapshot";
-import { originOf } from "../shared/urls";
+import { originOf, sameSite } from "../shared/urls";
 import { emit, handle } from "./bus";
 import { callCompanion, onCompanion, onCompanionOpen } from "./companion-client";
 import { ensureContentScript } from "./inject";
@@ -40,7 +40,7 @@ const serverOf = (id: string) => originOf(project?.workspaces.find((w) => w.id =
 function beforeUrl(tabUrl: string): string | null {
   if (!project || project.mode === "none") return null;
   const now = serverOf(project.active), old = serverOf("checkout");
-  if (!old || originOf(tabUrl) !== now) return null;
+  if (!old || !sameSite(tabUrl, now)) return null;
   const u = new URL(tabUrl);
   return pageKey(old + u.pathname + u.search);
 }
@@ -67,11 +67,12 @@ function infoFor(tabUrl: string): BeforeInfo {
   return { status: "missing", url, error: errors.get(url) ?? "This page was not opened before the first change, so there is no Before." };
 }
 
-async function activeTab(): Promise<chrome.tabs.Tab | null> {
+export async function activeTab(): Promise<chrome.tabs.Tab | null> {
   await routingReady;
-  const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  return t ?? (routing.activeTabId ? await chrome.tabs.get(routing.activeTabId).catch(() => null) : null);
+  const known = routing.activeTabId ? await chrome.tabs.get(routing.activeTabId).catch(() => null) : null;
+  return known ?? (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0] ?? null;
 }
+handle("tab.working", async () => { const t = await activeTab(); return t?.id && t.url ? { id: t.id, url: t.url } : null; });
 
 /** Tell the panel and the working tab where Before stands. */
 async function announce(): Promise<void> {
@@ -194,7 +195,7 @@ async function clearDrafts(tabId: number): Promise<void> {
 }
 async function reloadWorking(url: string): Promise<void> {
   const t = await activeTab();
-  if (t?.id && t.url && originOf(t.url) === originOf(url) && !isManaged(t.id)) await chrome.tabs.reload(t.id).catch(() => {});
+  if (t?.id && t.url && sameSite(t.url, url) && !isManaged(t.id)) await chrome.tabs.reload(t.id).catch(() => {});
 }
 
 async function captureVariant({ set, variant, url }: { set: string; variant: string; url: string }): Promise<void> {
@@ -203,6 +204,6 @@ async function captureVariant({ set, variant, url }: { set: string; variant: str
     await capture({ url, fresh: true, reload: true }, key);
     emit({ event: "captured", data: { url: key, key } });
   } catch (e) { emit({ event: "capture-failed", data: { url: key, error: (e as Error).message } }); }
-  await closeManaged((u) => originOf(u) === originOf(url) && originOf(u) !== serverOf(project?.active ?? "") && originOf(u) !== serverOf("checkout"));
+  await closeManaged((u) => sameSite(u, url) && !sameSite(u, serverOf(project?.active ?? "")) && !sameSite(u, serverOf("checkout")));
   await callCompanion("variants.captured", { set, variant }).catch(() => {});
 }

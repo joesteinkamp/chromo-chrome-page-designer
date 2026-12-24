@@ -49,7 +49,8 @@ export interface AppApi {
   "pages.open": [PagePick & { edit?: boolean }, {}];
   "pages.tokens": [{ url: string }, PageToken[]];
   "pages.clear": [{}, {}];
-  "pages.context": [{}, PageContext | null];
+  /** The tab being worked on, wherever this is asked from */
+  "tab.working": [{}, { id: number; url: string } | null];
 
   "canvas.open": [{ origin?: string }, {}];
 

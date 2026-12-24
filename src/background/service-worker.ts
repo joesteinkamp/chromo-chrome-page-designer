@@ -37,8 +37,10 @@ chrome.runtime.onMessage.addListener(
   (message: Message, sender, sendResponse) => {
     // Track the active tab from content script messages. Ignore background
     // tabs (e.g. one re-injected after a navigation) so they can't steal
-    // routing from the tab the user is actually looking at.
-    if (sender.tab?.id && sender.tab.active) {
+    // routing from the tab the user is actually looking at. Our own pages,
+    // such as the canvas, are not pages to edit.
+    const ownPage = (sender.url ?? "").startsWith(chrome.runtime.getURL(""));
+    if (sender.tab?.id && sender.tab.active && !ownPage) {
       routing.activeTabId = sender.tab.id; persistRouting();
     }
 

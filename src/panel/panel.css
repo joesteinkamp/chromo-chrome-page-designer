@@ -902,3 +902,18 @@ body {
 .pd-panel__tokens-link:hover {
   text-decoration: underline;
 }
+
+/* ── v2: agent and comment views ── */
+.pd-panel__view { flex: 1; min-height: 0; overflow: hidden; }
+.pd-panel__view--scroll { overflow-y: auto; }
+.pd-panel__body[hidden] { display: none; }
+.pd-panel__canvas-btn {
+  border: 1px solid var(--pd-border);
+  border-radius: var(--pd-radius);
+  background: transparent;
+  color: var(--pd-text);
+  font: 500 var(--pd-text-base)/1 var(--pd-font);
+  padding: 6px 9px;
+  cursor: pointer;
+}
+.pd-panel__canvas-btn:hover { background: var(--pd-bg-hover); }

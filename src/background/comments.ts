@@ -9,7 +9,7 @@ import { isLocalUrl, originOf, pathOf } from "../shared/urls";
 import { emit, handle } from "./bus";
 import { callCompanion, companionStatus, onCompanion, onCompanionOpen } from "./companion-client";
 import { ensureContentScript } from "./inject";
-import { currentProject, onKept } from "./session";
+import { activeTab, currentProject, onKept } from "./session";
 import { askTab, isManaged } from "./tab-pool";
 
 interface Box { events: CommentEvent[]; unsent: string[] }
@@ -24,7 +24,7 @@ const load = (scope: string) => get<Box>(boxKey(scope), { events: [], unsent: []
 let chain: Promise<unknown> = Promise.resolve();
 function locked<T>(fn: () => Promise<T>): Promise<T> { const p = chain.then(fn, fn); chain = p.catch(() => {}); return p; }
 
-const repoKey = (url: string) => url.replace(/^git@([^:]+):/, "https://$1/").replace(/^https:\/\/[^@/]+@/, "https://").replace(/\.git$/, "").toLowerCase();
+const repoKey = (url: string) => "repo:" + url.replace(/^git@([^:]+):/, "https://$1/").replace(/^https:\/\/[^@/]+@/, "https://").replace(/\.git$/, "").toLowerCase();
 
 /** Comments belong to a repo once known, so localhost and staging share them. */
 async function scopeOf(url: string): Promise<{ scope: string; repo?: string }> {
@@ -39,7 +39,6 @@ async function scopeOf(url: string): Promise<{ scope: string; repo?: string }> {
   return { scope: origin };
 }
 
-async function activeTab() { const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); return t ?? null; }
 async function urlOr(url?: string): Promise<string> { return url ?? (await activeTab())?.url ?? ""; }
 
 const syncErrors = new Map<string, string>();
@@ -60,7 +59,7 @@ async function add(scope: string, events: CommentEvent[], send = true): Promise<
 
 const syncing = new Map<string, Promise<void>>();
 function sync(scope: string, repo?: string): Promise<void> {
-  if (companionStatus().state !== "connected" || (!repo && !scope.startsWith("https://"))) return Promise.resolve();
+  if (companionStatus().state !== "connected" || (!repo && !scope.startsWith("repo:"))) return Promise.resolve();
   let p = syncing.get(scope);
   if (!p) {
     p = (async () => {
@@ -91,7 +90,7 @@ async function view(url: string): Promise<CommentsView> {
   const site = (await sites())[originOf(url)] ?? null;
   return {
     scope, threads: foldComments(box.events), me: await me(), site, unsent: box.unsent.length,
-    canSync: companionStatus().state === "connected" && (!!repo || scope.startsWith("https://")), syncError: syncErrors.get(scope),
+    canSync: companionStatus().state === "connected" && (!!repo || scope.startsWith("repo:")), syncError: syncErrors.get(scope),
   };
 }
 

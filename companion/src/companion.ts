@@ -26,6 +26,9 @@ export class Companion {
   readonly agents: Agents;
   readonly canvas: CanvasStore;
   mcp?: { url: string; token: string };
+  /** Started by the extension, not from a terminal */
+  managed = false;
+  onClose?: () => void;
   private mode: ProjectInfo["mode"] = "none";
   private active = "checkout";
   private servers = new Map<string, DevServer>();
@@ -79,7 +82,7 @@ export class Companion {
     return {
       name: path.basename(this.project), path: this.project, isGit: this.ws.isGit, devCommand: dev,
       needsConsent: dev !== null && !(await this.consented(dev)), envFiles, mode: this.mode, active: this.active, canvases,
-      remote: remote?.replace(/\/\/[^@/]+@/, "//") ?? null, identity: identity?.name ?? null, leftovers,
+      remote: remote?.replace(/\/\/[^@/]+@/, "//") ?? null, identity: identity?.name ?? null, leftovers, managed: this.managed,
       workspaces: this.ws.list().map((w) => ({
         id: w.id, kind: w.kind, label: w.label, path: w.root,
         server: this.servers.get(w.id)?.state ?? { status: "stopped", owned: false },
@@ -550,6 +553,11 @@ export class Companion {
 
   private handlers: { [M in Method]: (p: Methods[M]["params"]) => Promise<Methods[M]["result"]> | Methods[M]["result"] } = {
     "project.info": () => this.info(),
+    "project.close": async () => {
+      if (await this.hasWork()) throw new Error("There are changes you did not keep. Keep or discard them first.");
+      this.onClose?.();
+      return {};
+    },
     "project.routes": () => projectRoutes(this.project, this.servers.get(this.active)?.state.url),
     "agents.list": (p) => this.agents.list(p.refresh),
     "agents.setup": (p) => this.agents.setup(p.id, p.action),
@@ -627,6 +635,13 @@ export class Companion {
   currentSelection() { return this.selection; }
 
   /** Stop everything we started. After stays on disk if it holds unkept work. */
+  get inSession() { return this.mode !== "none"; }
+  /** Something would be interrupted or left behind by stopping now. */
+  async hasWork(): Promise<boolean> {
+    if (this.busy.size || this.sets.size) return true;
+    const after = this.ws.after;
+    return !!after && (await this.ws.changes(after).then((c) => c.files.length > 0, () => true));
+  }
   async close(): Promise<{ kept?: string }> {
     this.closed = true;
     this.unwatch(); this.canvas.close(); this.agents.close();

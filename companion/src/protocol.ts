@@ -48,6 +48,8 @@ export interface ProjectInfo {
   remote: string | null;
   identity: string | null;
   leftovers: string[];
+  /** Started by the extension, so it can also be stopped from there */
+  managed: boolean;
 }
 
 export interface TurnFile { path: string; status: "added" | "modified" | "deleted"; sensitive: boolean }
@@ -101,6 +103,8 @@ export type Applied = { ok: true; files: string[] } | { ok: false; conflicts: st
 export interface Methods {
   "project.info": { params: {}; result: ProjectInfo };
   /** Pages found in route files and the sitemap */
+  /** Stop this companion */
+  "project.close": { params: {}; result: {} };
   "project.routes": { params: {}; result: string[] };
   "agents.list": { params: { refresh?: boolean }; result: AgentInfo[] };
   "agents.setup": { params: { id: string; action: "install" | "login" | "update" }; result: { ok: boolean; output: string } };

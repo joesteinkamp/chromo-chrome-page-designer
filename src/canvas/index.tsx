@@ -85,7 +85,7 @@ function TopBar() {
       {source?.kind === "project" && (naming === null ? <select className="ag-input cv-file" aria-label="Canvas" value={source.file} onChange={(e) => { if (e.target.value === "+") setNaming(""); else void openFile(e.target.value).catch(fail); }}>
         {[...new Set([source.file, ...(project?.canvases ?? [])])].map((f) => <option key={f} value={f}>{f.replace(/^design\/|\.canvas\.json$/g, "")}</option>)}<option value="+">New canvas…</option></select>
         : <form onSubmit={(e) => { e.preventDefault(); const n = naming.trim().replace(/[^\w .-]+/g, "-"); if (n) void openFile(`design/${n}.canvas.json`).then(() => commit([{ op: "doc", set: { name: naming.trim() } }])).catch(fail); setNaming(null); }}><input className="ag-input cv-file" autoFocus aria-label="Canvas name" placeholder="Canvas name" value={naming} onChange={(e) => setNaming(e.target.value)} onBlur={() => setNaming(null)} /></form>)}
-      {source?.kind === "browser" && <span className="ag-dim" title="Run npx chromo in your project to save canvases there">Saved in this browser</span>}
+      {source?.kind === "browser" && <span className="ag-dim" title="Open a project in the Agent tab to save canvases there">Saved in this browser</span>}
       {ro && <span className="ag-dim">{originOf(source.origin).replace(/^https?:\/\//, "")} · View only</span>}
       <div className="cv-tools" role="toolbar" aria-label="Tools">
         {TOOLS.filter(([t]) => !ro || ["select", "hand", "comment"].includes(t)).map(([t, label, key]) => <button key={t} className={tool === t ? "is-on" : ""} aria-pressed={tool === t} title={`${label} (${key})`} aria-label={label} onClick={() => set({ tool: t })}><ToolIcon t={t} /></button>)}

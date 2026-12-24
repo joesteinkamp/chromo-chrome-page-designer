@@ -37,7 +37,19 @@ export interface CommentsView {
   syncError?: string;
 }
 
+/** The one-time setup that lets us start projects without a terminal. */
+export interface HelperState {
+  state: "missing" | "ready" | "outdated";
+  projects: Array<{ name: string; path: string; missing?: boolean; running?: boolean }>;
+}
+
 export interface AppApi {
+  "helper.status": [{}, HelperState];
+  /** Opens a system folder dialog. `added` is null when cancelled */
+  "helper.add": [{}, HelperState & { added: string | null }];
+  "helper.remove": [{ path: string }, HelperState];
+  "helper.start": [{ path: string }, CompanionStatus];
+
   "companion.status": [{}, CompanionStatus];
   "companion.pair": [{ code: string }, CompanionStatus];
   "companion.forget": [{}, CompanionStatus];

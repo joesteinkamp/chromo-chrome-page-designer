@@ -1,0 +1,46 @@
+// After one setup command, projects open from the panel: no terminal, no code.
+import { execFileSync } from "node:child_process"; import { mkdtempSync, writeFileSync, mkdirSync, realpathSync, rmSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os"; import path from "node:path"; import { fileURLToPath } from "node:url";
+import { browser, check, deadline, finish, sleep, until } from "./util.mjs";
+deadline(60_000);
+const home = realpathSync(mkdtempSync(path.join(tmpdir(), "chromo-1x-"))), dir = path.join(home, "my site"), state = path.join(home, "state"); mkdirSync(dir);
+writeFileSync(path.join(dir, "index.html"), "<h1>Hi</h1>");
+const git = (...a) => execFileSync("git", ["-C", dir, "-c", "user.name=T", "-c", "user.email=t@example.com", ...a], { encoding: "utf8" });
+git("init", "-qb", "main"); git("add", "-A"); git("commit", "-qm", "1");
+const b = await browser({ env: { CHROMO_TEST_PICK: dir, CHROMO_TEST_TICK: "150" } });
+const id = await b.sw.eval(() => chrome.runtime.id);
+await b.sw.eval(async () => { await chrome.windows.create({ url: chrome.runtime.getURL("panel.html"), type: "popup", width: 400, height: 860 }); });
+const ui = await b.attach((t) => t.type === "page" && t.url.includes("panel.html"));
+const shot = async (n) => { if (!process.env.SHOTS) return; mkdirSync(process.env.SHOTS, { recursive: true }); writeFileSync(`${process.env.SHOTS}/${n}.png`, Buffer.from((await ui.send("Page.captureScreenshot")).data, "base64")); };
+await ui.eval(() => {
+  window.btn = (t) => [...document.querySelectorAll("button")].find((x) => (x.textContent.trim() === t || x.getAttribute("aria-label") === t) && !x.disabled);
+  window.has = async (t, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (document.body.innerText.includes(t)) return true; await new Promise((r) => setTimeout(r, 60)); } return false; };
+  window.press = async (t) => { const end = Date.now() + 8000; while (Date.now() < end) { const x = btn(t); if (x) { x.click(); return; } await new Promise((r) => setTimeout(r, 60)); } throw new Error(`no "${t}" in ${document.body.innerText.slice(0, 400)}`); };
+});
+const text = () => ui.eval(() => document.body.innerText.slice(0, 600));
+await ui.eval(() => press("Agent"));
+check("the panel shows a setup command with this extension's id", await ui.eval((id) => has(`setup ${id}`), id), await text()); await shot("p1-setup");
+const cli = fileURLToPath(new URL("../companion/dist/cli.js", import.meta.url));
+// Only this test's own browser profile is touched.
+const out = execFileSync("node", [cli, "setup", id, "--browser-dir", b.dir], { env: { ...process.env, CHROMO_HOME: state }, encoding: "utf8" });
+check("setup says it is done", /^Done\./.test(out), out);
+check("the panel moves on by itself", await ui.eval(() => has("Add a project")), await text()); await shot("p2-projects");
+await ui.eval(() => press("Add a project"));
+check("adding a folder opens it without a pairing code", await ui.eval(() => has("Start a session", 15000)), await text()); await shot("p3-open");
+await ui.eval(() => press("Projects")); check("the project is listed as running", await ui.eval(() => has("Running"))); await shot("p4-running");
+await ui.eval(() => press("Back")); await ui.eval(() => press("Close project"));
+check("Close project stops it", await ui.eval(async () => (await has("Add a project")) && !document.body.innerText.includes("Running")), await text());
+await ui.eval(() => press("Open my site"));
+check("it opens again with one click", await ui.eval(() => has("Start a session", 15000)), await text());
+const alive = () => { try { return execFileSync("pgrep", ["-f", `${dir} --managed`], { encoding: "utf8" }).trim().split("\n").length; } catch { return 0; } };
+check("only one copy runs", alive() === 1, alive());
+await ui.eval(() => press("Start"));
+check("a session starts", await ui.eval(() => has("Keep changes", 15000)), await text());
+const wt = git("worktree", "list", "--porcelain").match(/worktree (.*)/g).at(-1).slice(9);
+writeFileSync(path.join(wt, "index.html"), "<h1>Changed</h1>");
+await b.close(); await sleep(3500);
+check("it keeps running after the browser quits while changes are not kept", alive() === 1 && existsSync(wt), alive());
+writeFileSync(path.join(wt, "index.html"), "<h1>Hi</h1>");
+check("it stops by itself once nothing would be lost", await until(async () => alive() === 0, 8000), alive());
+if (alive()) execFileSync("pkill", ["-f", `${dir} --managed`]);
+rmSync(home, { recursive: true, force: true }); finish();

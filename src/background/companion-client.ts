@@ -1,6 +1,6 @@
 /** Connection to `npx chromo`. Both sides prove they hold the pairing code. */
 import { PORTS, type CompanionEvent, type Method, type Methods } from "../../companion/src/protocol";
-import type { CompanionStatus } from "../shared/app";
+import type { CompanionStatus, HelperState } from "../shared/app";
 import { emit, handle } from "./bus";
 
 const KEY = "companion";
@@ -91,7 +91,7 @@ async function doConnect(): Promise<void> {
     if (ws !== mine) return;
     ws = null;
     if (ping) clearInterval(ping);
-    for (const w of waiting.values()) w.reject(new Error("The connection to npx chromo closed."));
+    for (const w of waiting.values()) w.reject(new Error("The connection to your project closed."));
     waiting.clear();
     setStatus({ state: saved.token ? "searching" : "unpaired", name: undefined, path: undefined });
     chrome.alarms.create(ALARM, { delayInMinutes: 0.5 });
@@ -110,13 +110,53 @@ function drop() { const s = ws; ws = null; if (ping) clearInterval(ping); for (c
 export async function callCompanion<M extends Method>(method: M, params: Methods[M]["params"]): Promise<Methods[M]["result"]> {
   if (ws?.readyState !== WebSocket.OPEN) await connect();
   const s = ws;
-  if (s?.readyState !== WebSocket.OPEN) throw new Error("Run npx chromo in your project folder first.");
+  if (s?.readyState !== WebSocket.OPEN) throw new Error("Open your project in the Agent tab first.");
   return new Promise((resolve, reject) => {
     const id = ++seq;
     waiting.set(id, { resolve, reject });
     s.send(JSON.stringify({ id, method, params }));
   });
 }
+
+// --- Starting projects ourselves, after the one-time setup ---
+
+const HOST = "com.chromo.companion";
+/** The oldest installed copy that understands us. */
+const OLDEST = "0.4.0";
+interface HostState { version: string; token: string; projects: HelperState["projects"]; picked?: string | null }
+
+/** One request to the installed copy. An open port also keeps this worker alive. */
+function host(m: object): Promise<HostState> {
+  return new Promise((resolve, reject) => {
+    const port = chrome.runtime.connectNative(HOST);
+    port.onDisconnect.addListener(() => reject(Object.assign(new Error(chrome.runtime.lastError?.message ?? "Chromo stopped."), { gone: true })));
+    port.onMessage.addListener((r: any) => { port.disconnect(); if (r.ok) resolve(r.data); else reject(new Error(r.error)); });
+    port.postMessage(m);
+  });
+}
+const older = (a: string, b: string) => { const [x, y] = [a, b].map((v) => v.split(".").map(Number)); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };
+
+/** The browser vouches for the installed copy, so its pairing code needs no typing. */
+async function adopt(h: HostState): Promise<HelperState> {
+  await loaded;
+  if (saved.token !== h.token) { saved = { ...saved, token: h.token }; await save(); drop(); void connect(); }
+  return { state: older(h.version, OLDEST) ? "outdated" : "ready", projects: h.projects };
+}
+handle("helper.status", async (): Promise<HelperState> => {
+  try { return await adopt(await host({ cmd: "list" })); }
+  catch (e) { if ((e as any).gone) return { state: "missing", projects: [] }; throw e; }
+});
+handle("helper.add", async () => { const h = await host({ cmd: "add" }); return { ...(await adopt(h)), added: h.picked ?? null }; });
+handle("helper.remove", async ({ path }) => adopt(await host({ cmd: "remove", path })));
+handle("helper.start", async ({ path }) => {
+  await adopt(await host({ cmd: "start", path }));
+  if (connecting) await connecting;
+  saved.path = path; await save();
+  if (status.path !== path) drop();
+  await connect();
+  if (status.path !== path) throw new Error("Your project started, but Page Designer could not connect to it. Try again.");
+  return status;
+});
 
 handle("companion.status", async () => { await connect(); return status; });
 handle("companion.pair", async ({ code }) => {

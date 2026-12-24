@@ -45,6 +45,7 @@ export class LoopbackServer {
   private clients = new Set<WebSocket>();
   readonly mcpToken = randomBytes(24).toString("hex");
   port = 0;
+  get connected() { return this.clients.size > 0; }
 
   constructor(private token: string, private hooks: Hooks) {
     this.http = createServer((req, res) => void this.onRequest(req, res));

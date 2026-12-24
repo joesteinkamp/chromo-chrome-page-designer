@@ -4,6 +4,7 @@ import { app, rpc, type BeforeInfo, onApp } from "../shared/app";
 import { originOf, sameSite } from "../shared/urls";
 import { Diff } from "./Diff";
 import { Picker, type Choice } from "./Picker";
+import { Projects } from "./Projects";
 import { Setup } from "./Setup";
 import { useAction, type Companion } from "./store";
 import "./agent.css";
@@ -24,51 +25,25 @@ const MODES: Record<PermissionMode, string> = { supervised: "Ask first", acceptE
 
 export function AgentPanel({ c, target, seed, onCanvas }: Props) {
   const [setup, setSetup] = useState(false);
-  if (c.status.state === "unpaired" || c.status.state === "wrong-code") return <Connect wrong={c.status.state === "wrong-code"} />;
-  if (c.status.state !== "connected") return <Waiting />;
+  const [projects, setProjects] = useState(false);
+  useEffect(() => setProjects(false), [c.status.path]);
+  if (c.status.state !== "connected" || projects) return <Projects status={c.status} onBack={c.status.state === "connected" ? () => setProjects(false) : undefined} />;
   if (!c.project) return <p className="ag-pad ag-dim">Loading project…</p>;
   if (setup) return <Setup c={c} onDone={() => setSetup(false)} />;
   return (
     <div className="ag">
-      <ProjectBar c={c} onSetup={() => setSetup(true)} />
+      <ProjectBar c={c} onSetup={() => setSetup(true)} onProjects={() => setProjects(true)} />
       {c.project.mode === "none" ? <Start c={c} /> : <Session c={c} target={target} seed={seed} onCanvas={onCanvas} onSetup={() => setSetup(true)} />}
     </div>
   );
 }
 
-function Connect({ wrong }: { wrong: boolean }) {
-  const [code, setCode] = useState("");
-  const [run, busy, error] = useAction();
-  return (
-    <form className="ag-pad ag-stack" onSubmit={(e) => { e.preventDefault(); void run(() => app("companion.pair", { code })); }}>
-      <h2 className="ag-h">Connect to your project</h2>
-      <ol className="ag-steps"><li>Open a terminal in your project folder.</li><li>Run <code>npx chromo</code>.</li><li>Paste the code it prints here. You only do this once.</li></ol>
-      <input className="ag-input" type="password" autoComplete="off" aria-label="Pairing code" placeholder="Pairing code" value={code} onChange={(e) => setCode(e.target.value)} />
-      <button className="ag-btn ag-btn--main" disabled={busy || !code.trim()}>{busy ? "Connecting…" : "Connect"}</button>
-      {(error || wrong) && <div className="ag-error" role="alert">{error || "That code does not match. Copy it again from the terminal where npx chromo is running."}</div>}
-    </form>
-  );
-}
-
-function Waiting() {
-  const [run, busy] = useAction();
-  return (
-    <div className="ag-pad ag-stack">
-      <h2 className="ag-h">Start your project</h2>
-      <p>Run <code>npx chromo</code> in your project folder. This connects by itself.</p>
-      <div className="ag-row"><button className="ag-btn ag-btn--main" disabled={busy} onClick={() => run(() => app("companion.status", {}))}>{busy ? "Looking…" : "Look again"}</button>
-        <button className="ag-btn" onClick={() => void app("companion.forget", {})}>Use a different code</button></div>
-    </div>
-  );
-}
-
-function ProjectBar({ c, onSetup }: { c: Companion; onSetup: () => void }) {
+function ProjectBar({ c, onSetup, onProjects }: { c: Companion; onSetup: () => void; onProjects: () => void }) {
   const p = c.project!;
   return (
     <div className="ag-bar">
-      {c.status.projects.length > 1
-        ? <select className="ag-input ag-grow" aria-label="Project" value={p.path} onChange={(e) => void app("companion.use", { path: e.target.value })}>{c.status.projects.map((x) => <option key={x.path} value={x.path}>{x.name}</option>)}</select>
-        : <b className="ag-grow" title={p.path}>{p.name}</b>}
+      <b className="ag-grow" title={p.path}>{p.name}</b>
+      <button className="ag-link" onClick={onProjects}>Projects</button>
       <button className="ag-link" onClick={onSetup}>Agents</button>
     </div>
   );
@@ -100,6 +75,7 @@ function Start({ c }: { c: Companion }) {
       {p.needsConsent && cmd && <p className="ag-dim">Starting runs <code>{cmd}</code> in {p.path}.</p>}
       <button className="ag-btn ag-btn--main" disabled={busy} onClick={start}>{busy ? "Starting your site…" : p.needsConsent ? "Allow and start" : "Start"}</button>
       {error && <div className="ag-error" role="alert">{error}</div>}
+      {p.managed && <button className="ag-link" disabled={busy} onClick={() => run(() => rpc("project.close", {}))}>Close project</button>}
       {p.leftovers.length > 0 && <p className="ag-dim">Work you did not keep last time is still in {p.leftovers.join(", ")}.</p>}
     </div>
   );

@@ -4,7 +4,8 @@
 
 ### Added
 
-- **Agents that change real code.** Run the `chromo` companion in a project to prompt Claude Code, Codex, Cursor, Grok Build, Antigravity or any ACP agent from the side panel, with file diffs and undo for each change.
+- **One-time setup.** After one command, projects open from the side panel with no terminal and no pairing code. This adds a Chrome permission to talk to programs on your computer.
+- **Agents that change real code.** Prompt Claude Code, Codex, Cursor, Grok Build, Antigravity or any ACP agent about a project from the side panel, with file diffs and undo for each change.
 - **Before and After.** Agents work in a separate copy of the project with its own server. Hold B on the page to see it as it was, then Keep or Discard.
 - **Canvas.** Pages from real tabs side by side as static pictures that update after agent changes, plus frames, shapes, a pen, auto layout, linked copies, SVG and `.pen` import, saved elements and **Build this**. Saved as `design/*.canvas.json`.
 - **Variants.** Up to three versions from one or several agents, on their own servers or one at a time, with **Use this**, **Tweak** and borrowing from another variant.

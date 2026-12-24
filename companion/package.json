@@ -1,6 +1,6 @@
 {
   "name": "chromo",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Companion for the Page Designer Chrome extension. Runs your installed coding agents against your project.",
   "license": "MIT",
   "repository": {

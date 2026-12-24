@@ -45,6 +45,7 @@ All cross-context messages use the discriminated union type in `src/shared/messa
 ### v2: companion, canvas, comments
 
 - `companion/` is the Node program run in the user's project. It runs agents, worktrees, dev servers, the canvas file and Git comments. Its pure modules (`canvas-model`, `comments-model`, `protocol`) are imported by the extension too.
+- `chromo setup` installs `companion/src/host.ts` as a native messaging host, which starts projects as detached `cli.js --managed` programs. It may only start folders the user picked. Raise `OLDEST` in `companion-client.ts` when the extension needs a newer helper.
 - `src/shared/app.ts` defines calls between extension pages and the worker (`app()`, `rpc()` for the companion). `messages.ts` is only for page editing. Web pages may call only handlers registered with `fromPages`.
 - `src/background/tab-pool.ts` owns the hidden tabs. Hidden tabs run no animation frames (`settle-shim.ts` helps), and Chrome freezes them in a collapsed group unless they hold a lock (`awake` in `v2.ts`).
 - Snapshots of deployed sites are never stored, and form values there are always masked (`serializer.ts`).

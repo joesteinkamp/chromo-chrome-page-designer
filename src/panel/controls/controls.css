@@ -1,11 +1,10 @@
 /* Chromo Design Controls — Figma-inspired dark theme */
-
 /* ── NumberInput ── */
 .pd-number-input {
   display: flex;
   align-items: center;
-  background: var(--pd-bg);
-  border: 1px solid var(--pd-border);
+  background: var(--pd-bg-input);
+  border: 1px solid transparent;
   border-radius: var(--pd-radius);
   padding: 0 var(--pd-space-3);
   height: 24px;
@@ -15,13 +14,13 @@
 }
 
 .pd-number-input:focus-within {
-  border-color: var(--pd-accent);
+  border-color: var(--focus-outline-color);
   box-shadow: var(--pd-focus-ring);
 }
 
 .pd-number-input__label {
   font-size: var(--pd-text-base);
-  color: var(--pd-text-muted);
+  color: var(--pd-text-dim);
   cursor: ew-resize;
   user-select: none;
   white-space: nowrap;
@@ -58,7 +57,7 @@
 
 .pd-number-input__suffix {
   font-size: var(--pd-text-sm);
-  color: var(--pd-text-muted);
+  color: var(--pd-text-dim);
   margin-left: var(--pd-space-1);
   flex-shrink: 0;
 }
@@ -72,10 +71,10 @@
   margin: 0;
   padding: var(--pd-space-1) 0;
   list-style: none;
-  background: var(--pd-bg-elevated, var(--pd-bg));
+  background: var(--pd-bg-popover);
   border: 1px solid var(--pd-border);
   border-radius: var(--pd-radius);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--pd-shadow-md);
   max-height: 180px;
   overflow-y: auto;
   animation: pd-popover-in var(--pd-duration-fast) var(--pd-ease);
@@ -84,9 +83,7 @@
 .pd-number-input__dropdown-header {
   font-size: var(--pd-text-xs);
   font-weight: 600;
-  color: var(--pd-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  color: var(--pd-text-dim);
   padding: 4px var(--pd-space-3) 2px;
   pointer-events: none;
   user-select: none;
@@ -104,13 +101,13 @@
 }
 
 .pd-number-input__dropdown-item--active {
-  background: var(--pd-accent-dim, var(--pd-hover-bg, rgba(0, 0, 0, 0.06)));
+  background: var(--pd-accent-dim);
   color: var(--pd-accent);
 }
 
 .pd-number-input__dropdown-suffix {
   font-size: var(--pd-text-sm);
-  color: var(--pd-text-muted);
+  color: var(--pd-text-dim);
   margin-left: var(--pd-space-2);
 }
 
@@ -118,8 +115,8 @@
 .pd-unit-input {
   display: flex;
   align-items: center;
-  background: var(--pd-bg);
-  border: 1px solid var(--pd-border);
+  background: var(--pd-bg-input);
+  border: 1px solid transparent;
   border-radius: var(--pd-radius);
   padding: 0 var(--pd-space-2) 0 var(--pd-space-3);
   height: 24px;
@@ -129,13 +126,13 @@
 }
 
 .pd-unit-input:focus-within {
-  border-color: var(--pd-accent);
+  border-color: var(--focus-outline-color);
   box-shadow: var(--pd-focus-ring);
 }
 
 .pd-unit-input__label {
   font-size: var(--pd-text-base);
-  color: var(--pd-text-muted);
+  color: var(--pd-text-dim);
   cursor: ew-resize;
   user-select: none;
   white-space: nowrap;
@@ -169,7 +166,7 @@
   padding: 0 0 0 var(--pd-space-2);
   margin-left: var(--pd-space-1);
   height: 100%;
-  color: var(--pd-text-muted);
+  color: var(--pd-text-dim);
   font-family: var(--pd-font);
   font-size: var(--pd-text-sm);
   cursor: pointer;
@@ -206,10 +203,10 @@
   padding: var(--pd-space-1) 0;
   list-style: none;
   min-width: 64px;
-  background: var(--pd-bg-elevated, var(--pd-bg));
+  background: var(--pd-bg-popover);
   border: 1px solid var(--pd-border);
   border-radius: var(--pd-radius);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--pd-shadow-md);
   animation: pd-popover-in var(--pd-duration-fast) var(--pd-ease);
 }
 
@@ -222,7 +219,7 @@
 }
 
 .pd-unit-input__unit-option:hover {
-  background: var(--pd-bg-hover, rgba(0, 0, 0, 0.06));
+  background: var(--pd-bg-hover);
 }
 
 .pd-unit-input__unit-option--active {
@@ -240,8 +237,8 @@
 .pd-color-picker__combined-box {
   display: flex;
   align-items: center;
-  background: var(--pd-bg);
-  border: 1px solid var(--pd-border);
+  background: var(--pd-bg-input);
+  border: 1px solid transparent;
   border-radius: var(--pd-radius);
   height: 24px;
   width: 100%;
@@ -250,14 +247,14 @@
 }
 
 .pd-color-picker__combined-box:focus-within {
-  border-color: var(--pd-accent);
+  border-color: var(--focus-outline-color);
   box-shadow: var(--pd-focus-ring);
 }
 
 .pd-color-picker__swatch-inline {
   width: 14px;
   height: 14px;
-  border-radius: 2px;
+  border-radius: var(--pd-radius-inner);
   border: 1px solid rgba(0, 0, 0, 0.25);
   cursor: pointer;
   flex-shrink: 0;
@@ -319,7 +316,7 @@
 
 .pd-color-picker__opacity-suffix {
   font-size: var(--pd-text-sm);
-  color: var(--pd-text-muted);
+  color: var(--pd-text-dim);
   padding-right: 5px;
   padding-left: 2px;
   flex-shrink: 0;
@@ -330,7 +327,7 @@
   top: calc(100% + var(--pd-space-3));
   left: 0;
   z-index: 1000;
-  background: var(--pd-bg-raised);
+  background: var(--pd-bg-popover);
   border: 1px solid var(--pd-border);
   border-radius: var(--pd-radius-lg);
   padding: 10px;
@@ -430,12 +427,12 @@
 
 .pd-color-picker__popover-hex-label {
   font-size: var(--pd-text-sm);
-  color: var(--pd-text-muted);
+  color: var(--pd-text-dim);
 }
 
 .pd-color-picker__popover-hex-input {
-  background: var(--pd-bg);
-  border: 1px solid var(--pd-border);
+  background: var(--pd-bg-input);
+  border: 1px solid transparent;
   border-radius: var(--pd-radius);
   min-width: 0;
   color: var(--pd-text);
@@ -448,7 +445,7 @@
 }
 
 .pd-color-picker__popover-hex-input:focus {
-  border-color: var(--pd-accent);
+  border-color: var(--focus-outline-color);
 }
 
 .pd-color-picker__eyedropper-btn {
@@ -457,9 +454,9 @@
   justify-content: center;
   width: 24px;
   height: 22px;
-  border: 1px solid var(--pd-border);
+  border: 1px solid transparent;
   border-radius: var(--pd-radius);
-  background: var(--pd-bg);
+  background: var(--pd-bg-input);
   cursor: pointer;
   font-size: var(--pd-text-md);
   flex-shrink: 0;
@@ -468,7 +465,7 @@
 
 .pd-color-picker__eyedropper-btn:hover {
   background: var(--pd-bg-hover);
-  border-color: var(--pd-accent);
+  border-color: var(--focus-outline-color);
 }
 
 .pd-color-picker__eyedropper-btn:active {
@@ -482,9 +479,9 @@
   width: 100%;
   margin-top: var(--pd-space-3);
   padding: var(--pd-space-2) var(--pd-space-3);
-  border: 1px solid var(--pd-border);
+  border: 1px solid transparent;
   border-radius: var(--pd-radius);
-  background: var(--pd-bg);
+  background: var(--pd-bg-input);
   color: var(--pd-text-dim);
   font-family: var(--pd-font);
   font-size: var(--pd-text-sm);
@@ -503,7 +500,7 @@
 .pd-color-picker__transparent-swatch {
   width: 14px;
   height: 14px;
-  border-radius: 2px;
+  border-radius: var(--pd-radius-inner);
   border: 1px solid var(--pd-border);
   background-image:
     linear-gradient(45deg, var(--pd-checker) 25%, transparent 25%),
@@ -516,8 +513,7 @@
 }
 
 /* Design tokens */
-.pd-color-picker__tokens,
-.pd-color-picker__recent {
+.pd-color-picker__tokens {
   margin-top: var(--pd-space-4);
   padding-top: var(--pd-space-4);
   border-top: 1px solid var(--pd-border);
@@ -527,9 +523,7 @@
 .pd-color-picker__recent-label {
   font-size: var(--pd-text-xs);
   font-weight: 600;
-  color: var(--pd-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  color: var(--pd-text-dim);
   margin-bottom: var(--pd-space-2);
 }
 
@@ -544,7 +538,7 @@
 .pd-color-picker__recent-swatch {
   width: 18px;
   height: 18px;
-  border-radius: 3px;
+  border-radius: var(--pd-radius-inner);
   border: 1px solid var(--pd-border);
   cursor: pointer;
   padding: 0;
@@ -554,7 +548,7 @@
 .pd-color-picker__token-swatch:hover,
 .pd-color-picker__recent-swatch:hover {
   transform: scale(1.2);
-  border-color: var(--pd-accent);
+  border-color: var(--focus-outline-color);
 }
 
 /* ── AlignmentGrid ── */
@@ -564,20 +558,14 @@
   gap: var(--pd-space-2);
 }
 
-.pd-alignment-grid__label {
-  font-size: var(--pd-text-base);
-  color: var(--pd-text-dim);
-  margin-bottom: var(--pd-space-1);
-}
-
 .pd-alignment-grid__grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--pd-space-1);
   width: 66px;
   height: 66px;
-  background: var(--pd-bg);
-  border: 1px solid var(--pd-border);
+  background: var(--pd-bg-input);
+  border: 1px solid transparent;
   border-radius: var(--pd-radius);
   padding: var(--pd-space-1);
 }
@@ -607,56 +595,17 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--pd-text-muted);
+  background: var(--pd-text-dim);
 }
 
 .pd-alignment-grid__cell--active .pd-alignment-grid__dot {
-  background: var(--pd-accent);
-}
-
-/* ── DirectionToggle ── */
-.pd-direction-toggle {
-  display: flex;
-  gap: var(--pd-space-1);
-  background: var(--pd-bg);
-  border: 1px solid var(--pd-border);
-  border-radius: var(--pd-radius);
-  padding: var(--pd-space-1);
-}
-
-.pd-direction-toggle__btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 22px;
-  border: none;
-  background: transparent;
-  color: var(--pd-text-muted);
-  font-size: var(--pd-text-md);
-  cursor: pointer;
-  border-radius: var(--pd-space-1);
-  transition: background var(--pd-duration-fast) var(--pd-ease), color var(--pd-duration-fast) var(--pd-ease);
-  padding: 0;
-}
-
-.pd-direction-toggle__btn:hover {
-  background: var(--pd-bg-hover);
-  color: var(--pd-text);
-}
-
-.pd-direction-toggle__btn:active {
-  transform: scale(0.97);
-}
-
-.pd-direction-toggle__btn--active {
-  background: var(--pd-accent-dim);
-  color: var(--pd-accent);
-  box-shadow: inset 0 0 0 1px var(--pd-accent);
+  background: var(--pd-accent-fill);
 }
 
 /* ── SliderInput ── */
 .pd-slider-input {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -685,9 +634,9 @@
 .pd-slider-input__track {
   width: 100%;
   height: 4px;
-  background: var(--pd-bg);
-  border: 1px solid var(--pd-border);
-  border-radius: 2px;
+  background: var(--pd-bg-input);
+  border: 0 solid;
+  border-radius: var(--pd-radius-inner);
   position: relative;
 }
 
@@ -696,8 +645,8 @@
   top: 0;
   left: 0;
   height: 100%;
-  background: var(--pd-accent);
-  border-radius: 2px;
+  background: var(--pd-accent-fill);
+  border-radius: var(--pd-radius-inner);
 }
 
 .pd-slider-input__thumb {
@@ -706,9 +655,9 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--pd-accent);
+  background: var(--pd-accent-fill);
   border: 2px solid #fff;
-  box-shadow: var(--pd-shadow-sm);
+  box-shadow: var(--shadow-low);
   transform: translate(-50%, -50%);
   pointer-events: none;
   transition: width var(--pd-duration-fast) var(--pd-ease), height var(--pd-duration-fast) var(--pd-ease);
@@ -720,7 +669,8 @@
 }
 
 .pd-slider-input__value {
-  min-width: 40px;
+  flex: 0 0 72px;
+  min-width: 0;
 }
 
 /* ── CornerRadiusInput ── */
@@ -736,44 +686,10 @@
   gap: 6px;
 }
 
-.pd-corner-radius__link-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--pd-border);
-  border-radius: var(--pd-radius);
-  background: var(--pd-bg);
-  color: var(--pd-text-muted);
-  font-size: var(--pd-text-base);
-  cursor: pointer;
-  padding: 0;
-  flex-shrink: 0;
-}
-
-.pd-corner-radius__link-btn:hover {
-  background: var(--pd-bg-hover);
-  color: var(--pd-text);
-}
-
-.pd-corner-radius__link-btn--active {
-  color: var(--pd-accent);
-  border-color: var(--pd-accent);
-  background: var(--pd-accent-dim);
-}
-
 .pd-corner-radius__unlinked {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
-}
-
-.pd-corner-radius__corner-label {
-  font-size: 9px;
-  color: var(--pd-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
 }
 
 /* ── Page color groups ── */
@@ -812,7 +728,7 @@
 .pd-color-picker__color-group-dot {
   width: 10px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: var(--pd-radius-inner);
   border: 1px solid rgba(0, 0, 0, 0.15);
   flex-shrink: 0;
 }
@@ -824,64 +740,8 @@
 }
 
 .pd-color-picker__color-group-count {
-  font-size: 9px;
-  color: var(--pd-text-muted);
-}
-
-/* ── SelectDropdown ── */
-.pd-select {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--pd-bg);
-  border: 1px solid var(--pd-border);
-  border-radius: var(--pd-radius);
-  padding: 0 var(--pd-space-3);
-  height: 24px;
-  min-width: 0;
-  width: 100%;
-  position: relative;
-  transition: border-color var(--pd-duration-fast) var(--pd-ease);
-  background-image: url("data:image/svg+xml,%3Csvg width='8' height='5' viewBox='0 0 8 5' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L4 4L7 1' stroke='%23999' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 8px center;
-  cursor: pointer;
-}
-
-.pd-select:focus-within {
-  border-color: var(--pd-accent);
-  box-shadow: var(--pd-focus-ring);
-}
-
-.pd-select:hover {
-  background-color: var(--pd-bg-hover);
-}
-
-.pd-select__label {
-  font-size: var(--pd-text-base);
+  font-size: var(--pd-text-sm);
   color: var(--pd-text-dim);
-  min-width: 24px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.pd-select__control {
-  background: transparent;
-  border: none;
-  color: var(--pd-text);
-  font-family: var(--pd-font);
-  font-size: var(--pd-text-base);
-  padding: 0;
-  padding-right: 14px;
-  height: 100%;
-  cursor: pointer;
-  outline: none;
-  flex: 1 1 0;
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  appearance: none;
-  -webkit-appearance: none;
 }
 
 /* ── FontPicker ── */
@@ -898,9 +758,9 @@
   width: 100%;
   height: 24px;
   padding: 0 6px;
-  border: 1px solid var(--pd-border);
+  border: 1px solid transparent;
   border-radius: var(--pd-radius);
-  background: var(--pd-bg);
+  background: var(--pd-bg-input);
   color: var(--pd-text);
   font-family: var(--pd-font);
   font-size: var(--pd-text-base);
@@ -922,7 +782,7 @@
 
 .pd-font-picker__arrow {
   font-size: 8px;
-  color: var(--pd-text-muted);
+  color: var(--pd-text-dim);
   margin-left: 4px;
   flex-shrink: 0;
 }
@@ -933,7 +793,7 @@
   left: 0;
   right: 0;
   z-index: 1000;
-  background: var(--pd-bg-raised);
+  background: var(--pd-bg-popover);
   border: 1px solid var(--pd-border);
   border-radius: var(--pd-radius-lg);
   box-shadow: var(--pd-shadow-lg);
@@ -950,9 +810,9 @@
   width: 100%;
   height: 24px;
   padding: 0 6px;
-  border: 1px solid var(--pd-border);
+  border: 1px solid transparent;
   border-radius: var(--pd-radius);
-  background: var(--pd-bg);
+  background: var(--pd-bg-input);
   color: var(--pd-text);
   font-family: var(--pd-font);
   font-size: var(--pd-text-base);
@@ -960,11 +820,11 @@
 }
 
 .pd-font-picker__input:focus {
-  border-color: var(--pd-accent);
+  border-color: var(--focus-outline-color);
 }
 
 .pd-font-picker__input::placeholder {
-  color: var(--pd-text-muted);
+  color: var(--pd-text-dim);
 }
 
 .pd-font-picker__list {
@@ -975,11 +835,9 @@
 
 .pd-font-picker__group-label {
   padding: 4px 8px 2px;
-  font-size: 9px;
+  font-size: var(--pd-text-sm);
   font-weight: 600;
-  color: var(--pd-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  color: var(--pd-text-dim);
 }
 
 .pd-font-picker__item {
@@ -1009,56 +867,15 @@
   padding: var(--pd-space-5) var(--pd-space-4);
   text-align: center;
   font-size: var(--pd-text-base);
-  color: var(--pd-text-muted);
+  color: var(--pd-text-dim);
 }
 
 /* ── Animations ── */
-@keyframes pd-popover-in {
-  from { opacity: 0; transform: translateY(4px) scale(0.97); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes pd-value-flash {
-  from { background-color: var(--pd-accent-dim); }
-  to   { background-color: transparent; }
-}
-
 /* ── Gradient editor ── */
 .pd-gradient {
   display: flex;
   flex-direction: column;
   gap: var(--pd-space-3);
-}
-
-.pd-gradient__types {
-  display: flex;
-  gap: 0;
-  background: var(--pd-bg-raised);
-  border: 1px solid var(--pd-border);
-  border-radius: var(--pd-radius);
-  padding: 2px;
-}
-
-.pd-gradient__type-btn {
-  flex: 1;
-  height: 22px;
-  border: none;
-  background: transparent;
-  color: var(--pd-text-dim);
-  font-size: var(--pd-text-base);
-  font-family: inherit;
-  border-radius: 3px;
-  cursor: pointer;
-  transition: background var(--pd-duration-fast) var(--pd-ease), color var(--pd-duration-fast) var(--pd-ease);
-}
-
-.pd-gradient__type-btn:hover {
-  color: var(--pd-text);
-}
-
-.pd-gradient__type-btn--active {
-  background: var(--pd-accent);
-  color: #fff;
 }
 
 .pd-gradient__track {
@@ -1068,12 +885,12 @@
   border: 1px solid var(--pd-border);
   cursor: copy;
   /* Checkerboard so translucent stops read clearly */
-  background-color: #fff;
+  background-color: var(--pd-bg);
   background-image:
-    linear-gradient(45deg, #ccc 25%, transparent 25%),
-    linear-gradient(-45deg, #ccc 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #ccc 75%),
-    linear-gradient(-45deg, transparent 75%, #ccc 75%);
+    linear-gradient(45deg, var(--pd-checker) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--pd-checker) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--pd-checker) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--pd-checker) 75%);
   background-size: 8px 8px;
   background-position: 0 0, 0 4px, 4px -4px, -4px 0;
 }
@@ -1134,34 +951,13 @@
   flex: 0 0 auto;
 }
 
-.pd-gradient__stop-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 28px;
-  min-width: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--pd-border);
-  border-radius: var(--pd-radius);
-  background: var(--pd-bg-raised);
-  color: var(--pd-text-dim);
-  cursor: pointer;
-  font-size: var(--pd-text-base);
-  font-family: inherit;
-  transition: background var(--pd-duration-fast) var(--pd-ease), color var(--pd-duration-fast) var(--pd-ease);
+@keyframes pd-popover-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.pd-gradient__stop-btn:hover:not(:disabled) {
-  background: var(--pd-bg-hover);
-  color: var(--pd-text);
-}
-
-.pd-gradient__stop-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.pd-gradient__stop-btn--wide {
-  flex: 1;
-}
+/* A label beside the control rather than above it */
+.pd-select { flex: 1; min-width: 0; }
+/* Filled like the number fields beside it. */
+.pd-select .astryx-selector { background: var(--color-background-muted); }
+.pd-select .astryx-selector:not(:hover, :focus-within) { border-color: transparent; box-shadow: none; }

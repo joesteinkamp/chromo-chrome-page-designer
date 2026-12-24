@@ -1,0 +1,31 @@
+/* The docs site's own frame around the stories. */
+html, body { height: 100%; }
+.sh { display: grid; grid-template-columns: 232px minmax(0, 1fr); height: 100vh; }
+.sh-side { display: flex; flex-direction: column; min-height: 0; border-inline-end: 1px solid var(--color-border); }
+.sh-top { display: flex; flex-direction: column; align-items: stretch; gap: var(--spacing-3); padding: var(--spacing-4); }
+.sh-nav { flex: 1; min-height: 0; padding: 0 var(--spacing-2) var(--spacing-6); overflow: auto; }
+.sh-nav h2 { margin: var(--spacing-4) var(--spacing-2) var(--spacing-1); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.sh-nav a { display: block; padding: var(--spacing-1) var(--spacing-2); border-radius: var(--radius-element); color: var(--color-text-secondary); text-decoration: none; }
+.sh-nav a:hover { background: var(--color-overlay-hover); color: var(--color-text-primary); }
+.sh-nav a[aria-current] { background: var(--color-accent-muted); color: var(--color-text-accent); }
+.sh-nav a:focus-visible { outline: 2px solid var(--focus-outline-color); outline-offset: -1px; }
+.sh-nav a.is-story { padding-inline-start: var(--spacing-5); }
+.sh-main { min-width: 0; padding: var(--spacing-8) var(--spacing-8) var(--spacing-12, 48px); overflow: auto; }
+.sh-main > header { max-width: 68ch; margin-bottom: var(--spacing-6); }
+.sh-main > header p { margin: var(--spacing-2) 0 0; font-size: var(--font-size-base); color: var(--color-text-secondary); }
+.sh-main h1 { font-size: 24px; line-height: 1.25; font-weight: var(--font-weight-semibold); }
+.sh-stories { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--spacing-8) var(--spacing-6); }
+.sh-story { min-width: 0; max-width: 100%; }
+.sh-story > header { display: flex; align-items: baseline; gap: var(--spacing-2); margin-bottom: var(--spacing-2); }
+.sh-story h2 { margin: 0; font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); }
+.sh-story header a { margin-inline-start: auto; flex: none; font-size: var(--font-size-sm); }
+.sh-story > p { max-width: 68ch; margin: 0 0 var(--spacing-2); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.sh-box { max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-container); overflow: hidden; background: var(--color-background-body); }
+.sh-box.is-sizable { resize: both; }
+.sh-box iframe { display: block; width: 100%; height: 100%; border: 0; }
+@media (max-width: 760px) {
+  .sh { display: block; height: auto; }
+  .sh-side { border: 0; border-bottom: 1px solid var(--color-border); }
+  .sh-nav { max-height: 34vh; }
+  .sh-main { padding: var(--spacing-5) var(--spacing-4); }
+}

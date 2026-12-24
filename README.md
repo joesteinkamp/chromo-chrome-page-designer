@@ -44,31 +44,26 @@ The `Release` GitHub Action builds `dist/`, zips it, and attaches the zip to a n
 npm run dev        # Build in watch mode — rebuilds on file changes
 npm run build      # Production build to dist/
 npm run typecheck  # TypeScript type checking
+npm run docs       # Design system site: every component and state, including the canvas
 ```
 
 After making changes, go to `chrome://extensions` and click the refresh icon on the Page Designer card to reload.
 
 ## Edit code, compare and design with agents (v2)
 
-The extension works on its own for visual edits. To have a coding agent change your real code, also run the companion in your project folder.
+The extension works on its own for visual edits. To have a coding agent change your real code, set up the helper once.
 
-### 1. Install the companion
+### 1. Set up once
 
-It is not on npm yet, so run it from this repository:
+You need Node 20 or later and at least one agent installed and signed in: Claude Code, Codex, Cursor, Grok Build or Antigravity. You can also add any agent that speaks ACP. The helper runs those programs as they are. It never reads your logins.
 
-```bash
-cd companion && npm install && npm run build && npm link
-```
+1. Open the **Agent** tab in the side panel and copy the setup command.
+2. Run it in a terminal. It works for every Chrome-based browser on your computer.
+3. Back in the panel, choose **Add a project** and pick the folder with your site's code.
 
-Then, in your project folder:
+From then on, open projects from that list. The helper starts when you open a project. It stops with **Close project**, a few minutes after you quit the browser, or after 15 unused minutes with no session open. It keeps running while there are changes you have not kept.
 
-```bash
-chromo
-```
-
-It prints a pairing code. Paste it in the **Agent** tab of the side panel. You only do this once. Once the package is published, `npx chromo` does the same without this step.
-
-You need Node 20 or later and at least one agent installed and signed in: Claude Code, Codex, Cursor, Grok Build or Antigravity. You can also add any agent that speaks ACP. The companion runs those programs as they are. It never reads your logins.
+If you move the unpacked extension to another folder, its id changes, so run setup again. To undo setup, run `npx chromo setup --remove`. On Windows, or if you prefer a terminal, run `npx chromo` in your project folder and paste the code it prints.
 
 ### 2. Start a session
 

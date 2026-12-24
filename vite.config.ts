@@ -2,15 +2,14 @@ import { defineConfig, type Plugin } from "vite";
 import { resolve } from "path";
 import { readFileSync, mkdirSync, writeFileSync } from "fs";
 
-/** Copies content.css to dist/content/ since it's referenced by manifest.json */
+/** Writes the overlay tokens and content.css as one file, since it's referenced by manifest.json */
 function copyContentCss(): Plugin {
   return {
     name: "copy-content-css",
     closeBundle() {
-      const css = readFileSync(
-        resolve(__dirname, "src/content/content.css"),
-        "utf-8"
-      );
+      const css = ["overlay-tokens.css", "content.css"]
+        .map((f) => readFileSync(resolve(__dirname, "src/content", f), "utf-8"))
+        .join("\n");
       mkdirSync(resolve(__dirname, "dist/content"), { recursive: true });
       writeFileSync(resolve(__dirname, "dist/content/content.css"), css);
     },
@@ -105,13 +104,14 @@ export default defineConfig(({ mode }) => {
       // Disable module preload — the polyfill can interfere with Chrome extensions
       modulePreload: false,
       rollupOptions: {
+        // Astryx marks its files "use client", which means nothing here.
+        onwarn: (w, log) => { if (w.code !== "MODULE_LEVEL_DIRECTIVE" && !/sourcemap/i.test(w.message)) log(w); },
         input: {
           panel: resolve(__dirname, "panel.html"),
           popup: resolve(__dirname, "popup.html"),
           options: resolve(__dirname, "options.html"),
           before: resolve(__dirname, "before.html"),
           canvas: resolve(__dirname, "canvas.html"),
-          "design-system": resolve(__dirname, "design-system.html"),
           "background/service-worker": resolve(
             __dirname,
             "src/background/service-worker.ts"

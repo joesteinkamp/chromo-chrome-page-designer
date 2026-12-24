@@ -126,7 +126,7 @@ export function cloneNode(n: CanvasNode): CanvasNode {
 // --- Pages ---
 
 export const pageUrl = (route: string, base = s.base) => (base ? new URL(route, base).href : "");
-export const serverOf = (id: string) => originOf(s.project?.workspaces.find((w) => w.id === id)?.server.url ?? "");
+export const serverOf = (id: string, p = s.project) => originOf(p?.workspaces.find((w) => w.id === id)?.server.url ?? "");
 export const isDeployed = () => !!s.base && !isLocalUrl(s.base);
 
 function shot(key: string, p: Shot) { set({ shots: { ...s.shots, [key]: { ...s.shots[key], ...p } } }); }
@@ -243,7 +243,7 @@ export async function openFile(file: string): Promise<void> {
 
 function workingBase(p: ProjectInfo | null): string {
   if (!p) return "";
-  return serverOf(p.active) || serverOf("checkout");
+  return serverOf(p.active, p) || serverOf("checkout", p);
 }
 function setProject(p: ProjectInfo) {
   const was = s.base;

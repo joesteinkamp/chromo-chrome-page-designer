@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { SliderInput, SelectDropdown } from "../controls";
-import { ChevronDown, PlusIcon } from "../icons";
 import { parseNumericValue } from "../controls/mixed";
+import { PropertySection } from "../../ds";
 import "./sections.css";
 
 /** CSS mix-blend-mode values, ordered like Figma's blend menu */
@@ -60,40 +60,25 @@ export const OpacitySection: React.FC<OpacitySectionProps> = ({
   );
 
   return (
-    <div className="pd-section">
-      <div
-        className="pd-section__header"
-        onClick={() => setCollapsed((c) => !c)}
-      >
-        <span className="pd-section__title">Appearance</span>
-        {collapsed && !hasValue ? (
-          <button className="pd-section__plus-btn" onClick={(e) => { e.stopPropagation(); setCollapsed(false); }} type="button"><PlusIcon size={12} /></button>
-        ) : (
-          <span className={`pd-section__arrow${collapsed ? " pd-section__arrow--collapsed" : ""}`}><ChevronDown size={12} /></span>
-        )}
+    <PropertySection title="Appearance" isOpen={!collapsed} onToggle={() => setCollapsed((c) => !c)} onAdd={collapsed && !hasValue ? () => setCollapsed(false) : undefined}>
+      <div className="pd-section__row">
+        <SliderInput
+          value={opacityPercent}
+          onChange={handleChange}
+          min={0}
+          max={100}
+          step={1}
+          suffix="%"
+        />
       </div>
-      {!collapsed && (
-        <div className="pd-section__content">
-          <div className="pd-section__row">
-            <SliderInput
-              value={opacityPercent}
-              onChange={handleChange}
-              min={0}
-              max={100}
-              step={1}
-              suffix="%"
-            />
-          </div>
-          <div className="pd-section__row">
-            <SelectDropdown
-              value={blendMode}
-              options={BLEND_MODE_OPTIONS}
-              onChange={handleBlendChange}
-              label="Blend"
-            />
-          </div>
-        </div>
-      )}
-    </div>
+      <div className="pd-section__row">
+        <SelectDropdown
+          value={blendMode}
+          options={BLEND_MODE_OPTIONS}
+          onChange={handleBlendChange}
+          label="Blend"
+        />
+      </div>
+    </PropertySection>
   );
 };

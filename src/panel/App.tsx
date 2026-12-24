@@ -1,4 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from "react";
+import {
+  Banner, Button, DropdownMenu, EmptyState, IconButton, Notice, SegmentedControl, SegmentedControlItem,
+  Shortcut, ShortcutList, Switch, Tab, TabList, ToggleButton,
+} from "../ds";
 import { DiamondIcon, UndoIcon, RedoIcon, LayersIcon, ResponsiveIcon } from "./icons";
 import { useElementData } from "./hooks/useElementData";
 import { useStyleChange, useStyleBatch } from "./hooks/useStyleChange";
@@ -54,8 +58,6 @@ export function App() {
   const [editMode, setEditMode] = useState(true);
   const editModeRef = useRef(true);
   const [multiEdit, setMultiEdit] = useState(false);
-  const [sendMenuOpen, setSendMenuOpen] = useState(false);
-  const sendMenuRef = useRef<HTMLDivElement>(null);
   const [hasSavedChanges, setHasSavedChanges] = useState(false);
   const [savedChangesDismissed, setSavedChangesDismissed] = useState(false);
   const [injectionFailed, setInjectionFailed] = useState(false);
@@ -262,18 +264,6 @@ export function App() {
     };
   }, []);
 
-  // Close send menu on outside click
-  useEffect(() => {
-    if (!sendMenuOpen) return;
-    const handleClick = (e: MouseEvent) => {
-      if (sendMenuRef.current && !sendMenuRef.current.contains(e.target as Node)) {
-        setSendMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [sendMenuOpen]);
-
   // --- Undo / Redo / Change tracking handlers ---
 
   const handleUndo = useCallback((changeId: string) => {
@@ -333,8 +323,6 @@ export function App() {
       setActualViewport(null);
     }
   }, []);
-
-  // --- Screenshot ---
 
   // --- Send menu actions ---
 
@@ -405,14 +393,12 @@ export function App() {
       action: async () => {
         navigator.clipboard.writeText(buildInstructionsPrompt());
         archiveAndClearChanges();
-        setSendMenuOpen(false);
       },
     },
     {
       label: "Save Before & After Screenshots",
       action: async () => {
         await downloadBeforeAfterShots();
-        setSendMenuOpen(false);
       },
     },
     {
@@ -421,7 +407,6 @@ export function App() {
         const shotNote = await downloadBeforeAfterShots();
         navigator.clipboard.writeText(`${buildInstructionsPrompt()}${shotNote}`);
         archiveAndClearChanges();
-        setSendMenuOpen(false);
       },
     },
   ];
@@ -447,114 +432,42 @@ export function App() {
   return (
     <div className="pd-panel">
       <header className="pd-panel__header">
-        <div className="pd-panel__header-left">
-          <button
-            className={`pd-panel__toggle ${editMode ? "pd-panel__toggle--on" : ""}`}
-            onClick={handleToggleEditMode}
-            title={editMode ? "Disable edit mode" : "Enable edit mode"}
-          >
-            <span className="pd-panel__toggle-track">
-              <span className="pd-panel__toggle-thumb" />
-            </span>
-          </button>
-          <button
-            className={`pd-panel__icon-btn ${changes.length === 0 ? "pd-panel__icon-btn--disabled" : ""}`}
-            onClick={handleUndoLast}
-            disabled={changes.length === 0}
-            title="Undo"
-          >
-            <UndoIcon size={16} />
-          </button>
-          <button
-            className={`pd-panel__icon-btn ${!canRedo ? "pd-panel__icon-btn--disabled" : ""}`}
-            onClick={handleRedo}
-            disabled={!canRedo}
-            title="Redo"
-          >
-            <RedoIcon size={16} />
-          </button>
-          <button
-            className={`pd-panel__icon-btn ${layersPaneEnabled ? "pd-panel__icon-btn--active" : ""}`}
-            onClick={handleToggleLayersPane}
-            title={layersPaneEnabled ? "Hide Layers pane" : "Show Layers pane (on-page hierarchy)"}
-            aria-pressed={layersPaneEnabled}
-          >
-            <LayersIcon size={16} />
-          </button>
-          <button
-            className={`pd-panel__icon-btn ${responsiveBarOpen ? "pd-panel__icon-btn--active" : ""}`}
-            onClick={() => setResponsiveBarOpen((open) => !open)}
-            title={responsiveBarOpen ? "Hide responsive options" : "Show responsive options (viewport presets)"}
-            aria-pressed={responsiveBarOpen}
-          >
-            <ResponsiveIcon size={16} />
-          </button>
+        <Switch size="sm" isLabelHidden label={editMode ? "Disable edit mode" : "Enable edit mode"} value={editMode} onChange={handleToggleEditMode} />
+        <div className="pd-panel__tools" role="toolbar" aria-label="Page tools">
+          <IconButton size="sm" variant="ghost" label="Undo" tooltip="Undo" icon={<UndoIcon size={16} />} isDisabled={changes.length === 0} onClick={handleUndoLast} />
+          <IconButton size="sm" variant="ghost" label="Redo" tooltip="Redo" icon={<RedoIcon size={16} />} isDisabled={!canRedo} onClick={handleRedo} />
+          <ToggleButton size="sm" isIconOnly label="Layers pane" tooltip={layersPaneEnabled ? "Hide layers on the page" : "Show layers on the page"} icon={<LayersIcon size={16} />} isPressed={layersPaneEnabled} onPressedChange={handleToggleLayersPane} />
+          <ToggleButton size="sm" isIconOnly label="Viewport sizes" tooltip={responsiveBarOpen ? "Hide viewport sizes" : "Show viewport sizes"} icon={<ResponsiveIcon size={16} />} isPressed={responsiveBarOpen} onPressedChange={setResponsiveBarOpen} />
         </div>
-
-        <div className="pd-panel__header-right">
-          <button className="pd-panel__canvas-btn" onClick={() => void app("canvas.open", {})} title="See your pages side by side">Canvas</button>
-          <div className="pd-panel__send-wrap" ref={sendMenuRef}>
-            <button
-              className={`pd-panel__send-btn ${changes.length === 0 ? "pd-panel__send-btn--disabled" : ""}`}
-              onClick={() => setSendMenuOpen(!sendMenuOpen)}
-              disabled={changes.length === 0}
-            >
-              Send Changes
-              <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
-                <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </button>
-            {sendMenuOpen && (
-              <div className="pd-panel__send-menu">
-                {sendMenuActions.map((item) => (
-                  <button
-                    key={item.label}
-                    className="pd-panel__send-menu-item"
-                    onClick={item.action}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        <Button size="sm" label="Canvas" tooltip="See your pages side by side" onClick={() => void app("canvas.open", {})} />
+        <DropdownMenu
+          button={{ label: "Send Changes", size: "sm", variant: "primary", isDisabled: changes.length === 0 }}
+          alignment="end" menuWidth={250}
+          items={sendMenuActions.map((item) => ({ label: item.label, onClick: () => void item.action() }))}
+        />
       </header>
 
-      <nav className="pd-panel__tabs" aria-label="Panel sections">
-        {VIEWS.map(([id, label]) => (
-          <button key={id} aria-current={view === id} className={`pd-panel__tab ${view === id ? "pd-panel__tab--active" : ""}`} onClick={() => setView(id)}>{label}</button>
-        ))}
-      </nav>
+      <TabList size="sm" layout="fill" hasDivider value={view} onChange={(v: string) => setView(v as View)} aria-label="Panel sections">
+        {VIEWS.map(([id, label]) => <Tab key={id} value={id} label={label} />)}
+      </TabList>
 
       {responsiveBarOpen && (
-      <div className="pd-panel__viewport-bar">
-        {VIEWPORT_PRESETS.map((preset) => (
-          <button
-            key={preset.label}
-            className={`pd-panel__viewport-btn ${activeViewport === preset.width ? "pd-panel__viewport-btn--active" : ""}`}
-            onClick={() => handleViewportPreset(preset.width)}
-            title={`Resize page viewport to ${preset.width}px — changes made here export with a breakpoint note`}
-            type="button"
-          >
-            {preset.label}
-          </button>
-        ))}
-        <button
-          className={`pd-panel__viewport-btn ${activeViewport === null ? "pd-panel__viewport-btn--active" : ""}`}
-          onClick={() => handleViewportPreset(null)}
-          title="Restore original window size"
-          type="button"
-        >
-          Full
-        </button>
-        {activeViewport !== null && actualViewport !== null && (
-          <span className="pd-panel__viewport-readout">{actualViewport}px</span>
-        )}
-      </div>
+        <div className="pd-panel__viewport-bar">
+          <SegmentedControl size="sm" layout="fill" label="Viewport size" value={String(activeViewport ?? "full")} onChange={(v: string) => void handleViewportPreset(v === "full" ? null : Number(v))}>
+            {VIEWPORT_PRESETS.map((preset) => <SegmentedControlItem key={preset.label} value={String(preset.width)} label={preset.label} />)}
+            <SegmentedControlItem value="full" label="Full" />
+          </SegmentedControl>
+          {activeViewport !== null && actualViewport !== null && <span className="pd-panel__viewport-readout">{actualViewport}px</span>}
+        </div>
       )}
 
-      {view === "agent" && <div className="pd-panel__view">{onCanvas ? <p className="ag-pad ag-dim">Use the panel on the canvas to prompt agents about pages and designs there.</p> : <AgentPanel c={companion} target={target} seed={seed} />}</div>}
+      {view === "agent" && (
+        <div className="pd-panel__view">
+          {onCanvas
+            ? <EmptyState isCompact title="Prompt from the canvas" description="Use the panel on the canvas to prompt agents about pages and designs there." />
+            : <AgentPanel c={companion} target={target} seed={seed} />}
+        </div>
+      )}
       {view === "comments" && <div className="pd-panel__view pd-panel__view--scroll"><Comments key={pageUrl} url={pageUrl || undefined} canFix={companion.project !== null && companion.project.mode !== "none"} onFix={(f) => { setSeed({ text: f.text, key: Date.now(), fixing: f.thread.id }); setView("agent"); void app("comments.reveal", { thread: f.thread.id }).catch(() => {}); }} /></div>}
 
       <div className="pd-panel__body" hidden={view !== "edit"}>
@@ -563,165 +476,66 @@ export function App() {
             {elementData && (
               <ElementInfo data={elementData} multiEdit={multiEdit} onToggleMultiEdit={handleToggleMultiEdit} multiSelectCount={multiSelectCount} />
             )}
-            <div className="pd-panel__tabs">
-              <button
-                className={`pd-panel__tab ${activeTab === "design" ? "pd-panel__tab--active" : ""}`}
-                onClick={() => setActiveTab("design")}
-              >
-                Design
-              </button>
-              <button
-                className={`pd-panel__tab ${activeTab === "changes" ? "pd-panel__tab--active" : ""}`}
-                onClick={() => setActiveTab("changes")}
-              >
-                Changes
-                {changes.length > 0 && (
-                  <span className="pd-panel__tab-badge">{changes.length}</span>
-                )}
-              </button>
+            <div className="pd-panel__mode">
+              <SegmentedControl size="sm" layout="fill" label="Show" value={activeTab} onChange={(v: string) => setActiveTab(v as Tab)}>
+                <SegmentedControlItem value="design" label="Design" />
+                <SegmentedControlItem value="changes" label={changes.length > 0 ? `Changes (${changes.length})` : "Changes"} />
+              </SegmentedControl>
             </div>
-            <div className="pd-panel__content">
-              {activeTab === "design" && (
-                elementData ? (
-                  <DesignTab
-                    data={elementData}
-                    onStyleChange={sendStyleChange}
-                    onStyleBatch={sendStyleBatch}
-                    onRemoveLayout={sendRemoveAutoLayout}
-                  />
-                ) : (
-                  <div className="pd-panel__tab-empty">
-                    Select an element to edit its properties
-                  </div>
-                )
-              )}
-              {activeTab === "changes" && (
-                <ChangesTab
-                  changes={changes}
-                  archivedSends={archivedSends}
-                  onUndo={handleUndo}
-                  onUndoAll={handleUndoAll}
-                  url={pageUrl}
+            {activeTab === "design" && (
+              elementData ? (
+                <DesignTab
+                  data={elementData}
+                  onStyleChange={sendStyleChange}
+                  onStyleBatch={sendStyleBatch}
+                  onRemoveLayout={sendRemoveAutoLayout}
                 />
-              )}
-            </div>
+              ) : (
+                <EmptyState isCompact title="No element selected" description="Select an element to edit its properties." />
+              )
+            )}
+            {activeTab === "changes" && (
+              <ChangesTab
+                changes={changes}
+                archivedSends={archivedSends}
+                onUndo={handleUndo}
+                onUndoAll={handleUndoAll}
+              />
+            )}
           </>
         ) : (
           <div className="pd-panel__empty">
             {injectionFailed && !onCanvas && (
-              <div className="pd-panel__injection-banner">
-                <div className="pd-panel__injection-banner-text">
-                  Cannot access this page. Click the extension icon in the toolbar to grant access, then toggle edit mode on.
-                </div>
-              </div>
+              <Banner status="warning" title="Cannot access this page" description="Click the extension icon in the toolbar to grant access, then turn edit mode on." />
             )}
             {hasSavedChanges && !savedChangesDismissed && (
-              <div className="pd-panel__saved-prompt">
-                <div className="pd-panel__saved-prompt-text">
-                  Previously saved changes found. Would you like to reload them?
-                </div>
-                <div className="pd-panel__saved-prompt-actions">
-                  <button
-                    className="pd-panel__saved-prompt-btn pd-panel__saved-prompt-btn--primary"
-                    onClick={handleLoadSaved}
-                    type="button"
-                  >
-                    Load Saved Changes
-                  </button>
-                  <button
-                    className="pd-panel__saved-prompt-btn"
-                    onClick={handleDismissSaved}
-                    type="button"
-                  >
-                    Dismiss
-                  </button>
-                </div>
-              </div>
+              <Notice title="Reload your saved changes?" actions={<>
+                <Button size="sm" variant="primary" label="Load Saved Changes" onClick={handleLoadSaved} />
+                <Button size="sm" label="Dismiss" onClick={handleDismissSaved} />
+              </>}>You changed this page before.</Notice>
             )}
-            <div className="pd-panel__empty-icon"><DiamondIcon size={36} /></div>
-            <div className="pd-panel__empty-title">Select an element</div>
-            <div className="pd-panel__empty-subtitle">
-              Hover over the page and click an element to inspect and edit its
-              properties
-            </div>
-            <div className="pd-panel__empty-hints">
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">Click</span>
-                Select element
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">Double-click</span>
-                Drill in / edit text
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">{navigator.platform.includes("Mac") ? "Cmd" : "Ctrl"}+Click</span>
-                Select deepest
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">Shift+Click</span>
-                Multi-select
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">Drag</span>
-                Marquee from empty space
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">Right-click</span>
-                Command menu
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">Shift+Enter</span>
-                Select parent
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">Tab</span>
-                Next sibling
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">{navigator.platform.includes("Mac") ? "Opt" : "Alt"}+Hover</span>
-                Measure distance
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">{navigator.platform.includes("Mac") ? "Opt" : "Alt"}+Drag</span>
-                Drag a copy
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">{navigator.platform.includes("Mac") ? "Cmd" : "Ctrl"}+C/V</span>
-                Copy / paste element
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">{navigator.platform.includes("Mac") ? "Cmd+Opt" : "Ctrl+Alt"}+C/V</span>
-                Copy / paste style
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">Arrows</span>
-                Nudge position
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">{navigator.platform.includes("Mac") ? "Cmd" : "Ctrl"}+Z</span>
-                Undo
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">Delete</span>
-                Remove element
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">Shift+{navigator.platform.includes("Mac") ? "Cmd" : "Ctrl"}+H</span>
-                Hide element
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">{navigator.platform.includes("Mac") ? "Cmd" : "Ctrl"}+G</span>
-                Add container
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">{navigator.platform.includes("Mac") ? "Cmd" : "Ctrl"}+D</span>
-                Duplicate
-              </div>
-              <div className="pd-panel__empty-hint">
-                <span className="pd-panel__empty-hint-key">Esc</span>
-                Select parent
-              </div>
-            </div>
+            <EmptyState isCompact headingLevel={2} icon={<DiamondIcon size={28} />} title="Select an element" description="Hover over the page and click an element to inspect and edit it." />
+            <ShortcutList>
+              <Shortcut gesture="Click">Select element</Shortcut>
+              <Shortcut gesture="Double-click">Drill in / edit text</Shortcut>
+              <Shortcut keys="mod" gesture="Click">Select deepest</Shortcut>
+              <Shortcut keys="shift" gesture="Click">Multi-select</Shortcut>
+              <Shortcut gesture="Drag">Marquee from empty space</Shortcut>
+              <Shortcut gesture="Right-click">Command menu</Shortcut>
+              <Shortcut keys="shift+enter">Select parent</Shortcut>
+              <Shortcut keys="tab">Next sibling</Shortcut>
+              <Shortcut keys="alt" gesture="Hover">Measure distance</Shortcut>
+              <Shortcut keys="alt" gesture="Drag">Drag a copy</Shortcut>
+              <Shortcut keys={["mod+c", "mod+v"]}>Copy / paste element</Shortcut>
+              <Shortcut keys={["mod+alt+c", "mod+alt+v"]}>Copy / paste style</Shortcut>
+              <Shortcut gesture="Arrow keys">Nudge position</Shortcut>
+              <Shortcut keys="mod+z">Undo</Shortcut>
+              <Shortcut gesture="Delete">Remove element</Shortcut>
+              <Shortcut keys="mod+shift+h">Hide element</Shortcut>
+              <Shortcut keys="mod+g">Add container</Shortcut>
+              <Shortcut keys="mod+d">Duplicate</Shortcut>
+              <Shortcut keys="escape">Select parent</Shortcut>
+            </ShortcutList>
           </div>
         )}
       </div>

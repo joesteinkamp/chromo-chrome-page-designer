@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AgentInfo } from "../../companion/src/protocol";
+import { Button, Selector, StatusDot, TextInput } from "../ds";
+import { ChevronDown } from "../panel/icons";
+import { DOT } from "./status";
 
 export interface Choice { agent: string; model?: string; effort?: string }
 
@@ -29,23 +32,22 @@ export function Picker({ agents, value, onChange, onSetup }: { agents: AgentInfo
   };
   return (
     <div className="ag-pick" ref={box} onKeyDown={keys}>
-      <button type="button" className="ag-chip" aria-expanded={open} onClick={() => { setOpen(!open); setAt(value.agent); setQ(""); }}>
-        {cur?.name ?? "Choose an agent"}{model ? ` · ${model.name}` : ""}{value.effort ? ` · ${value.effort}` : ""} ▾
-      </button>
+      <Button size="sm" variant="ghost" aria-expanded={open} endContent={<ChevronDown size={12} />} onClick={() => { setOpen(!open); setAt(value.agent); setQ(""); }}
+        label={`${cur?.name ?? "Choose an agent"}${model ? ` · ${model.name}` : ""}${value.effort ? ` · ${value.effort}` : ""}`} />
       {open && (
         <div className="ag-pop">
-          <input className="ag-input" autoFocus placeholder="Search agents and models" aria-label="Search agents and models" value={q} onChange={(e) => setQ(e.target.value)} />
+          <TextInput size="sm" label="Search agents and models" isLabelHidden hasAutoFocus placeholder="Search agents and models" value={q} onChange={setQ} />
           <div className="ag-cols">
             {!q && <div className="ag-col">{agents.map((a) => (
-              <button type="button" data-opt key={a.id} className={`ag-opt ${a.id === side?.id ? "is-on" : ""}`} onClick={() => setAt(a.id)}><span className={`ag-dot ag-dot--${a.state}`} />{a.name}</button>
+              <button type="button" data-opt key={a.id} className={`ag-opt ${a.id === side?.id ? "is-on" : ""}`} onClick={() => setAt(a.id)}><StatusDot {...DOT[a.state]} />{a.name}</button>
             ))}</div>}
             <div className="ag-col">
               {!q && side && side.state !== "ready" && side.state !== "unknown" ? <button type="button" data-opt className="ag-opt" onClick={() => { setOpen(false); onSetup(); }}>Set up {side.name}…</button>
                 : models.map(({ a, m }) => <button type="button" data-opt key={`${a.id}/${m?.id}`} className={`ag-opt ${a.id === value.agent && m?.id === value.model ? "is-on" : ""}`} onClick={() => choose(a, m)}>{q ? `${a.name}: ` : ""}{m?.name ?? "Default model"}</button>)}
-              {!!model?.efforts?.length && side?.id === value.agent && !q && <label className="ag-label">Effort<select className="ag-input" value={value.effort ?? ""} onChange={(e) => onChange({ ...value, effort: e.target.value || undefined })}><option value="">Default</option>{model.efforts.map((x) => <option key={x}>{x}</option>)}</select></label>}
+              {!!model?.efforts?.length && side?.id === value.agent && !q && <Selector size="sm" width="100%" label="Effort" value={value.effort ?? "default"} onChange={(x) => onChange({ ...value, effort: x === "default" ? undefined : x })} options={[{ value: "default", label: "Default" }, ...model.efforts.map((x) => ({ value: x, label: x }))]} />}
             </div>
           </div>
-          <button type="button" className="ag-link" onClick={() => { setOpen(false); onSetup(); }}>Manage agents</button>
+          <Button size="sm" variant="ghost" label="Manage agents" onClick={() => { setOpen(false); onSetup(); }} />
         </div>
       )}
     </div>

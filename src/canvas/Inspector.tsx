@@ -1,19 +1,14 @@
 import { useEffect, useState } from "react";
 import { isContainer, type CanvasNode, type CanvasOp, type Style } from "../../companion/src/canvas-model";
 import { useAction } from "../agent/store";
+import { Button, CheckboxInput, Dialog, DialogHeader, EmptyState, InlineField, InlineSelect, Notice, TextArea, ToggleButton } from "../ds";
 import * as act from "./actions";
 import { ICONS } from "./icons";
 import { isAuto } from "./shapes";
 import { boxOf, pictureOfElement } from "./geometry";
 import { capturePage, commit, get, isDeployed, node, openPage, pageUrl, readonly, saveImage, selected, set, use, fail } from "./store";
 
-/** A field that saves when you leave it or press Enter. */
-function Field({ label, value, onSave, type = "text", list, placeholder, wide }: { label: string; value: string | number | undefined; onSave: (v: string) => void; type?: string; list?: string; placeholder?: string; wide?: boolean }) {
-  const [v, setV] = useState(String(value ?? ""));
-  useEffect(() => setV(String(value ?? "")), [value]);
-  const save = () => { if (v !== String(value ?? "")) onSave(v.trim()); };
-  return <label className={`cv-field ${wide ? "is-wide" : ""}`}><span>{label}</span><input className="ag-input" type={type} list={list} placeholder={placeholder} value={v} disabled={readonly()} onChange={(e) => setV(e.target.value)} onBlur={save} onKeyDown={(e) => { if (e.key === "Enter") { save(); e.currentTarget.blur(); } if (e.key === "Escape") { setV(String(value ?? "")); } }} /></label>;
-}
+const Field = ({ onSave, wide, ...p }: { label: string; value: string | number | undefined; onSave: (v: string) => void; list?: string; placeholder?: string; wide?: boolean }) => <InlineField {...p} onSave={onSave} isWide={wide} isDisabled={readonly()} />;
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="cv-sec"><h3>{title}</h3><div className="cv-grid">{children}</div></section>;
 const unit = (v: string) => (/^-?\d+(\.\d+)?$/.test(v) ? `${v}px` : v);
 
@@ -21,23 +16,23 @@ export function Inspector({ onPrompt }: { onPrompt: (text: string) => void }) {
   const selection = use((s) => s.selection), hit = use((s) => s.hit);
   use((s) => s.doc);
   const nodes = selected();
-  if (!nodes.length) return <p className="ag-pad ag-dim">Select a page or a design. Double-click a page to open the real tab and edit it.</p>;
+  if (!nodes.length) return <EmptyState isCompact title="Nothing selected" description="Select a page or a design. Double-click a page to open the real tab and edit it." />;
   if (nodes.length > 1) return <Many key={selection.join()} n={nodes.length} />;
   const n = nodes[0];
   return n.type === "page" ? <PageInfo n={n} key={n.id} hasHit={!!hit} /> : <Design n={n} key={n.id} onPrompt={onPrompt} />;
 }
 
 function Aligns() {
-  return <Section title="Align"><div className="cv-btns">{([["left", "Left"], ["hcenter", "Center"], ["right", "Right"], ["top", "Top"], ["vcenter", "Middle"], ["bottom", "Bottom"]] as const).map(([k, t]) => <button key={k} className="ag-btn" onClick={() => act.align(k)}>{t}</button>)}</div></Section>;
+  return <Section title="Align"><div className="cv-btns">{([["left", "Left"], ["hcenter", "Center"], ["right", "Right"], ["top", "Top"], ["vcenter", "Middle"], ["bottom", "Bottom"]] as const).map(([k, t]) => <Button key={k} size="sm" label={t} onClick={() => act.align(k)} />)}</div></Section>;
 }
 function Shapes({ group }: { group?: CanvasNode }) {
-  return <Section title="Combine shapes"><div className="cv-btns">{(["union", "subtract", "intersect", "exclude"] as const).map((k) => <button key={k} className={`ag-btn ${group?.boolean === k ? "ag-btn--main" : ""}`} aria-pressed={group?.boolean === k} onClick={() => act.combine(k)}>{k[0].toUpperCase() + k.slice(1)}</button>)}<button className={`ag-btn ${group?.mask ? "ag-btn--main" : ""}`} aria-pressed={!!group?.mask} onClick={act.mask}>Mask</button></div></Section>;
+  return <Section title="Combine shapes"><div className="cv-btns">{(["union", "subtract", "intersect", "exclude"] as const).map((k) => <ToggleButton key={k} size="sm" label={k[0].toUpperCase() + k.slice(1)} isPressed={group?.boolean === k} onPressedChange={() => act.combine(k)} />)}<ToggleButton size="sm" label="Mask" isPressed={!!group?.mask} onPressedChange={act.mask} /></div></Section>;
 }
 function Many({ n }: { n: number }) {
   if (readonly()) return <p className="ag-pad">{n} objects selected</p>;
   return <div><p className="ag-pad">{n} objects selected</p><Aligns />
-    <Section title="Space out"><div className="cv-btns"><button className="ag-btn" onClick={() => act.distribute("x")}>Horizontally</button><button className="ag-btn" onClick={() => act.distribute("y")}>Vertically</button></div></Section>
-    <Section title="Arrange"><div className="cv-btns"><button className="ag-btn" onClick={() => act.wrap("group")}>Group</button><button className="ag-btn" onClick={() => act.wrap("frame")}>Frame</button><button className="ag-btn" onClick={act.toggleAuto}>Auto layout</button></div></Section><Shapes /></div>;
+    <Section title="Space out"><div className="cv-btns"><Button size="sm" label="Horizontally" onClick={() => act.distribute("x")} /><Button size="sm" label="Vertically" onClick={() => act.distribute("y")} /></div></Section>
+    <Section title="Arrange"><div className="cv-btns"><Button size="sm" label="Group" onClick={() => act.wrap("group")} /><Button size="sm" label="Frame" onClick={() => act.wrap("frame")} /><Button size="sm" label="Auto layout" onClick={act.toggleAuto} /></div></Section><Shapes /></div>;
 }
 
 function Tokens() {
@@ -56,7 +51,7 @@ function Design({ n, onPrompt }: { n: CanvasNode; onPrompt: (text: string) => vo
   const style = (v: Record<string, string | number | null>) => upd({ style: v as Style });
   const S = (label: string, key: string, o: { size?: boolean; placeholder?: string; list?: string } = {}) => <Field label={label} value={st[key]} placeholder={o.placeholder} list={o.size ? "cv-sizes" : o.list} onSave={(v) => style({ [key]: v ? (o.size ? unit(v) : v) : null })} />;
   const N = (label: string, key: "x" | "y" | "width" | "height") => <Field label={label} value={n[key]} placeholder={key === "width" || key === "height" ? "Auto" : undefined} onSave={(v) => { const x = parseFloat(v); if (v && !Number.isFinite(x)) return; upd({ [key]: v ? x : null }); }} />;
-  const pick = (label: string, key: string, opts: Array<[string, string]>) => <label className="cv-field"><span>{label}</span><select className="ag-input" disabled={readonly()} value={String(st[key] ?? "")} onChange={(e) => style({ [key]: e.target.value || null })}>{opts.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>;
+  const pick = (label: string, key: string, opts: Array<[string, string]>) => <InlineSelect label={label} value={String(st[key] ?? "")} isDisabled={readonly()} onChange={(v) => style({ [key]: v || null })} options={opts.map(([value, label]) => ({ value, label }))} />;
   const text = n.type === "text", vector = n.type === "path" || n.type === "line";
   return (
     <div>
@@ -64,18 +59,18 @@ function Design({ n, onPrompt }: { n: CanvasNode; onPrompt: (text: string) => vo
       <Section title={n.name ?? n.type[0].toUpperCase() + n.type.slice(1)}>
         <Field wide label="Name" value={n.name} onSave={(v) => upd({ name: v || null })} />
         {!inFlow && <>{N("X", "x")}{N("Y", "y")}</>}{N("W", "width")}{N("H", "height")}
-        {n.type === "frame" && !parent && !readonly() && <div className="cv-btns is-wide">{([["Desktop", 1440, 900], ["Tablet", 834, 1112], ["Phone", 390, 844]] as const).map(([t, width, height]) => <button key={t} className="ag-btn" aria-pressed={n.width === width} title={`${width} × ${height}`} onClick={() => upd({ width, height })}>{t}</button>)}</div>}
+        {n.type === "frame" && !parent && !readonly() && <div className="cv-btns is-wide">{([["Desktop", 1440, 900], ["Tablet", 834, 1112], ["Phone", 390, 844]] as const).map(([t, width, height]) => <ToggleButton key={t} size="sm" label={t} isPressed={n.width === width} tooltip={`${width} × ${height}`} onPressedChange={() => upd({ width, height })} />)}</div>}
       </Section>
       {frame && !readonly() && <Section title="Layout">
-        <div className="cv-btns is-wide"><button className={`ag-btn ${isAuto(n) ? "ag-btn--main" : ""}`} aria-pressed={isAuto(n)} onClick={act.toggleAuto}>Auto layout</button></div>
+        <div className="cv-btns is-wide"><ToggleButton size="sm" label="Auto layout" isPressed={isAuto(n)} onPressedChange={act.toggleAuto} /></div>
         {isAuto(n) && <>{pick("Direction", "flexDirection", [["row", "Across"], ["column", "Down"]])}{S("Gap", "gap", { size: true })}{S("Padding", "padding", { size: true })}{pick("Align", "alignItems", [["flex-start", "Start"], ["center", "Center"], ["flex-end", "End"], ["stretch", "Stretch"]])}{pick("Spread", "justifyContent", [["", "Packed"], ["center", "Center"], ["flex-end", "End"], ["space-between", "Space between"]])}{pick("Wrap", "flexWrap", [["", "No"], ["wrap", "Yes"]])}</>}
       </Section>}
-      {inFlow && <Section title="In its row"><label className="ag-check is-wide"><input type="checkbox" checked={!!st.flexGrow} disabled={readonly()} onChange={(e) => style(e.target.checked ? { flexGrow: 1, minWidth: "0" } : { flexGrow: null, minWidth: null })} />Fill the available space</label></Section>}
+      {inFlow && <Section title="In its row"><div className="is-wide"><CheckboxInput size="sm" label="Fill the available space" value={!!st.flexGrow} isDisabled={readonly()} onChange={(on) => style(on ? { flexGrow: 1, minWidth: "0" } : { flexGrow: null, minWidth: null })} /></div></Section>}
       {!["group", "icon", "note", "instance"].includes(n.type) || n.boolean ? <Section title={text ? "Text" : "Fill"}>
         {text ? <><Color label="Color" value={String(st.color ?? "")} onSave={(v) => style({ color: v || null })} />{S("Size", "fontSize", { size: true, placeholder: "16px" })}{pick("Weight", "fontWeight", [["", "Regular"], ["500", "Medium"], ["600", "Semibold"], ["700", "Bold"], ["800", "Extra bold"]])}{S("Line height", "lineHeight")}{pick("Align", "textAlign", [["", "Left"], ["center", "Center"], ["right", "Right"]])}{S("Font", "fontFamily")}{S("Spacing", "letterSpacing", { size: true })}</>
           : <Color label="Fill" value={String(st[vector ? "fill" : "background"] ?? "")} onSave={(v) => style({ [vector ? "fill" : "background"]: v || null })} />}
       </Section> : null}
-      {n.type === "icon" && <Section title="Icon"><label className="cv-field is-wide"><span>Icon</span><select className="ag-input" value={n.icon ?? ""} disabled={readonly()} onChange={(e) => upd({ icon: e.target.value })}>{!ICONS[n.icon ?? ""] && <option value={n.icon ?? ""}>{n.icon ?? "Choose"}</option>}{Object.keys(ICONS).map((k) => <option key={k}>{k}</option>)}</select></label><Color label="Color" value={String(st.color ?? "")} onSave={(v) => style({ color: v || null })} /></Section>}
+      {n.type === "icon" && <Section title="Icon"><InlineSelect isWide label="Icon" value={n.icon ?? ""} isDisabled={readonly()} onChange={(icon) => upd({ icon })} options={Object.keys(ICONS).map((k) => ({ value: k, label: k }))} /><Color label="Color" value={String(st.color ?? "")} onSave={(v) => style({ color: v || null })} /></Section>}
       {!["note", "group", "icon"].includes(n.type) && <Section title="Stroke and effects">
         {vector ? <><Color label="Stroke" value={String(st.stroke ?? "")} onSave={(v) => style({ stroke: v || null })} /><Field label="Width" value={st.strokeWidth} onSave={(v) => style({ strokeWidth: parseFloat(v) || null })} /></> : !text && <>{S("Stroke", "border", { placeholder: "1px solid #ddd" })}{S("Corners", "borderRadius", { size: true })}{S("Shadow", "boxShadow", { placeholder: "0 4px 12px #0003" })}</>}
         {S("Opacity", "opacity", { placeholder: "1" })}
@@ -84,11 +79,11 @@ function Design({ n, onPrompt }: { n: CanvasNode; onPrompt: (text: string) => vo
       {!readonly() && <>
         {n.type === "group" && <Shapes group={n} />}
         {frame && !parent && <Section title="Build">
-          <label className="cv-field is-wide"><span>Status</span><select className="ag-input" value={n.status ?? "idea"} onChange={(e) => upd({ status: e.target.value })}><option value="idea">Idea</option><option value="building">Building</option><option value="built">Built</option></select></label>
-          {project && <div className="cv-btns is-wide"><button className="ag-btn ag-btn--main" onClick={() => onPrompt(`Build "${n.name ?? "this design"}" as real code. Use the project's own components and tokens where they fit.`)}>Build this</button>
-            <button className="ag-btn" onClick={() => onPrompt(`Sketch 3 alternatives of "${n.name ?? "this design"}" on the canvas with canvas_apply. Put them in a "variants" node beside it, as frames with the status "idea". Do not change any code.`)}>Sketch options</button></div>}
+          <InlineSelect isWide label="Status" value={n.status ?? "idea"} onChange={(status) => upd({ status })} options={[{ value: "idea", label: "Idea" }, { value: "building", label: "Building" }, { value: "built", label: "Built" }]} />
+          {project && <div className="cv-btns is-wide"><Button size="sm" variant="primary" label="Build this" onClick={() => onPrompt(`Build "${n.name ?? "this design"}" as real code. Use the project's own components and tokens where they fit.`)} />
+            <Button size="sm" label="Sketch options" onClick={() => onPrompt(`Sketch 3 alternatives of "${n.name ?? "this design"}" on the canvas with canvas_apply. Put them in a "variants" node beside it, as frames with the status "idea". Do not change any code.`)} /></div>}
         </Section>}
-        {(isContainer(n) || n.reusable) && n.type !== "variants" && <Section title="Reuse"><div className="cv-btns"><button className="ag-btn" onClick={() => act.makeInstance(n.id)}>Add a linked copy</button>{n.reusable && <button className="ag-btn" onClick={() => upd({ reusable: null })}>Stop reusing</button>}</div></Section>}
+        {(isContainer(n) || n.reusable) && n.type !== "variants" && <Section title="Reuse"><div className="cv-btns"><Button size="sm" label="Add a linked copy" onClick={() => act.makeInstance(n.id)} />{n.reusable && <Button size="sm" label="Stop reusing" onClick={() => upd({ reusable: null })} />}</div></Section>}
         {n.type === "instance" && n.ref && <Overrides n={n} />}
         <Aligns />
       </>}
@@ -106,7 +101,7 @@ function Overrides({ n }: { n: CanvasNode }) {
 function Notes({ value, onSave }: { value?: string; onSave: (v: string) => void }) {
   const [v, setV] = useState(value ?? "");
   useEffect(() => setV(value ?? ""), [value]);
-  return <textarea className="ag-input is-wide" rows={2} aria-label="Note for agents" placeholder="Rules or details an agent should follow" value={v} disabled={readonly()} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v !== (value ?? "")) onSave(v.trim()); }} />;
+  return <div className="is-wide"><TextArea size="sm" width="100%" isLabelHidden rows={2} label="Note for agents" placeholder="Rules or details an agent should follow" value={v} isDisabled={readonly()} onChange={setV} onBlur={() => { if (v !== (value ?? "")) onSave(v.trim()); }} /></div>;
 }
 
 function PageInfo({ n, hasHit }: { n: CanvasNode; hasHit: boolean }) {
@@ -117,12 +112,12 @@ function PageInfo({ n, hasHit }: { n: CanvasNode; hasHit: boolean }) {
       <Section title={n.name ?? n.route ?? "Page"}>
         <Field wide label="Path" value={n.route} onSave={(v) => { if (v.startsWith("/")) { commit([{ op: "update", id: n.id, set: { route: v } }]); void capturePage(pageUrl(v)); } }} />
         <p className="ag-dim is-wide">{shot?.snap ? `Captured at ${shot.snap.width}px wide, ${new Date(shot.snap.at).toLocaleTimeString()}. Resizing here only scales the picture.` : url ? "Not loaded yet." : "Start your site to load pages."}</p>
-        {shot?.error && <div className="ag-error is-wide" role="alert">{shot.error}</div>}
+        {shot?.error && <Notice tone="error" className="is-wide">{shot.error}</Notice>}
         <div className="cv-btns is-wide">
-          <button className="ag-btn ag-btn--main" disabled={!url} onClick={() => void openPage(url, hasHit ? hit : null)}>Open to edit</button>
-          <button className="ag-btn" disabled={!url || shot?.busy} onClick={() => void capturePage(url, true)}>{shot?.busy ? "Loading…" : shot?.snap ? "Refresh" : isDeployed() ? "Load" : "Refresh"}</button>
-          <button className="ag-btn" aria-pressed={open} onClick={() => set({ expanded: { ...get().expanded, [n.id]: !open } })}>{open ? "Show top only" : "Show full page"}</button>
-          {project?.mode === "worktree" && <button className="ag-btn" aria-pressed={compare} onClick={() => set({ compare: { ...get().compare, [n.route ?? "/"]: !compare } })}>{compare ? "Hide Before" : "Compare with Before"}</button>}
+          <Button size="sm" variant="primary" label="Open to edit" isDisabled={!url} onClick={() => void openPage(url, hasHit ? hit : null)} />
+          <Button size="sm" label={shot?.busy ? "Loading…" : shot?.snap ? "Refresh" : isDeployed() ? "Load" : "Refresh"} isDisabled={!url || shot?.busy} onClick={() => void capturePage(url, true)} />
+          <ToggleButton size="sm" label={open ? "Show top only" : "Show full page"} isPressed={open} onPressedChange={() => set({ expanded: { ...get().expanded, [n.id]: !open } })} />
+          {project?.mode === "worktree" && <ToggleButton size="sm" label={compare ? "Hide Before" : "Compare with Before"} isPressed={compare} onPressedChange={() => set({ compare: { ...get().compare, [n.route ?? "/"]: !compare } })} />}
         </div>
       </Section>
       {hit && hit.node === n.id && <ElementInfo />}
@@ -140,14 +135,18 @@ function ElementInfo() {
   return (
     <Section title={c?.componentName ?? p?.data.tag ?? "Element"}>
       {hit.loading && !p && <p className="ag-dim is-wide">Reading the element…</p>}
-      {hit.error && <div className="ag-error is-wide">{hit.error}</div>}
+      {hit.error && <Notice tone="error" className="is-wide">{hit.error}</Notice>}
       {p && <><dl className="cv-props is-wide">{p.context.source && <><dt>Source</dt><dd>{p.context.source}</dd></>}<dt>Size</dt><dd>{Math.round(p.data.rect.width)} × {Math.round(p.data.rect.height)}</dd>{SHOW.map(([t, k]) => { const v = p.context.styles?.[k]; return v && !/^(none|normal|0px|rgba\(0, 0, 0, 0\))$/.test(v) ? [<dt key={k}>{t}</dt>, <dd key={`${k}v`}>{p.data.cssVariables?.[k] ?? v}</dd>] : null; })}</dl></>}
-      {!readonly() && <div className="cv-btns is-wide"><button className="ag-btn" disabled={busy} onClick={add}>Save a picture of this</button></div>}
-      {error && <div className="ag-error is-wide">{error}</div>}
-      {preview && <div className="cv-modal" onKeyDown={(e) => { if (e.key === "Escape") setPreview(null); }} role="dialog" aria-modal="true" aria-label="Save this picture?"><div>
-        <h2 className="ag-h">Save this picture to the project?</h2><img src={preview.url} alt="The element as it will be saved" />
-        <p>It goes in <code>design/assets</code> and can be shared through Git. Check that it shows nothing private.</p>
-        <div className="ag-row"><button autoFocus className="ag-btn ag-btn--main" onClick={() => void (async () => { const b = boxOf(hit.node)!; const src = await saveImage(preview.url); act.insert([{ id: `ref-${Date.now().toString(36)}`, type: "image", name: `From ${node(hit.node)?.node.route ?? "page"}`, src, x: Math.round(b.x + b.w + 80), y: Math.round(b.y), width: preview.w, height: preview.h }]); setPreview(null); })().catch(fail)}>Save</button><button className="ag-btn" onClick={() => setPreview(null)}>Cancel</button></div></div></div>}
+      {!readonly() && <div className="cv-btns is-wide"><Button size="sm" label="Save a picture of this" isDisabled={busy} onClick={add} /></div>}
+      {error && <Notice tone="error" className="is-wide">{error}</Notice>}
+      {preview && <Dialog isOpen onOpenChange={() => setPreview(null)} width={560} purpose="form">
+        <div className="cv-save">
+          <DialogHeader title="Save this picture to the project?" onOpenChange={() => setPreview(null)} />
+          <img src={preview.url} alt="The element as it will be saved" />
+          <p>It goes in <code>design/assets</code> and can be shared through Git. Check that it shows nothing private.</p>
+          <div className="ag-row"><Button variant="primary" label="Save" onClick={() => void (async () => { const b = boxOf(hit.node)!; const src = await saveImage(preview.url); act.insert([{ id: `ref-${Date.now().toString(36)}`, type: "image", name: `From ${node(hit.node)?.node.route ?? "page"}`, src, x: Math.round(b.x + b.w + 80), y: Math.round(b.y), width: preview.w, height: preview.h }]); setPreview(null); })().catch(fail)} /><Button label="Cancel" onClick={() => setPreview(null)} /></div>
+        </div>
+      </Dialog>}
     </Section>
   );
 }

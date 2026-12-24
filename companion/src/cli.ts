@@ -4,11 +4,16 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { Companion } from "./companion.js";
 import { handleMcp } from "./mcp.js";
+import { rememberProject } from "./projects.js";
 import { LoopbackServer, pairingToken } from "./server.js";
+import { removeSetup, setup } from "./setup.js";
 
 const HELP = `chromo — connect Page Designer to this project
 
 Usage: npx chromo [folder] [options]
+       npx chromo setup <extension id>   Let Page Designer start projects by itself.
+                                         Copy this command from its Agent tab.
+       npx chromo setup --remove         Undo that
 
   --command "<cmd>"  Command that starts your site. {port} is replaced with a free port.
   --code             Print the pairing code and exit
@@ -17,16 +22,18 @@ Usage: npx chromo [folder] [options]
 
 async function main() {
   const args = process.argv.slice(2);
-  let folder = ".", command: string | undefined, codeOnly = false;
+  const stateDir = process.env.CHROMO_HOME ?? path.join(homedir(), ".chromo");
+  if (args[0] === "setup") return runSetup(stateDir, args.slice(1));
+  let folder = ".", command: string | undefined, codeOnly = false, managed = false;
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "-h" || a === "--help") { console.log(HELP); return; }
     else if (a === "--code") codeOnly = true;
+    else if (a === "--managed") managed = true; // started by the extension
     else if (a === "--command") { command = args[++i]; if (!command) throw new Error("--command needs a value."); }
     else if (a.startsWith("-")) throw new Error(`Unknown option ${a}. Try --help.`);
     else folder = a;
   }
-  const stateDir = process.env.CHROMO_HOME ?? path.join(homedir(), ".chromo");
   const token = await pairingToken(stateDir);
   if (codeOnly) { console.log(token); return; }
 
@@ -34,10 +41,10 @@ async function main() {
   if (!(await stat(project)).isDirectory()) throw new Error(`${folder} is not a folder.`);
 
   let companion!: Companion;
-  let paired = false;
+  let paired = false, used = Date.now();
   const server = new LoopbackServer(token, {
     name: path.basename(project), path: project,
-    call: (m, p) => companion.call(m, p),
+    call: (m, p) => { used = Date.now(); return companion.call(m, p); },
     mcp: (m) => handleMcp(m, companion.canvas, () => companion.currentSelection()),
     onPaired: () => { if (!paired) console.log("Connected to Page Designer."); paired = true; },
   });
@@ -46,7 +53,9 @@ async function main() {
   companion.mcp = { url: `http://127.0.0.1:${port}/mcp`, token: server.mcpToken };
 
   console.log(`Chromo is running for ${project}`);
-  console.log(`\nFirst time? Open the Page Designer side panel, choose Connect, and paste this code:\n\n  ${token}\n\nPress Ctrl+C to stop.`);
+  if (!managed) console.log(`\nFirst time? Open the Page Designer side panel, choose Connect, and paste this code:\n\n  ${token}\n\nPress Ctrl+C to stop.`);
+
+  await rememberProject(stateDir, project).catch(() => {});
 
   let stopping = false;
   const stop = async () => {
@@ -57,7 +66,28 @@ async function main() {
     if (kept) console.log(`\nYou have changes you did not keep. They are still in:\n  ${kept}`);
     process.exit(0);
   };
+  companion.onClose = () => setTimeout(() => { if (!stopping) void stop(); }, 100);
+  if (managed) {
+    companion.managed = true;
+    // Nobody can press Ctrl+C, so stop when no work is open. Counted in ticks,
+    // because the clock also moves while the computer sleeps.
+    let away = 0, quiet = 0, last = used;
+    const every = Number(process.env.CHROMO_TEST_TICK) || 30_000;
+    setInterval(async () => {
+      away = server.connected ? 0 : away + 1;
+      quiet = used === last ? quiet + 1 : 0; last = used;
+      if ((away >= 10 || (quiet >= 30 && !companion.inSession)) && !stopping && !(await companion.hasWork()) && !stopping) void stop();
+    }, every);
+    process.send?.("ready");
+  }
   process.on("SIGINT", stop); process.on("SIGTERM", stop);
+}
+
+async function runSetup(stateDir: string, args: string[]) {
+  const at = args.indexOf("--browser-dir"), only = at >= 0 ? [path.resolve(args.splice(at, 2)[1] ?? ".")] : undefined;
+  if (args[0] === "--remove") { await removeSetup(stateDir, only); console.log("Removed. Page Designer can no longer start projects by itself."); return; }
+  await setup(stateDir, args[0] ?? "", only);
+  console.log("Done. Go back to Page Designer. You can close this terminal.");
 }
 
 main().catch((e) => { console.error(e.message); process.exit(1); });

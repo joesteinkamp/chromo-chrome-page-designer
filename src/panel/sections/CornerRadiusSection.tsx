@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { CornerRadiusInput } from "../controls";
-import { ChevronDown, PlusIcon, MinusIcon } from "../icons";
 import { isMixedValue } from "../controls/mixed";
+import { PropertySection } from "../../ds";
 import "./sections.css";
 
 interface CornerRadiusSectionProps {
@@ -61,28 +61,8 @@ export const CornerRadiusSection: React.FC<CornerRadiusSectionProps> = ({
   );
 
   return (
-    <div className="pd-section">
-      <div
-        className="pd-section__header"
-        onClick={() => setCollapsed((c) => !c)}
-      >
-        <span className="pd-section__title">Corner Radius</span>
-        {collapsed && !hasValue ? (
-          <button className="pd-section__plus-btn" onClick={(e) => { e.stopPropagation(); setCollapsed(false); }} type="button"><PlusIcon size={12} /></button>
-        ) : (
-          <div className="pd-section__header-actions">
-            {hasValue && (
-              <button className="pd-section__minus-btn" onClick={(e) => { e.stopPropagation(); handleRemove(); }} type="button" title="Remove corner radius"><MinusIcon size={12} /></button>
-            )}
-            <span className={`pd-section__arrow${collapsed ? " pd-section__arrow--collapsed" : ""}`}><ChevronDown size={12} /></span>
-          </div>
-        )}
-      </div>
-      {!collapsed && (
-        <div className="pd-section__content">
-          <CornerRadiusInput values={values} onChange={handleChange} pageValues={pageValues} />
-        </div>
-      )}
-    </div>
+    <PropertySection title="Corner Radius" isOpen={!collapsed} onToggle={() => setCollapsed((c) => !c)} onAdd={collapsed && !hasValue ? () => setCollapsed(false) : undefined} onRemove={hasValue ? handleRemove : undefined}>
+      <CornerRadiusInput values={values} onChange={handleChange} pageValues={pageValues} />
+    </PropertySection>
   );
 };

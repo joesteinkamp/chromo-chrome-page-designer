@@ -1,0 +1,2791 @@
+{
+ "picked": {
+  "heading": {
+   "data": {
+    "selector": "body > main > section.hero:nth-of-type(1) > div.hero-copy > h1",
+    "tag": "h1",
+    "id": "",
+    "classes": [],
+    "rect": {
+     "x": 96,
+     "y": 178.484375,
+     "width": 745,
+     "height": 50.390625
+    },
+    "parentLayout": {
+     "display": "block",
+     "rect": {
+      "x": 96,
+      "y": 152.296875,
+      "width": 745,
+      "height": 210.578125
+     }
+    },
+    "breadcrumb": "body > main > section.hero > div.hero-copy > h1",
+    "breadcrumbTrail": [
+     {
+      "label": "body",
+      "selector": "body"
+     },
+     {
+      "label": "main",
+      "selector": "body > main"
+     },
+     {
+      "label": "section.hero",
+      "selector": "body > main > section.hero:nth-of-type(1)"
+     },
+     {
+      "label": "div.hero-copy",
+      "selector": "body > main > section.hero:nth-of-type(1) > div.hero-copy"
+     },
+     {
+      "label": "h1",
+      "selector": "body > main > section.hero:nth-of-type(1) > div.hero-copy > h1"
+     }
+    ],
+    "computedStyles": {
+     "width": "745px",
+     "height": "50.3906px",
+     "min-width": "0px",
+     "min-height": "0px",
+     "max-width": "none",
+     "max-height": "none",
+     "margin-top": "0px",
+     "margin-right": "0px",
+     "margin-bottom": "12px",
+     "margin-left": "0px",
+     "padding-top": "0px",
+     "padding-right": "0px",
+     "padding-bottom": "0px",
+     "padding-left": "0px",
+     "display": "block",
+     "position": "static",
+     "top": "auto",
+     "right": "auto",
+     "bottom": "auto",
+     "left": "auto",
+     "flex-direction": "row",
+     "flex-wrap": "nowrap",
+     "justify-content": "normal",
+     "align-items": "normal",
+     "align-self": "auto",
+     "gap": "normal",
+     "grid-template-columns": "none",
+     "grid-template-rows": "none",
+     "grid-auto-flow": "row",
+     "font-family": "Georgia, \"Times New Roman\", serif",
+     "font-size": "48px",
+     "font-weight": "700",
+     "line-height": "50.4px",
+     "letter-spacing": "-0.5px",
+     "text-align": "start",
+     "text-decoration": "none",
+     "text-transform": "none",
+     "text-overflow": "clip",
+     "white-space": "normal",
+     "color": "rgb(18, 64, 42)",
+     "background-color": "rgba(0, 0, 0, 0)",
+     "background-image": "none",
+     "fill": "rgb(0, 0, 0)",
+     "stroke": "none",
+     "stroke-width": "1px",
+     "border-top-width": "0px",
+     "border-right-width": "0px",
+     "border-bottom-width": "0px",
+     "border-left-width": "0px",
+     "border-top-style": "none",
+     "border-right-style": "none",
+     "border-bottom-style": "none",
+     "border-left-style": "none",
+     "border-top-color": "rgb(18, 64, 42)",
+     "border-right-color": "rgb(18, 64, 42)",
+     "border-bottom-color": "rgb(18, 64, 42)",
+     "border-left-color": "rgb(18, 64, 42)",
+     "border-image-source": "none",
+     "border-top-left-radius": "0px",
+     "border-top-right-radius": "0px",
+     "border-bottom-right-radius": "0px",
+     "border-bottom-left-radius": "0px",
+     "opacity": "1",
+     "box-shadow": "none",
+     "filter": "none",
+     "backdrop-filter": "none",
+     "mix-blend-mode": "normal",
+     "overflow": "visible",
+     "font-style": "normal",
+     "aspect-ratio": "auto"
+    },
+    "authoredStyles": {
+     "width": "",
+     "height": "",
+     "min-width": "",
+     "min-height": "",
+     "max-width": "",
+     "max-height": "",
+     "margin-top": "0px",
+     "margin-right": "0px",
+     "margin-bottom": "12px",
+     "margin-left": "0px",
+     "padding-top": "",
+     "padding-right": "",
+     "padding-bottom": "",
+     "padding-left": "",
+     "display": "",
+     "position": "",
+     "top": "",
+     "right": "",
+     "bottom": "",
+     "left": "",
+     "flex-direction": "",
+     "flex-wrap": "",
+     "justify-content": "",
+     "align-items": "",
+     "align-self": "",
+     "gap": "",
+     "grid-template-columns": "",
+     "grid-template-rows": "",
+     "grid-auto-flow": "",
+     "font-family": "",
+     "font-size": "48px",
+     "font-weight": "",
+     "line-height": "1.05",
+     "letter-spacing": "-0.5px",
+     "text-align": "",
+     "text-decoration": "",
+     "text-transform": "",
+     "text-overflow": "",
+     "white-space": "",
+     "color": "var(--leaf-dark)",
+     "background-color": "",
+     "background-image": "",
+     "fill": "",
+     "stroke": "",
+     "stroke-width": "",
+     "border-top-width": "",
+     "border-right-width": "",
+     "border-bottom-width": "",
+     "border-left-width": "",
+     "border-top-style": "",
+     "border-right-style": "",
+     "border-bottom-style": "",
+     "border-left-style": "",
+     "border-top-color": "",
+     "border-right-color": "",
+     "border-bottom-color": "",
+     "border-left-color": "",
+     "border-image-source": "",
+     "border-top-left-radius": "",
+     "border-top-right-radius": "",
+     "border-bottom-right-radius": "",
+     "border-bottom-left-radius": "",
+     "opacity": "",
+     "box-shadow": "",
+     "filter": "",
+     "backdrop-filter": "",
+     "mix-blend-mode": "",
+     "overflow": "",
+     "font-style": "",
+     "aspect-ratio": ""
+    },
+    "hasTextContent": true,
+    "isImage": false,
+    "isSvg": false,
+    "isFlex": false,
+    "isGrid": false,
+    "outerHTML": "<h1>Plants that forgive you</h1>",
+    "matchCount": 0,
+    "designTokens": [
+     {
+      "name": "--leaf",
+      "value": "#1f6b45"
+     },
+     {
+      "name": "--leaf-dark",
+      "value": "#12402a"
+     },
+     {
+      "name": "--cream",
+      "value": "#f7f4ec"
+     },
+     {
+      "name": "--ink",
+      "value": "#1d2420"
+     }
+    ],
+    "pageColors": [
+     "#1d2420",
+     "#12402a",
+     "#1f6b45",
+     "#e8b64c"
+    ],
+    "pageValues": {
+     "spacing": [
+      4,
+      8,
+      12,
+      14,
+      18,
+      20,
+      24,
+      32,
+      48,
+      791.9
+     ],
+     "radius": [
+      6,
+      14,
+      24,
+      999
+     ],
+     "strokeWidth": [
+      1
+     ]
+    },
+    "cssVariables": {
+     "color": "var(--leaf-dark)"
+    },
+    "styleSources": {
+     "margin-top": {
+      "selector": "h1",
+      "sheet": "site.css",
+      "important": false
+     },
+     "margin-right": {
+      "selector": "h1",
+      "sheet": "site.css",
+      "important": false
+     },
+     "margin-bottom": {
+      "selector": "h1",
+      "sheet": "site.css",
+      "important": false
+     },
+     "margin-left": {
+      "selector": "h1",
+      "sheet": "site.css",
+      "important": false
+     },
+     "font-size": {
+      "selector": "h1",
+      "sheet": "site.css",
+      "important": false
+     },
+     "line-height": {
+      "selector": "h1",
+      "sheet": "site.css",
+      "important": false
+     },
+     "letter-spacing": {
+      "selector": "h1",
+      "sheet": "site.css",
+      "important": false
+     },
+     "color": {
+      "selector": "h1",
+      "sheet": "site.css",
+      "important": false
+     }
+    },
+    "componentInfo": {
+     "framework": null,
+     "componentName": null,
+     "componentHierarchy": [],
+     "sourceFile": null,
+     "sourceLine": null
+    }
+   },
+   "context": {
+    "url": "http://localhost:3000/",
+    "selector": "body > main > section.hero:nth-of-type(1) > div.hero-copy > h1",
+    "html": "<h1>Plants that forgive you</h1>",
+    "styles": {
+     "display": "block",
+     "position": "static",
+     "width": "745px",
+     "height": "50.3906px",
+     "padding": "0px",
+     "margin": "0px 0px 12px",
+     "gap": "normal",
+     "flex-direction": "row",
+     "justify-content": "normal",
+     "align-items": "normal",
+     "color": "rgb(18, 64, 42)",
+     "background-color": "rgba(0, 0, 0, 0)",
+     "background-image": "none",
+     "border": "0px none rgb(18, 64, 42)",
+     "border-radius": "0px",
+     "box-shadow": "none",
+     "font-family": "Georgia, \"Times New Roman\", serif",
+     "font-size": "48px",
+     "font-weight": "700",
+     "line-height": "50.4px",
+     "letter-spacing": "-0.5px",
+     "text-align": "start",
+     "opacity": "1"
+    }
+   }
+  },
+  "button": {
+   "data": {
+    "selector": "body > main > section.hero:nth-of-type(1) > div.hero-copy > div.actions > button.btn.btn-primary",
+    "tag": "button",
+    "id": "",
+    "classes": [
+     "btn",
+     "btn-primary"
+    ],
+    "rect": {
+     "x": 96,
+     "y": 318.875,
+     "width": 156.53125,
+     "height": 44
+    },
+    "parentLayout": {
+     "display": "flex",
+     "rect": {
+      "x": 96,
+      "y": 318.875,
+      "width": 745,
+      "height": 44
+     }
+    },
+    "breadcrumb": "main > section.hero > div.hero-copy > div.actions > button.btn",
+    "breadcrumbTrail": [
+     {
+      "label": "main",
+      "selector": "body > main"
+     },
+     {
+      "label": "section.hero",
+      "selector": "body > main > section.hero:nth-of-type(1)"
+     },
+     {
+      "label": "div.hero-copy",
+      "selector": "body > main > section.hero:nth-of-type(1) > div.hero-copy"
+     },
+     {
+      "label": "div.actions",
+      "selector": "body > main > section.hero:nth-of-type(1) > div.hero-copy > div.actions"
+     },
+     {
+      "label": "button.btn",
+      "selector": "body > main > section.hero:nth-of-type(1) > div.hero-copy > div.actions > button.btn.btn-primary"
+     }
+    ],
+    "computedStyles": {
+     "width": "156.531px",
+     "height": "44px",
+     "min-width": "auto",
+     "min-height": "auto",
+     "max-width": "none",
+     "max-height": "none",
+     "margin-top": "0px",
+     "margin-right": "0px",
+     "margin-bottom": "0px",
+     "margin-left": "0px",
+     "padding-top": "12px",
+     "padding-right": "20px",
+     "padding-bottom": "12px",
+     "padding-left": "20px",
+     "display": "block",
+     "position": "static",
+     "top": "auto",
+     "right": "auto",
+     "bottom": "auto",
+     "left": "auto",
+     "flex-direction": "row",
+     "flex-wrap": "nowrap",
+     "justify-content": "normal",
+     "align-items": "normal",
+     "align-self": "auto",
+     "gap": "normal",
+     "grid-template-columns": "none",
+     "grid-template-rows": "none",
+     "grid-auto-flow": "row",
+     "font-family": "system-ui, sans-serif",
+     "font-size": "15px",
+     "font-weight": "600",
+     "line-height": "18px",
+     "letter-spacing": "normal",
+     "text-align": "center",
+     "text-decoration": "none",
+     "text-transform": "none",
+     "text-overflow": "clip",
+     "white-space": "normal",
+     "color": "rgb(255, 255, 255)",
+     "background-color": "rgb(31, 107, 69)",
+     "background-image": "none",
+     "fill": "rgb(0, 0, 0)",
+     "stroke": "none",
+     "stroke-width": "1px",
+     "border-top-width": "1px",
+     "border-right-width": "1px",
+     "border-bottom-width": "1px",
+     "border-left-width": "1px",
+     "border-top-style": "solid",
+     "border-right-style": "solid",
+     "border-bottom-style": "solid",
+     "border-left-style": "solid",
+     "border-top-color": "rgb(31, 107, 69)",
+     "border-right-color": "rgb(31, 107, 69)",
+     "border-bottom-color": "rgb(31, 107, 69)",
+     "border-left-color": "rgb(31, 107, 69)",
+     "border-image-source": "none",
+     "border-top-left-radius": "999px",
+     "border-top-right-radius": "999px",
+     "border-bottom-right-radius": "999px",
+     "border-bottom-left-radius": "999px",
+     "opacity": "1",
+     "box-shadow": "none",
+     "filter": "none",
+     "backdrop-filter": "none",
+     "mix-blend-mode": "normal",
+     "overflow": "visible",
+     "font-style": "normal",
+     "aspect-ratio": "auto"
+    },
+    "authoredStyles": {
+     "width": "",
+     "height": "",
+     "min-width": "",
+     "min-height": "",
+     "max-width": "",
+     "max-height": "",
+     "margin-top": "",
+     "margin-right": "",
+     "margin-bottom": "",
+     "margin-left": "",
+     "padding-top": "12px",
+     "padding-right": "20px",
+     "padding-bottom": "12px",
+     "padding-left": "20px",
+     "display": "",
+     "position": "",
+     "top": "",
+     "right": "",
+     "bottom": "",
+     "left": "",
+     "flex-direction": "",
+     "flex-wrap": "",
+     "justify-content": "",
+     "align-items": "",
+     "align-self": "",
+     "gap": "",
+     "grid-template-columns": "",
+     "grid-template-rows": "",
+     "grid-auto-flow": "",
+     "font-family": "system-ui, sans-serif",
+     "font-size": "15px",
+     "font-weight": "600",
+     "line-height": "1.2",
+     "letter-spacing": "",
+     "text-align": "",
+     "text-decoration": "none",
+     "text-transform": "",
+     "text-overflow": "",
+     "white-space": "",
+     "color": "rgb(255, 255, 255)",
+     "background-color": "transparent",
+     "background-image": "none",
+     "fill": "",
+     "stroke": "",
+     "stroke-width": "",
+     "border-top-width": "",
+     "border-right-width": "",
+     "border-bottom-width": "",
+     "border-left-width": "",
+     "border-top-style": "",
+     "border-right-style": "",
+     "border-bottom-style": "",
+     "border-left-style": "",
+     "border-top-color": "",
+     "border-right-color": "",
+     "border-bottom-color": "",
+     "border-left-color": "",
+     "border-image-source": "",
+     "border-top-left-radius": "999px",
+     "border-top-right-radius": "999px",
+     "border-bottom-right-radius": "999px",
+     "border-bottom-left-radius": "999px",
+     "opacity": "",
+     "box-shadow": "",
+     "filter": "",
+     "backdrop-filter": "",
+     "mix-blend-mode": "",
+     "overflow": "",
+     "font-style": "normal",
+     "aspect-ratio": ""
+    },
+    "hasTextContent": true,
+    "isImage": false,
+    "isSvg": false,
+    "isFlex": false,
+    "isGrid": false,
+    "outerHTML": "<button class=\"btn btn-primary\">Shop the twelve</button>",
+    "matchCount": 0,
+    "designTokens": [
+     {
+      "name": "--leaf",
+      "value": "#1f6b45"
+     },
+     {
+      "name": "--leaf-dark",
+      "value": "#12402a"
+     },
+     {
+      "name": "--cream",
+      "value": "#f7f4ec"
+     },
+     {
+      "name": "--ink",
+      "value": "#1d2420"
+     }
+    ],
+    "pageColors": [
+     "#1d2420",
+     "#12402a",
+     "#1f6b45",
+     "#e8b64c"
+    ],
+    "pageValues": {
+     "spacing": [
+      4,
+      8,
+      12,
+      14,
+      18,
+      20,
+      24,
+      32,
+      48,
+      791.9
+     ],
+     "radius": [
+      6,
+      14,
+      24,
+      999
+     ],
+     "strokeWidth": [
+      1
+     ]
+    },
+    "styleSources": {
+     "padding-top": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     },
+     "padding-right": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     },
+     "padding-bottom": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     },
+     "padding-left": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     },
+     "font-family": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     },
+     "font-size": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     },
+     "font-weight": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     },
+     "line-height": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     },
+     "text-decoration": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     },
+     "color": {
+      "selector": ".btn-primary",
+      "sheet": "site.css",
+      "important": false
+     },
+     "background-color": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     },
+     "background-image": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-top-left-radius": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-top-right-radius": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-bottom-right-radius": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-bottom-left-radius": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     },
+     "font-style": {
+      "selector": ".btn",
+      "sheet": "site.css",
+      "important": false
+     }
+    },
+    "componentInfo": {
+     "framework": null,
+     "componentName": null,
+     "componentHierarchy": [],
+     "sourceFile": null,
+     "sourceLine": null
+    }
+   },
+   "context": {
+    "url": "http://localhost:3000/",
+    "selector": "body > main > section.hero:nth-of-type(1) > div.hero-copy > div.actions > button.btn.btn-primary",
+    "html": "<button class=\"btn btn-primary\">Shop the twelve</button>",
+    "styles": {
+     "display": "block",
+     "position": "static",
+     "width": "156.531px",
+     "height": "44px",
+     "padding": "12px 20px",
+     "margin": "0px",
+     "gap": "normal",
+     "flex-direction": "row",
+     "justify-content": "normal",
+     "align-items": "normal",
+     "color": "rgb(255, 255, 255)",
+     "background-color": "rgb(31, 107, 69)",
+     "background-image": "none",
+     "border": "1px solid rgb(31, 107, 69)",
+     "border-radius": "999px",
+     "box-shadow": "none",
+     "font-family": "system-ui, sans-serif",
+     "font-size": "15px",
+     "font-weight": "600",
+     "line-height": "18px",
+     "letter-spacing": "normal",
+     "text-align": "center",
+     "opacity": "1"
+    }
+   }
+  },
+  "image": {
+   "data": {
+    "selector": "body > main > section.hero:nth-of-type(1) > img.hero-art",
+    "tag": "img",
+    "id": "",
+    "classes": [
+     "hero-art"
+    ],
+    "rect": {
+     "x": 889,
+     "y": 117.59375,
+     "width": 280,
+     "height": 280
+    },
+    "parentLayout": {
+     "display": "flex",
+     "rect": {
+      "x": 48,
+      "y": 69.59375,
+      "width": 1169,
+      "height": 376
+     }
+    },
+    "breadcrumb": "body > main > section.hero > img.hero-art",
+    "breadcrumbTrail": [
+     {
+      "label": "body",
+      "selector": "body"
+     },
+     {
+      "label": "main",
+      "selector": "body > main"
+     },
+     {
+      "label": "section.hero",
+      "selector": "body > main > section.hero:nth-of-type(1)"
+     },
+     {
+      "label": "img.hero-art",
+      "selector": "body > main > section.hero:nth-of-type(1) > img.hero-art"
+     }
+    ],
+    "computedStyles": {
+     "width": "280px",
+     "height": "280px",
+     "min-width": "auto",
+     "min-height": "auto",
+     "max-width": "none",
+     "max-height": "none",
+     "margin-top": "0px",
+     "margin-right": "0px",
+     "margin-bottom": "0px",
+     "margin-left": "0px",
+     "padding-top": "0px",
+     "padding-right": "0px",
+     "padding-bottom": "0px",
+     "padding-left": "0px",
+     "display": "block",
+     "position": "static",
+     "top": "auto",
+     "right": "auto",
+     "bottom": "auto",
+     "left": "auto",
+     "flex-direction": "row",
+     "flex-wrap": "nowrap",
+     "justify-content": "normal",
+     "align-items": "normal",
+     "align-self": "auto",
+     "gap": "normal",
+     "grid-template-columns": "none",
+     "grid-template-rows": "none",
+     "grid-auto-flow": "row",
+     "font-family": "Georgia, \"Times New Roman\", serif",
+     "font-size": "16px",
+     "font-weight": "400",
+     "line-height": "24px",
+     "letter-spacing": "normal",
+     "text-align": "start",
+     "text-decoration": "none",
+     "text-transform": "none",
+     "text-overflow": "clip",
+     "white-space": "normal",
+     "color": "rgb(29, 36, 32)",
+     "background-color": "rgba(0, 0, 0, 0)",
+     "background-image": "none",
+     "fill": "rgb(0, 0, 0)",
+     "stroke": "none",
+     "stroke-width": "1px",
+     "border-top-width": "0px",
+     "border-right-width": "0px",
+     "border-bottom-width": "0px",
+     "border-left-width": "0px",
+     "border-top-style": "none",
+     "border-right-style": "none",
+     "border-bottom-style": "none",
+     "border-left-style": "none",
+     "border-top-color": "rgb(29, 36, 32)",
+     "border-right-color": "rgb(29, 36, 32)",
+     "border-bottom-color": "rgb(29, 36, 32)",
+     "border-left-color": "rgb(29, 36, 32)",
+     "border-image-source": "none",
+     "border-top-left-radius": "0px",
+     "border-top-right-radius": "0px",
+     "border-bottom-right-radius": "0px",
+     "border-bottom-left-radius": "0px",
+     "opacity": "1",
+     "box-shadow": "none",
+     "filter": "none",
+     "backdrop-filter": "none",
+     "mix-blend-mode": "normal",
+     "overflow": "clip",
+     "font-style": "normal",
+     "aspect-ratio": "auto 280 / 280"
+    },
+    "authoredStyles": {
+     "width": "",
+     "height": "",
+     "min-width": "",
+     "min-height": "",
+     "max-width": "",
+     "max-height": "",
+     "margin-top": "",
+     "margin-right": "",
+     "margin-bottom": "",
+     "margin-left": "",
+     "padding-top": "",
+     "padding-right": "",
+     "padding-bottom": "",
+     "padding-left": "",
+     "display": "",
+     "position": "",
+     "top": "",
+     "right": "",
+     "bottom": "",
+     "left": "",
+     "flex-direction": "",
+     "flex-wrap": "",
+     "justify-content": "",
+     "align-items": "",
+     "align-self": "",
+     "gap": "",
+     "grid-template-columns": "",
+     "grid-template-rows": "",
+     "grid-auto-flow": "",
+     "font-family": "",
+     "font-size": "",
+     "font-weight": "",
+     "line-height": "",
+     "letter-spacing": "",
+     "text-align": "",
+     "text-decoration": "",
+     "text-transform": "",
+     "text-overflow": "",
+     "white-space": "",
+     "color": "",
+     "background-color": "",
+     "background-image": "",
+     "fill": "",
+     "stroke": "",
+     "stroke-width": "",
+     "border-top-width": "",
+     "border-right-width": "",
+     "border-bottom-width": "",
+     "border-left-width": "",
+     "border-top-style": "",
+     "border-right-style": "",
+     "border-bottom-style": "",
+     "border-left-style": "",
+     "border-top-color": "",
+     "border-right-color": "",
+     "border-bottom-color": "",
+     "border-left-color": "",
+     "border-image-source": "",
+     "border-top-left-radius": "",
+     "border-top-right-radius": "",
+     "border-bottom-right-radius": "",
+     "border-bottom-left-radius": "",
+     "opacity": "",
+     "box-shadow": "",
+     "filter": "",
+     "backdrop-filter": "",
+     "mix-blend-mode": "",
+     "overflow": "",
+     "font-style": "",
+     "aspect-ratio": ""
+    },
+    "hasTextContent": false,
+    "isImage": true,
+    "isSvg": false,
+    "isFlex": false,
+    "isGrid": false,
+    "outerHTML": "<img class=\"hero-art\" src=\"leaf.svg\" alt=\"A monstera leaf\" width=\"280\" height=\"280\">",
+    "matchCount": 0,
+    "designTokens": [
+     {
+      "name": "--leaf",
+      "value": "#1f6b45"
+     },
+     {
+      "name": "--leaf-dark",
+      "value": "#12402a"
+     },
+     {
+      "name": "--cream",
+      "value": "#f7f4ec"
+     },
+     {
+      "name": "--ink",
+      "value": "#1d2420"
+     }
+    ],
+    "pageColors": [
+     "#1d2420",
+     "#12402a",
+     "#1f6b45",
+     "#e8b64c"
+    ],
+    "pageValues": {
+     "spacing": [
+      4,
+      8,
+      12,
+      14,
+      18,
+      20,
+      24,
+      32,
+      48,
+      791.9
+     ],
+     "radius": [
+      6,
+      14,
+      24,
+      999
+     ],
+     "strokeWidth": [
+      1
+     ]
+    },
+    "styleSources": {},
+    "componentInfo": {
+     "framework": null,
+     "componentName": null,
+     "componentHierarchy": [],
+     "sourceFile": null,
+     "sourceLine": null
+    }
+   },
+   "context": {
+    "url": "http://localhost:3000/",
+    "selector": "body > main > section.hero:nth-of-type(1) > img.hero-art",
+    "html": "<img class=\"hero-art\" src=\"leaf.svg\" alt=\"A monstera leaf\" width=\"280\" height=\"280\">",
+    "styles": {
+     "display": "block",
+     "position": "static",
+     "width": "280px",
+     "height": "280px",
+     "padding": "0px",
+     "margin": "0px",
+     "gap": "normal",
+     "flex-direction": "row",
+     "justify-content": "normal",
+     "align-items": "normal",
+     "color": "rgb(29, 36, 32)",
+     "background-color": "rgba(0, 0, 0, 0)",
+     "background-image": "none",
+     "border": "0px none rgb(29, 36, 32)",
+     "border-radius": "0px",
+     "box-shadow": "none",
+     "font-family": "Georgia, \"Times New Roman\", serif",
+     "font-size": "16px",
+     "font-weight": "400",
+     "line-height": "24px",
+     "letter-spacing": "normal",
+     "text-align": "start",
+     "opacity": "1"
+    }
+   }
+  },
+  "hero": {
+   "data": {
+    "selector": "body > main > section.hero:nth-of-type(1)",
+    "tag": "section",
+    "id": "",
+    "classes": [
+     "hero"
+    ],
+    "rect": {
+     "x": 48,
+     "y": 69.59375,
+     "width": 1169,
+     "height": 376
+    },
+    "parentLayout": {
+     "display": "block",
+     "rect": {
+      "x": 0,
+      "y": 69.59375,
+      "width": 1265,
+      "height": 753
+     }
+    },
+    "breadcrumb": "body > main > section.hero",
+    "breadcrumbTrail": [
+     {
+      "label": "body",
+      "selector": "body"
+     },
+     {
+      "label": "main",
+      "selector": "body > main"
+     },
+     {
+      "label": "section.hero",
+      "selector": "body > main > section.hero:nth-of-type(1)"
+     }
+    ],
+    "computedStyles": {
+     "width": "1169px",
+     "height": "376px",
+     "min-width": "0px",
+     "min-height": "0px",
+     "max-width": "none",
+     "max-height": "none",
+     "margin-top": "0px",
+     "margin-right": "48px",
+     "margin-bottom": "0px",
+     "margin-left": "48px",
+     "padding-top": "48px",
+     "padding-right": "48px",
+     "padding-bottom": "48px",
+     "padding-left": "48px",
+     "display": "flex",
+     "position": "static",
+     "top": "auto",
+     "right": "auto",
+     "bottom": "auto",
+     "left": "auto",
+     "flex-direction": "row",
+     "flex-wrap": "nowrap",
+     "justify-content": "normal",
+     "align-items": "center",
+     "align-self": "auto",
+     "gap": "48px",
+     "grid-template-columns": "none",
+     "grid-template-rows": "none",
+     "grid-auto-flow": "row",
+     "font-family": "Georgia, \"Times New Roman\", serif",
+     "font-size": "16px",
+     "font-weight": "400",
+     "line-height": "24px",
+     "letter-spacing": "normal",
+     "text-align": "start",
+     "text-decoration": "none",
+     "text-transform": "none",
+     "text-overflow": "clip",
+     "white-space": "normal",
+     "color": "rgb(29, 36, 32)",
+     "background-color": "rgba(0, 0, 0, 0)",
+     "background-image": "linear-gradient(120deg, rgb(220, 235, 217) 0%, rgb(243, 230, 200) 100%)",
+     "fill": "rgb(0, 0, 0)",
+     "stroke": "none",
+     "stroke-width": "1px",
+     "border-top-width": "0px",
+     "border-right-width": "0px",
+     "border-bottom-width": "0px",
+     "border-left-width": "0px",
+     "border-top-style": "none",
+     "border-right-style": "none",
+     "border-bottom-style": "none",
+     "border-left-style": "none",
+     "border-top-color": "rgb(29, 36, 32)",
+     "border-right-color": "rgb(29, 36, 32)",
+     "border-bottom-color": "rgb(29, 36, 32)",
+     "border-left-color": "rgb(29, 36, 32)",
+     "border-image-source": "none",
+     "border-top-left-radius": "24px",
+     "border-top-right-radius": "24px",
+     "border-bottom-right-radius": "24px",
+     "border-bottom-left-radius": "24px",
+     "opacity": "1",
+     "box-shadow": "none",
+     "filter": "none",
+     "backdrop-filter": "none",
+     "mix-blend-mode": "normal",
+     "overflow": "visible",
+     "font-style": "normal",
+     "aspect-ratio": "auto"
+    },
+    "authoredStyles": {
+     "width": "",
+     "height": "",
+     "min-width": "",
+     "min-height": "",
+     "max-width": "",
+     "max-height": "",
+     "margin-top": "0px",
+     "margin-right": "48px",
+     "margin-bottom": "0px",
+     "margin-left": "48px",
+     "padding-top": "48px",
+     "padding-right": "48px",
+     "padding-bottom": "48px",
+     "padding-left": "48px",
+     "display": "flex",
+     "position": "",
+     "top": "",
+     "right": "",
+     "bottom": "",
+     "left": "",
+     "flex-direction": "",
+     "flex-wrap": "",
+     "justify-content": "",
+     "align-items": "center",
+     "align-self": "",
+     "gap": "48px",
+     "grid-template-columns": "",
+     "grid-template-rows": "",
+     "grid-auto-flow": "",
+     "font-family": "",
+     "font-size": "",
+     "font-weight": "",
+     "line-height": "",
+     "letter-spacing": "",
+     "text-align": "",
+     "text-decoration": "",
+     "text-transform": "",
+     "text-overflow": "",
+     "white-space": "",
+     "color": "",
+     "background-color": "transparent",
+     "background-image": "linear-gradient(120deg, rgb(220, 235, 217) 0%, rgb(243, 230, 200) 100%)",
+     "fill": "",
+     "stroke": "",
+     "stroke-width": "",
+     "border-top-width": "",
+     "border-right-width": "",
+     "border-bottom-width": "",
+     "border-left-width": "",
+     "border-top-style": "",
+     "border-right-style": "",
+     "border-bottom-style": "",
+     "border-left-style": "",
+     "border-top-color": "",
+     "border-right-color": "",
+     "border-bottom-color": "",
+     "border-left-color": "",
+     "border-image-source": "",
+     "border-top-left-radius": "24px",
+     "border-top-right-radius": "24px",
+     "border-bottom-right-radius": "24px",
+     "border-bottom-left-radius": "24px",
+     "opacity": "",
+     "box-shadow": "",
+     "filter": "",
+     "backdrop-filter": "",
+     "mix-blend-mode": "",
+     "overflow": "",
+     "font-style": "",
+     "aspect-ratio": ""
+    },
+    "hasTextContent": false,
+    "isImage": false,
+    "isSvg": false,
+    "isFlex": true,
+    "isGrid": false,
+    "outerHTML": "<section class=\"hero\"><div class=\"hero-copy\"><p class=\"kicker\">New this week</p><h1>Plants that forgive you</h1><p class=\"lead\">Twelve houseplants picked for low light, dry air and people who forget to water.</p><div class=\"actions\"><button class=\"btn btn-primary\">Shop the twelve</button><a class=\"btn\" href=\"care.html\">Read the care guide</a></div></div><img class=\"hero-art\" src=\"leaf.svg\" alt=\"A monstera leaf\" width=\"280\" height=\"280\"></section>",
+    "matchCount": 0,
+    "designTokens": [
+     {
+      "name": "--leaf",
+      "value": "#1f6b45"
+     },
+     {
+      "name": "--leaf-dark",
+      "value": "#12402a"
+     },
+     {
+      "name": "--cream",
+      "value": "#f7f4ec"
+     },
+     {
+      "name": "--ink",
+      "value": "#1d2420"
+     }
+    ],
+    "pageColors": [
+     "#1d2420",
+     "#12402a",
+     "#1f6b45",
+     "#e8b64c"
+    ],
+    "pageValues": {
+     "spacing": [
+      4,
+      8,
+      12,
+      14,
+      18,
+      20,
+      24,
+      32,
+      48,
+      791.9
+     ],
+     "radius": [
+      6,
+      14,
+      24,
+      999
+     ],
+     "strokeWidth": [
+      1
+     ]
+    },
+    "styleSources": {
+     "margin-top": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "margin-right": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "margin-bottom": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "margin-left": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "padding-top": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "padding-right": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "padding-bottom": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "padding-left": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "display": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "align-items": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "gap": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "background-color": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "background-image": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-top-left-radius": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-top-right-radius": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-bottom-right-radius": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-bottom-left-radius": {
+      "selector": ".hero",
+      "sheet": "site.css",
+      "important": false
+     }
+    },
+    "componentInfo": {
+     "framework": null,
+     "componentName": null,
+     "componentHierarchy": [],
+     "sourceFile": null,
+     "sourceLine": null
+    }
+   },
+   "context": {
+    "url": "http://localhost:3000/",
+    "selector": "body > main > section.hero:nth-of-type(1)",
+    "html": "<section class=\"hero\"><div class=\"hero-copy\"><p class=\"kicker\">New this week</p><h1>Plants that forgive you</h1><p class=\"lead\">Twelve houseplants picked for low light, dry air and people who forget to water.</p><div class=\"actions\"><button class=\"btn btn-primary\">Shop the twelve</button><a class=\"btn\" href=\"care.html\">Read the care guide</a></div></div><img class=\"hero-art\" src=\"leaf.svg\" alt=\"A monstera leaf\" width=\"280\" height=\"280\"></section>",
+    "styles": {
+     "display": "flex",
+     "position": "static",
+     "width": "1169px",
+     "height": "376px",
+     "padding": "48px",
+     "margin": "0px 48px",
+     "gap": "48px",
+     "flex-direction": "row",
+     "justify-content": "normal",
+     "align-items": "center",
+     "color": "rgb(29, 36, 32)",
+     "background-color": "rgba(0, 0, 0, 0)",
+     "background-image": "linear-gradient(120deg, rgb(220, 235, 217) 0%, rgb(243, 230, 200) 100%)",
+     "border": "0px none rgb(29, 36, 32)",
+     "border-radius": "24px",
+     "box-shadow": "none",
+     "font-family": "Georgia, \"Times New Roman\", serif",
+     "font-size": "16px",
+     "font-weight": "400",
+     "line-height": "24px",
+     "letter-spacing": "normal",
+     "text-align": "start",
+     "opacity": "1"
+    }
+   }
+  },
+  "card": {
+   "data": {
+    "selector": "body > main > section.cards:nth-of-type(2) > article.card:nth-of-type(1)",
+    "tag": "article",
+    "id": "",
+    "classes": [
+     "card"
+    ],
+    "rect": {
+     "x": 48,
+     "y": 477.59375,
+     "width": 373.65625,
+     "height": 223
+    },
+    "parentLayout": {
+     "display": "grid",
+     "rect": {
+      "x": 48,
+      "y": 477.59375,
+      "width": 1169,
+      "height": 223
+     }
+    },
+    "breadcrumb": "body > main > section.cards > article.card",
+    "breadcrumbTrail": [
+     {
+      "label": "body",
+      "selector": "body"
+     },
+     {
+      "label": "main",
+      "selector": "body > main"
+     },
+     {
+      "label": "section.cards",
+      "selector": "body > main > section.cards:nth-of-type(2)"
+     },
+     {
+      "label": "article.card",
+      "selector": "body > main > section.cards:nth-of-type(2) > article.card:nth-of-type(1)"
+     }
+    ],
+    "computedStyles": {
+     "width": "373.656px",
+     "height": "223px",
+     "min-width": "auto",
+     "min-height": "auto",
+     "max-width": "none",
+     "max-height": "none",
+     "margin-top": "0px",
+     "margin-right": "0px",
+     "margin-bottom": "0px",
+     "margin-left": "0px",
+     "padding-top": "20px",
+     "padding-right": "20px",
+     "padding-bottom": "20px",
+     "padding-left": "20px",
+     "display": "block",
+     "position": "static",
+     "top": "auto",
+     "right": "auto",
+     "bottom": "auto",
+     "left": "auto",
+     "flex-direction": "row",
+     "flex-wrap": "nowrap",
+     "justify-content": "normal",
+     "align-items": "normal",
+     "align-self": "auto",
+     "gap": "normal",
+     "grid-template-columns": "none",
+     "grid-template-rows": "none",
+     "grid-auto-flow": "row",
+     "font-family": "Georgia, \"Times New Roman\", serif",
+     "font-size": "16px",
+     "font-weight": "400",
+     "line-height": "24px",
+     "letter-spacing": "normal",
+     "text-align": "start",
+     "text-decoration": "none",
+     "text-transform": "none",
+     "text-overflow": "clip",
+     "white-space": "normal",
+     "color": "rgb(29, 36, 32)",
+     "background-color": "rgb(255, 255, 255)",
+     "background-image": "none",
+     "fill": "rgb(0, 0, 0)",
+     "stroke": "none",
+     "stroke-width": "1px",
+     "border-top-width": "1px",
+     "border-right-width": "1px",
+     "border-bottom-width": "1px",
+     "border-left-width": "1px",
+     "border-top-style": "solid",
+     "border-right-style": "solid",
+     "border-bottom-style": "solid",
+     "border-left-style": "solid",
+     "border-top-color": "rgba(0, 0, 0, 0.1)",
+     "border-right-color": "rgba(0, 0, 0, 0.1)",
+     "border-bottom-color": "rgba(0, 0, 0, 0.1)",
+     "border-left-color": "rgba(0, 0, 0, 0.1)",
+     "border-image-source": "none",
+     "border-top-left-radius": "14px",
+     "border-top-right-radius": "14px",
+     "border-bottom-right-radius": "14px",
+     "border-bottom-left-radius": "14px",
+     "opacity": "1",
+     "box-shadow": "rgba(18, 64, 42, 0.1) 0px 6px 18px 0px",
+     "filter": "none",
+     "backdrop-filter": "none",
+     "mix-blend-mode": "normal",
+     "overflow": "visible",
+     "font-style": "normal",
+     "aspect-ratio": "auto"
+    },
+    "authoredStyles": {
+     "width": "",
+     "height": "",
+     "min-width": "",
+     "min-height": "",
+     "max-width": "",
+     "max-height": "",
+     "margin-top": "",
+     "margin-right": "",
+     "margin-bottom": "",
+     "margin-left": "",
+     "padding-top": "20px",
+     "padding-right": "20px",
+     "padding-bottom": "20px",
+     "padding-left": "20px",
+     "display": "",
+     "position": "",
+     "top": "",
+     "right": "",
+     "bottom": "",
+     "left": "",
+     "flex-direction": "",
+     "flex-wrap": "",
+     "justify-content": "",
+     "align-items": "",
+     "align-self": "",
+     "gap": "",
+     "grid-template-columns": "",
+     "grid-template-rows": "",
+     "grid-auto-flow": "",
+     "font-family": "",
+     "font-size": "",
+     "font-weight": "",
+     "line-height": "",
+     "letter-spacing": "",
+     "text-align": "",
+     "text-decoration": "",
+     "text-transform": "",
+     "text-overflow": "",
+     "white-space": "",
+     "color": "",
+     "background-color": "rgb(255, 255, 255)",
+     "background-image": "none",
+     "fill": "",
+     "stroke": "",
+     "stroke-width": "",
+     "border-top-width": "1px",
+     "border-right-width": "1px",
+     "border-bottom-width": "1px",
+     "border-left-width": "1px",
+     "border-top-style": "solid",
+     "border-right-style": "solid",
+     "border-bottom-style": "solid",
+     "border-left-style": "solid",
+     "border-top-color": "rgba(0, 0, 0, 0.1)",
+     "border-right-color": "rgba(0, 0, 0, 0.1)",
+     "border-bottom-color": "rgba(0, 0, 0, 0.1)",
+     "border-left-color": "rgba(0, 0, 0, 0.1)",
+     "border-image-source": "none",
+     "border-top-left-radius": "",
+     "border-top-right-radius": "",
+     "border-bottom-right-radius": "",
+     "border-bottom-left-radius": "",
+     "opacity": "",
+     "box-shadow": "rgba(18, 64, 42, 0.1) 0px 6px 18px",
+     "filter": "",
+     "backdrop-filter": "",
+     "mix-blend-mode": "",
+     "overflow": "",
+     "font-style": "",
+     "aspect-ratio": ""
+    },
+    "hasTextContent": false,
+    "isImage": false,
+    "isSvg": false,
+    "isFlex": false,
+    "isGrid": false,
+    "outerHTML": "<article class=\"card\"><img src=\"leaf.svg\" alt=\"\" width=\"72\" height=\"72\"><h2>Snake plant</h2><p>Water it once a month.</p><span class=\"price\">£24</span></article>",
+    "matchCount": 2,
+    "designTokens": [
+     {
+      "name": "--leaf",
+      "value": "#1f6b45"
+     },
+     {
+      "name": "--leaf-dark",
+      "value": "#12402a"
+     },
+     {
+      "name": "--cream",
+      "value": "#f7f4ec"
+     },
+     {
+      "name": "--ink",
+      "value": "#1d2420"
+     }
+    ],
+    "pageColors": [
+     "#1d2420",
+     "#12402a",
+     "#1f6b45",
+     "#e8b64c"
+    ],
+    "pageValues": {
+     "spacing": [
+      4,
+      8,
+      12,
+      14,
+      18,
+      20,
+      24,
+      32,
+      48,
+      791.9
+     ],
+     "radius": [
+      6,
+      14,
+      24,
+      999
+     ],
+     "strokeWidth": [
+      1
+     ]
+    },
+    "styleSources": {
+     "padding-top": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "padding-right": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "padding-bottom": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "padding-left": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "background-color": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "background-image": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-top-width": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-right-width": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-bottom-width": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-left-width": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-top-style": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-right-style": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-bottom-style": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-left-style": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-top-color": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-right-color": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-bottom-color": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-left-color": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-image-source": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     },
+     "box-shadow": {
+      "selector": ".card",
+      "sheet": "site.css",
+      "important": false
+     }
+    },
+    "componentInfo": {
+     "framework": null,
+     "componentName": null,
+     "componentHierarchy": [],
+     "sourceFile": null,
+     "sourceLine": null
+    }
+   },
+   "context": {
+    "url": "http://localhost:3000/",
+    "selector": "body > main > section.cards:nth-of-type(2) > article.card:nth-of-type(1)",
+    "html": "<article class=\"card\"><img src=\"leaf.svg\" alt=\"\" width=\"72\" height=\"72\"><h2>Snake plant</h2><p>Water it once a month.</p><span class=\"price\">£24</span></article>",
+    "styles": {
+     "display": "block",
+     "position": "static",
+     "width": "373.656px",
+     "height": "223px",
+     "padding": "20px",
+     "margin": "0px",
+     "gap": "normal",
+     "flex-direction": "row",
+     "justify-content": "normal",
+     "align-items": "normal",
+     "color": "rgb(29, 36, 32)",
+     "background-color": "rgb(255, 255, 255)",
+     "background-image": "none",
+     "border": "1px solid rgba(0, 0, 0, 0.1)",
+     "border-radius": "14px",
+     "box-shadow": "rgba(18, 64, 42, 0.1) 0px 6px 18px 0px",
+     "font-family": "Georgia, \"Times New Roman\", serif",
+     "font-size": "16px",
+     "font-weight": "400",
+     "line-height": "24px",
+     "letter-spacing": "normal",
+     "text-align": "start",
+     "opacity": "1"
+    }
+   }
+  },
+  "grid": {
+   "data": {
+    "selector": "body > main > section.cards:nth-of-type(2)",
+    "tag": "section",
+    "id": "",
+    "classes": [
+     "cards"
+    ],
+    "rect": {
+     "x": 48,
+     "y": 477.59375,
+     "width": 1169,
+     "height": 223
+    },
+    "parentLayout": {
+     "display": "block",
+     "rect": {
+      "x": 0,
+      "y": 69.59375,
+      "width": 1265,
+      "height": 753
+     }
+    },
+    "breadcrumb": "body > main > section.cards",
+    "breadcrumbTrail": [
+     {
+      "label": "body",
+      "selector": "body"
+     },
+     {
+      "label": "main",
+      "selector": "body > main"
+     },
+     {
+      "label": "section.cards",
+      "selector": "body > main > section.cards:nth-of-type(2)"
+     }
+    ],
+    "computedStyles": {
+     "width": "1169px",
+     "height": "223px",
+     "min-width": "0px",
+     "min-height": "0px",
+     "max-width": "none",
+     "max-height": "none",
+     "margin-top": "32px",
+     "margin-right": "48px",
+     "margin-bottom": "32px",
+     "margin-left": "48px",
+     "padding-top": "0px",
+     "padding-right": "0px",
+     "padding-bottom": "0px",
+     "padding-left": "0px",
+     "display": "grid",
+     "position": "static",
+     "top": "auto",
+     "right": "auto",
+     "bottom": "auto",
+     "left": "auto",
+     "flex-direction": "row",
+     "flex-wrap": "nowrap",
+     "justify-content": "normal",
+     "align-items": "normal",
+     "align-self": "auto",
+     "gap": "24px",
+     "grid-template-columns": "373.656px 373.672px 373.656px",
+     "grid-template-rows": "223px",
+     "grid-auto-flow": "row",
+     "font-family": "Georgia, \"Times New Roman\", serif",
+     "font-size": "16px",
+     "font-weight": "400",
+     "line-height": "24px",
+     "letter-spacing": "normal",
+     "text-align": "start",
+     "text-decoration": "none",
+     "text-transform": "none",
+     "text-overflow": "clip",
+     "white-space": "normal",
+     "color": "rgb(29, 36, 32)",
+     "background-color": "rgba(0, 0, 0, 0)",
+     "background-image": "none",
+     "fill": "rgb(0, 0, 0)",
+     "stroke": "none",
+     "stroke-width": "1px",
+     "border-top-width": "0px",
+     "border-right-width": "0px",
+     "border-bottom-width": "0px",
+     "border-left-width": "0px",
+     "border-top-style": "none",
+     "border-right-style": "none",
+     "border-bottom-style": "none",
+     "border-left-style": "none",
+     "border-top-color": "rgb(29, 36, 32)",
+     "border-right-color": "rgb(29, 36, 32)",
+     "border-bottom-color": "rgb(29, 36, 32)",
+     "border-left-color": "rgb(29, 36, 32)",
+     "border-image-source": "none",
+     "border-top-left-radius": "0px",
+     "border-top-right-radius": "0px",
+     "border-bottom-right-radius": "0px",
+     "border-bottom-left-radius": "0px",
+     "opacity": "1",
+     "box-shadow": "none",
+     "filter": "none",
+     "backdrop-filter": "none",
+     "mix-blend-mode": "normal",
+     "overflow": "visible",
+     "font-style": "normal",
+     "aspect-ratio": "auto"
+    },
+    "authoredStyles": {
+     "width": "",
+     "height": "",
+     "min-width": "",
+     "min-height": "",
+     "max-width": "",
+     "max-height": "",
+     "margin-top": "32px",
+     "margin-right": "48px",
+     "margin-bottom": "32px",
+     "margin-left": "48px",
+     "padding-top": "",
+     "padding-right": "",
+     "padding-bottom": "",
+     "padding-left": "",
+     "display": "grid",
+     "position": "",
+     "top": "",
+     "right": "",
+     "bottom": "",
+     "left": "",
+     "flex-direction": "",
+     "flex-wrap": "",
+     "justify-content": "",
+     "align-items": "",
+     "align-self": "",
+     "gap": "var(--gap-page)",
+     "grid-template-columns": "repeat(3, 1fr)",
+     "grid-template-rows": "",
+     "grid-auto-flow": "",
+     "font-family": "",
+     "font-size": "",
+     "font-weight": "",
+     "line-height": "",
+     "letter-spacing": "",
+     "text-align": "",
+     "text-decoration": "",
+     "text-transform": "",
+     "text-overflow": "",
+     "white-space": "",
+     "color": "",
+     "background-color": "",
+     "background-image": "",
+     "fill": "",
+     "stroke": "",
+     "stroke-width": "",
+     "border-top-width": "",
+     "border-right-width": "",
+     "border-bottom-width": "",
+     "border-left-width": "",
+     "border-top-style": "",
+     "border-right-style": "",
+     "border-bottom-style": "",
+     "border-left-style": "",
+     "border-top-color": "",
+     "border-right-color": "",
+     "border-bottom-color": "",
+     "border-left-color": "",
+     "border-image-source": "",
+     "border-top-left-radius": "",
+     "border-top-right-radius": "",
+     "border-bottom-right-radius": "",
+     "border-bottom-left-radius": "",
+     "opacity": "",
+     "box-shadow": "",
+     "filter": "",
+     "backdrop-filter": "",
+     "mix-blend-mode": "",
+     "overflow": "",
+     "font-style": "",
+     "aspect-ratio": ""
+    },
+    "hasTextContent": false,
+    "isImage": false,
+    "isSvg": false,
+    "isFlex": false,
+    "isGrid": true,
+    "outerHTML": "<section class=\"cards\">\n<article class=\"card\"><img src=\"leaf.svg\" alt=\"\" width=\"72\" height=\"72\"><h2>Snake plant</h2><p>Water it once a month.</p><span class=\"price\">£24</span></article>\n<article class=\"card\"><img src=\"leaf.svg\" alt=\"\" width=\"72\" height=\"72\"><h2>Pothos</h2><p>Grows in a glass of water.</p><span class=\"price\">£12</span></article>\n<article class=\"card\"><img src=\"leaf.svg\" alt=\"\" width=\"72\" height=\"72\"><h2>ZZ plant</h2><p>Happy in a dark hallway.</p><span class=\"price\">£28</span></article>\n</section>",
+    "matchCount": 0,
+    "designTokens": [
+     {
+      "name": "--leaf",
+      "value": "#1f6b45"
+     },
+     {
+      "name": "--leaf-dark",
+      "value": "#12402a"
+     },
+     {
+      "name": "--cream",
+      "value": "#f7f4ec"
+     },
+     {
+      "name": "--ink",
+      "value": "#1d2420"
+     }
+    ],
+    "pageColors": [
+     "#1d2420",
+     "#12402a",
+     "#1f6b45",
+     "#e8b64c"
+    ],
+    "pageValues": {
+     "spacing": [
+      4,
+      8,
+      12,
+      14,
+      18,
+      20,
+      24,
+      32,
+      48,
+      791.9
+     ],
+     "radius": [
+      6,
+      14,
+      24,
+      999
+     ],
+     "strokeWidth": [
+      1
+     ]
+    },
+    "cssVariables": {
+     "gap": "var(--gap-page)"
+    },
+    "styleSources": {
+     "margin-top": {
+      "selector": ".cards",
+      "sheet": "site.css",
+      "important": false
+     },
+     "margin-right": {
+      "selector": ".cards",
+      "sheet": "site.css",
+      "important": false
+     },
+     "margin-bottom": {
+      "selector": ".cards",
+      "sheet": "site.css",
+      "important": false
+     },
+     "margin-left": {
+      "selector": ".cards",
+      "sheet": "site.css",
+      "important": false
+     },
+     "display": {
+      "selector": ".cards",
+      "sheet": "site.css",
+      "important": false
+     },
+     "gap": {
+      "selector": ".cards",
+      "sheet": "site.css",
+      "important": false
+     },
+     "grid-template-columns": {
+      "selector": ".cards",
+      "sheet": "site.css",
+      "important": false
+     }
+    },
+    "componentInfo": {
+     "framework": null,
+     "componentName": null,
+     "componentHierarchy": [],
+     "sourceFile": null,
+     "sourceLine": null
+    }
+   },
+   "context": {
+    "url": "http://localhost:3000/",
+    "selector": "body > main > section.cards:nth-of-type(2)",
+    "html": "<section class=\"cards\">\n<article class=\"card\"><img src=\"leaf.svg\" alt=\"\" width=\"72\" height=\"72\"><h2>Snake plant</h2><p>Water it once a month.</p><span class=\"price\">£24</span></article>\n<article class=\"card\"><img src=\"leaf.svg\" alt=\"\" width=\"72\" height=\"72\"><h2>Pothos</h2><p>Grows in a glass of water.</p><span class=\"price\">£12</span></article>\n<article class=\"card\"><img src=\"leaf.svg\" alt=\"\" width=\"72\" height=\"72\"><h2>ZZ plant</h2><p>Happy in a dark hallway.</p><span class=\"price\">£28</span></article>\n</section>",
+    "styles": {
+     "display": "grid",
+     "position": "static",
+     "width": "1169px",
+     "height": "223px",
+     "padding": "0px",
+     "margin": "32px 48px",
+     "gap": "24px",
+     "flex-direction": "row",
+     "justify-content": "normal",
+     "align-items": "normal",
+     "color": "rgb(29, 36, 32)",
+     "background-color": "rgba(0, 0, 0, 0)",
+     "background-image": "none",
+     "border": "0px none rgb(29, 36, 32)",
+     "border-radius": "0px",
+     "box-shadow": "none",
+     "font-family": "Georgia, \"Times New Roman\", serif",
+     "font-size": "16px",
+     "font-weight": "400",
+     "line-height": "24px",
+     "letter-spacing": "normal",
+     "text-align": "start",
+     "opacity": "1"
+    }
+   }
+  },
+  "sticker": {
+   "data": {
+    "selector": "body > main > div.stage-note > span.sticker",
+    "tag": "span",
+    "id": "",
+    "classes": [
+     "sticker"
+    ],
+    "rect": {
+     "x": 70.98933410644531,
+     "y": 744.6158447265625,
+     "width": 117.22445678710938,
+     "height": 40.955810546875
+    },
+    "parentLayout": {
+     "display": "block",
+     "rect": {
+      "x": 48,
+      "y": 732.59375,
+      "width": 1169,
+      "height": 90
+     }
+    },
+    "breadcrumb": "body > main > div.stage-note > span.sticker",
+    "breadcrumbTrail": [
+     {
+      "label": "body",
+      "selector": "body"
+     },
+     {
+      "label": "main",
+      "selector": "body > main"
+     },
+     {
+      "label": "div.stage-note",
+      "selector": "body > main > div.stage-note"
+     },
+     {
+      "label": "span.sticker",
+      "selector": "body > main > div.stage-note > span.sticker"
+     }
+    ],
+    "computedStyles": {
+     "width": "115.203px",
+     "height": "33px",
+     "min-width": "0px",
+     "min-height": "0px",
+     "max-width": "none",
+     "max-height": "none",
+     "margin-top": "0px",
+     "margin-right": "0px",
+     "margin-bottom": "0px",
+     "margin-left": "0px",
+     "padding-top": "8px",
+     "padding-right": "14px",
+     "padding-bottom": "8px",
+     "padding-left": "14px",
+     "display": "block",
+     "position": "absolute",
+     "top": "16px",
+     "right": "1029.8px",
+     "bottom": "41px",
+     "left": "24px",
+     "flex-direction": "row",
+     "flex-wrap": "nowrap",
+     "justify-content": "normal",
+     "align-items": "normal",
+     "align-self": "auto",
+     "gap": "normal",
+     "grid-template-columns": "none",
+     "grid-template-rows": "none",
+     "grid-auto-flow": "row",
+     "font-family": "system-ui, sans-serif",
+     "font-size": "14px",
+     "font-weight": "600",
+     "line-height": "normal",
+     "letter-spacing": "normal",
+     "text-align": "start",
+     "text-decoration": "none",
+     "text-transform": "none",
+     "text-overflow": "clip",
+     "white-space": "normal",
+     "color": "rgb(29, 36, 32)",
+     "background-color": "rgb(232, 182, 76)",
+     "background-image": "none",
+     "fill": "rgb(0, 0, 0)",
+     "stroke": "none",
+     "stroke-width": "1px",
+     "border-top-width": "0px",
+     "border-right-width": "0px",
+     "border-bottom-width": "0px",
+     "border-left-width": "0px",
+     "border-top-style": "none",
+     "border-right-style": "none",
+     "border-bottom-style": "none",
+     "border-left-style": "none",
+     "border-top-color": "rgb(29, 36, 32)",
+     "border-right-color": "rgb(29, 36, 32)",
+     "border-bottom-color": "rgb(29, 36, 32)",
+     "border-left-color": "rgb(29, 36, 32)",
+     "border-image-source": "none",
+     "border-top-left-radius": "6px",
+     "border-top-right-radius": "6px",
+     "border-bottom-right-radius": "6px",
+     "border-bottom-left-radius": "6px",
+     "opacity": "1",
+     "box-shadow": "none",
+     "filter": "none",
+     "backdrop-filter": "none",
+     "mix-blend-mode": "normal",
+     "overflow": "visible",
+     "font-style": "normal",
+     "aspect-ratio": "auto"
+    },
+    "authoredStyles": {
+     "width": "",
+     "height": "",
+     "min-width": "",
+     "min-height": "",
+     "max-width": "",
+     "max-height": "",
+     "margin-top": "",
+     "margin-right": "",
+     "margin-bottom": "",
+     "margin-left": "",
+     "padding-top": "8px",
+     "padding-right": "14px",
+     "padding-bottom": "8px",
+     "padding-left": "14px",
+     "display": "",
+     "position": "absolute",
+     "top": "16px",
+     "right": "",
+     "bottom": "",
+     "left": "24px",
+     "flex-direction": "",
+     "flex-wrap": "",
+     "justify-content": "",
+     "align-items": "",
+     "align-self": "",
+     "gap": "",
+     "grid-template-columns": "",
+     "grid-template-rows": "",
+     "grid-auto-flow": "",
+     "font-family": "system-ui, sans-serif",
+     "font-size": "14px",
+     "font-weight": "600",
+     "line-height": "normal",
+     "letter-spacing": "",
+     "text-align": "",
+     "text-decoration": "",
+     "text-transform": "",
+     "text-overflow": "",
+     "white-space": "",
+     "color": "",
+     "background-color": "rgb(232, 182, 76)",
+     "background-image": "none",
+     "fill": "",
+     "stroke": "",
+     "stroke-width": "",
+     "border-top-width": "",
+     "border-right-width": "",
+     "border-bottom-width": "",
+     "border-left-width": "",
+     "border-top-style": "",
+     "border-right-style": "",
+     "border-bottom-style": "",
+     "border-left-style": "",
+     "border-top-color": "",
+     "border-right-color": "",
+     "border-bottom-color": "",
+     "border-left-color": "",
+     "border-image-source": "",
+     "border-top-left-radius": "6px",
+     "border-top-right-radius": "6px",
+     "border-bottom-right-radius": "6px",
+     "border-bottom-left-radius": "6px",
+     "opacity": "",
+     "box-shadow": "",
+     "filter": "",
+     "backdrop-filter": "",
+     "mix-blend-mode": "",
+     "overflow": "",
+     "font-style": "normal",
+     "aspect-ratio": ""
+    },
+    "hasTextContent": true,
+    "isImage": false,
+    "isSvg": false,
+    "isFlex": false,
+    "isGrid": false,
+    "outerHTML": "<span class=\"sticker\">Free delivery</span>",
+    "matchCount": 0,
+    "designTokens": [
+     {
+      "name": "--leaf",
+      "value": "#1f6b45"
+     },
+     {
+      "name": "--leaf-dark",
+      "value": "#12402a"
+     },
+     {
+      "name": "--cream",
+      "value": "#f7f4ec"
+     },
+     {
+      "name": "--ink",
+      "value": "#1d2420"
+     }
+    ],
+    "pageColors": [
+     "#1d2420",
+     "#12402a",
+     "#1f6b45",
+     "#e8b64c"
+    ],
+    "pageValues": {
+     "spacing": [
+      4,
+      8,
+      12,
+      14,
+      18,
+      20,
+      24,
+      32,
+      48,
+      791.9
+     ],
+     "radius": [
+      6,
+      14,
+      24,
+      999
+     ],
+     "strokeWidth": [
+      1
+     ]
+    },
+    "styleSources": {
+     "padding-top": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "padding-right": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "padding-bottom": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "padding-left": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "position": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "top": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "left": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "font-family": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "font-size": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "font-weight": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "line-height": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "background-color": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "background-image": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-top-left-radius": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-top-right-radius": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-bottom-right-radius": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "border-bottom-left-radius": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     },
+     "font-style": {
+      "selector": ".sticker",
+      "sheet": "site.css",
+      "important": false
+     }
+    },
+    "componentInfo": {
+     "framework": null,
+     "componentName": null,
+     "componentHierarchy": [],
+     "sourceFile": null,
+     "sourceLine": null
+    }
+   },
+   "context": {
+    "url": "http://localhost:3000/",
+    "selector": "body > main > div.stage-note > span.sticker",
+    "html": "<span class=\"sticker\">Free delivery</span>",
+    "styles": {
+     "display": "block",
+     "position": "absolute",
+     "width": "115.203px",
+     "height": "33px",
+     "padding": "8px 14px",
+     "margin": "0px",
+     "gap": "normal",
+     "flex-direction": "row",
+     "justify-content": "normal",
+     "align-items": "normal",
+     "color": "rgb(29, 36, 32)",
+     "background-color": "rgb(232, 182, 76)",
+     "background-image": "none",
+     "border": "0px none rgb(29, 36, 32)",
+     "border-radius": "6px",
+     "box-shadow": "none",
+     "font-family": "system-ui, sans-serif",
+     "font-size": "14px",
+     "font-weight": "600",
+     "line-height": "normal",
+     "letter-spacing": "normal",
+     "text-align": "start",
+     "opacity": "1"
+    }
+   }
+  },
+  "paragraph": {
+   "data": {
+    "selector": "body > main > section.hero:nth-of-type(1) > div.hero-copy > p.lead:nth-of-type(2)",
+    "tag": "p",
+    "id": "",
+    "classes": [
+     "lead"
+    ],
+    "rect": {
+     "x": 96,
+     "y": 240.875,
+     "width": 486.09375,
+     "height": 54
+    },
+    "parentLayout": {
+     "display": "block",
+     "rect": {
+      "x": 96,
+      "y": 152.296875,
+      "width": 745,
+      "height": 210.578125
+     }
+    },
+    "breadcrumb": "body > main > section.hero > div.hero-copy > p.lead",
+    "breadcrumbTrail": [
+     {
+      "label": "body",
+      "selector": "body"
+     },
+     {
+      "label": "main",
+      "selector": "body > main"
+     },
+     {
+      "label": "section.hero",
+      "selector": "body > main > section.hero:nth-of-type(1)"
+     },
+     {
+      "label": "div.hero-copy",
+      "selector": "body > main > section.hero:nth-of-type(1) > div.hero-copy"
+     },
+     {
+      "label": "p.lead",
+      "selector": "body > main > section.hero:nth-of-type(1) > div.hero-copy > p.lead:nth-of-type(2)"
+     }
+    ],
+    "computedStyles": {
+     "width": "486.094px",
+     "height": "54px",
+     "min-width": "0px",
+     "min-height": "0px",
+     "max-width": "486.105px",
+     "max-height": "none",
+     "margin-top": "0px",
+     "margin-right": "0px",
+     "margin-bottom": "24px",
+     "margin-left": "0px",
+     "padding-top": "0px",
+     "padding-right": "0px",
+     "padding-bottom": "0px",
+     "padding-left": "0px",
+     "display": "block",
+     "position": "static",
+     "top": "auto",
+     "right": "auto",
+     "bottom": "auto",
+     "left": "auto",
+     "flex-direction": "row",
+     "flex-wrap": "nowrap",
+     "justify-content": "normal",
+     "align-items": "normal",
+     "align-self": "auto",
+     "gap": "normal",
+     "grid-template-columns": "none",
+     "grid-template-rows": "none",
+     "grid-auto-flow": "row",
+     "font-family": "Georgia, \"Times New Roman\", serif",
+     "font-size": "18px",
+     "font-weight": "400",
+     "line-height": "27px",
+     "letter-spacing": "normal",
+     "text-align": "start",
+     "text-decoration": "none",
+     "text-transform": "none",
+     "text-overflow": "clip",
+     "white-space": "normal",
+     "color": "rgb(29, 36, 32)",
+     "background-color": "rgba(0, 0, 0, 0)",
+     "background-image": "none",
+     "fill": "rgb(0, 0, 0)",
+     "stroke": "none",
+     "stroke-width": "1px",
+     "border-top-width": "0px",
+     "border-right-width": "0px",
+     "border-bottom-width": "0px",
+     "border-left-width": "0px",
+     "border-top-style": "none",
+     "border-right-style": "none",
+     "border-bottom-style": "none",
+     "border-left-style": "none",
+     "border-top-color": "rgb(29, 36, 32)",
+     "border-right-color": "rgb(29, 36, 32)",
+     "border-bottom-color": "rgb(29, 36, 32)",
+     "border-left-color": "rgb(29, 36, 32)",
+     "border-image-source": "none",
+     "border-top-left-radius": "0px",
+     "border-top-right-radius": "0px",
+     "border-bottom-right-radius": "0px",
+     "border-bottom-left-radius": "0px",
+     "opacity": "1",
+     "box-shadow": "none",
+     "filter": "none",
+     "backdrop-filter": "none",
+     "mix-blend-mode": "normal",
+     "overflow": "visible",
+     "font-style": "normal",
+     "aspect-ratio": "auto"
+    },
+    "authoredStyles": {
+     "width": "",
+     "height": "",
+     "min-width": "",
+     "min-height": "",
+     "max-width": "44ch",
+     "max-height": "",
+     "margin-top": "0px",
+     "margin-right": "0px",
+     "margin-bottom": "24px",
+     "margin-left": "0px",
+     "padding-top": "",
+     "padding-right": "",
+     "padding-bottom": "",
+     "padding-left": "",
+     "display": "",
+     "position": "",
+     "top": "",
+     "right": "",
+     "bottom": "",
+     "left": "",
+     "flex-direction": "",
+     "flex-wrap": "",
+     "justify-content": "",
+     "align-items": "",
+     "align-self": "",
+     "gap": "",
+     "grid-template-columns": "",
+     "grid-template-rows": "",
+     "grid-auto-flow": "",
+     "font-family": "",
+     "font-size": "18px",
+     "font-weight": "",
+     "line-height": "",
+     "letter-spacing": "",
+     "text-align": "",
+     "text-decoration": "",
+     "text-transform": "",
+     "text-overflow": "",
+     "white-space": "",
+     "color": "",
+     "background-color": "",
+     "background-image": "",
+     "fill": "",
+     "stroke": "",
+     "stroke-width": "",
+     "border-top-width": "",
+     "border-right-width": "",
+     "border-bottom-width": "",
+     "border-left-width": "",
+     "border-top-style": "",
+     "border-right-style": "",
+     "border-bottom-style": "",
+     "border-left-style": "",
+     "border-top-color": "",
+     "border-right-color": "",
+     "border-bottom-color": "",
+     "border-left-color": "",
+     "border-image-source": "",
+     "border-top-left-radius": "",
+     "border-top-right-radius": "",
+     "border-bottom-right-radius": "",
+     "border-bottom-left-radius": "",
+     "opacity": "",
+     "box-shadow": "",
+     "filter": "",
+     "backdrop-filter": "",
+     "mix-blend-mode": "",
+     "overflow": "",
+     "font-style": "",
+     "aspect-ratio": ""
+    },
+    "hasTextContent": true,
+    "isImage": false,
+    "isSvg": false,
+    "isFlex": false,
+    "isGrid": false,
+    "outerHTML": "<p class=\"lead\">Twelve houseplants picked for low light, dry air and people who forget to water.</p>",
+    "matchCount": 0,
+    "designTokens": [
+     {
+      "name": "--leaf",
+      "value": "#1f6b45"
+     },
+     {
+      "name": "--leaf-dark",
+      "value": "#12402a"
+     },
+     {
+      "name": "--cream",
+      "value": "#f7f4ec"
+     },
+     {
+      "name": "--ink",
+      "value": "#1d2420"
+     }
+    ],
+    "pageColors": [
+     "#1d2420",
+     "#12402a",
+     "#1f6b45",
+     "#e8b64c"
+    ],
+    "pageValues": {
+     "spacing": [
+      4,
+      8,
+      12,
+      14,
+      18,
+      20,
+      24,
+      32,
+      48,
+      791.9
+     ],
+     "radius": [
+      6,
+      14,
+      24,
+      999
+     ],
+     "strokeWidth": [
+      1
+     ]
+    },
+    "styleSources": {
+     "max-width": {
+      "selector": ".lead",
+      "sheet": "site.css",
+      "important": false
+     },
+     "margin-top": {
+      "selector": ".lead",
+      "sheet": "site.css",
+      "important": false
+     },
+     "margin-right": {
+      "selector": ".lead",
+      "sheet": "site.css",
+      "important": false
+     },
+     "margin-bottom": {
+      "selector": ".lead",
+      "sheet": "site.css",
+      "important": false
+     },
+     "margin-left": {
+      "selector": ".lead",
+      "sheet": "site.css",
+      "important": false
+     },
+     "font-size": {
+      "selector": ".lead",
+      "sheet": "site.css",
+      "important": false
+     }
+    },
+    "componentInfo": {
+     "framework": null,
+     "componentName": null,
+     "componentHierarchy": [],
+     "sourceFile": null,
+     "sourceLine": null
+    }
+   },
+   "context": {
+    "url": "http://localhost:3000/",
+    "selector": "body > main > section.hero:nth-of-type(1) > div.hero-copy > p.lead:nth-of-type(2)",
+    "html": "<p class=\"lead\">Twelve houseplants picked for low light, dry air and people who forget to water.</p>",
+    "styles": {
+     "display": "block",
+     "position": "static",
+     "width": "486.094px",
+     "height": "54px",
+     "padding": "0px",
+     "margin": "0px 0px 24px",
+     "gap": "normal",
+     "flex-direction": "row",
+     "justify-content": "normal",
+     "align-items": "normal",
+     "color": "rgb(29, 36, 32)",
+     "background-color": "rgba(0, 0, 0, 0)",
+     "background-image": "none",
+     "border": "0px none rgb(29, 36, 32)",
+     "border-radius": "0px",
+     "box-shadow": "none",
+     "font-family": "Georgia, \"Times New Roman\", serif",
+     "font-size": "18px",
+     "font-weight": "400",
+     "line-height": "27px",
+     "letter-spacing": "normal",
+     "text-align": "start",
+     "opacity": "1"
+    }
+   }
+  }
+ },
+ "tokens": [
+  {
+   "name": "--cream",
+   "value": "#f7f4ec",
+   "isColor": true
+  },
+  {
+   "name": "--ink",
+   "value": "#1d2420",
+   "isColor": true
+  },
+  {
+   "name": "--leaf",
+   "value": "#1f6b45",
+   "isColor": true
+  },
+  {
+   "name": "--leaf-dark",
+   "value": "#12402a",
+   "isColor": true
+  },
+  {
+   "name": "--gap-page",
+   "value": "24px",
+   "isColor": false
+  },
+  {
+   "name": "--radius-card",
+   "value": "14px",
+   "isColor": false
+  }
+ ],
+ "pages": {
+  "/": {
+   "session": "docs",
+   "url": "http://localhost:3000/",
+   "title": "Fernhouse",
+   "html": "<!doctype html><html data-pd-id=\"1\" lang=\"en\"><head data-pd-id=\"2\">\n\n\n<style>:root{--leaf: #1f6b45; --leaf-dark: #12402a; --cream: #f7f4ec; --ink: #1d2420; --radius-card: 14px; --gap-page: 24px;}\n*{box-sizing: border-box;}\nbody{margin: 0px; background: var(--cream); color: var(--ink); font: 16px / 1.5 Georgia, \"Times New Roman\", serif;}\n.nav{display: flex; align-items: center; gap: 24px; padding: 18px 48px;}\n.nav nav{display: flex; gap: 18px; margin-left: auto;}\n.nav a{color: inherit; text-decoration: none;}\n.logo{font-size: 20px;}\n.hero{display: flex; align-items: center; gap: 48px; margin: 0px 48px; padding: 48px; border-radius: 24px; background: linear-gradient(120deg, rgb(220, 235, 217) 0%, rgb(243, 230, 200) 100%);}\n.hero-copy{flex: 1 1 0%;}\n.hero-art{flex: 0 0 auto;}\n.kicker{margin: 0px 0px 8px; color: var(--leaf); font: 600 13px / 1.4 system-ui, sans-serif;}\nh1{margin: 0px 0px 12px; color: var(--leaf-dark); font-size: 48px; line-height: 1.05; letter-spacing: -0.5px;}\n.lead{max-width: 44ch; margin: 0px 0px 24px; font-size: 18px;}\n.actions{display: flex; gap: 12px;}\n.btn{padding: 12px 20px; border: 1px solid var(--leaf-dark); border-radius: 999px; background: none; color: var(--leaf-dark); font: 600 15px / 1.2 system-ui, sans-serif; text-decoration: none; cursor: pointer;}\n.btn-primary{border-color: var(--leaf); background: var(--leaf); color: rgb(255, 255, 255);}\n.btn-primary:hover{background: var(--leaf-dark);}\n.btn-small{padding: 8px 14px; font-size: 13px;}\n.cards{display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap-page); margin: 32px 48px;}\n.card{padding: 20px; border: 1px solid rgba(0, 0, 0, 0.1); border-radius: var(--radius-card); background: rgb(255, 255, 255); box-shadow: rgba(18, 64, 42, 0.1) 0px 6px 18px;}\n.card h2{margin: 8px 0px 4px; font-size: 20px;}\n.card p{margin: 0px 0px 12px;}\n.price{font: 600 15px system-ui, sans-serif; color: var(--leaf);}\n.stage-note{position: relative; height: 90px; margin: 0px 48px 48px;}\n.sticker{position: absolute; left: 24px; top: 16px; padding: 8px 14px; border-radius: 6px; background: rgb(232, 182, 76); font: 600 14px system-ui, sans-serif; transform: rotate(-4deg);}\n.article{max-width: 640px; margin: 48px auto; padding: 0px 24px;}\n</style>\n<style>*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important;caret-color:transparent!important}html{scroll-behavior:auto!important}</style></head>\n<body data-pd-id=\"3\">\n<header data-pd-id=\"4\" class=\"nav\"><strong data-pd-id=\"5\" class=\"logo\">Fernhouse</strong><nav data-pd-id=\"6\"><a data-pd-id=\"7\" href=\"#\">Plants</a><a data-pd-id=\"8\" href=\"#\">Care</a><a data-pd-id=\"9\" href=\"#\">Visit</a></nav><button data-pd-id=\"10\" class=\"btn btn-small\">Basket</button></header>\n<main data-pd-id=\"11\">\n<section data-pd-id=\"12\" class=\"hero\"><div data-pd-id=\"13\" class=\"hero-copy\"><p data-pd-id=\"14\" class=\"kicker\">New this week</p><h1 data-pd-id=\"15\">Plants that forgive you</h1><p data-pd-id=\"16\" class=\"lead\">Twelve houseplants picked for low light, dry air and people who forget to water.</p><div data-pd-id=\"17\" class=\"actions\"><button data-pd-id=\"18\" class=\"btn btn-primary\">Shop the twelve</button><a data-pd-id=\"19\" class=\"btn\" href=\"#\">Read the care guide</a></div></div><img data-pd-id=\"20\" class=\"hero-art\" alt=\"A monstera leaf\" width=\"280\" height=\"280\" src=\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyODAgMjgwIj48cGF0aCBkPSJNMTQwIDI2MkM2MCAyMzIgMjQgMTcyIDQwIDk2IDUyIDQ0IDk4IDE4IDE0MCAyMmM0Mi00IDg4IDIyIDEwMCA3NCAxNiA3Ni0yMCAxMzYtMTAwIDE2NnoiIGZpbGw9IiMxZjZiNDUiLz48cGF0aCBkPSJNMTQwIDI2MlY0Nk0xNDAgOTZMODQgNzJNMTQwIDk2bDU2LTI0TTE0MCAxNDZMNjIgMTMwTTE0MCAxNDZsNzgtMTZNMTQwIDE5NmwtNjItNk0xNDAgMTk2bDYyLTYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2RjZWJkOSIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4K\"></section>\n<section data-pd-id=\"21\" class=\"cards\">\n<article data-pd-id=\"22\" class=\"card\"><img data-pd-id=\"23\" alt=\"\" width=\"72\" height=\"72\" src=\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyODAgMjgwIj48cGF0aCBkPSJNMTQwIDI2MkM2MCAyMzIgMjQgMTcyIDQwIDk2IDUyIDQ0IDk4IDE4IDE0MCAyMmM0Mi00IDg4IDIyIDEwMCA3NCAxNiA3Ni0yMCAxMzYtMTAwIDE2NnoiIGZpbGw9IiMxZjZiNDUiLz48cGF0aCBkPSJNMTQwIDI2MlY0Nk0xNDAgOTZMODQgNzJNMTQwIDk2bDU2LTI0TTE0MCAxNDZMNjIgMTMwTTE0MCAxNDZsNzgtMTZNMTQwIDE5NmwtNjItNk0xNDAgMTk2bDYyLTYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2RjZWJkOSIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4K\"><h2 data-pd-id=\"24\">Snake plant</h2><p data-pd-id=\"25\">Water it once a month.</p><span data-pd-id=\"26\" class=\"price\">£24</span></article>\n<article data-pd-id=\"27\" class=\"card\"><img data-pd-id=\"28\" alt=\"\" width=\"72\" height=\"72\" src=\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyODAgMjgwIj48cGF0aCBkPSJNMTQwIDI2MkM2MCAyMzIgMjQgMTcyIDQwIDk2IDUyIDQ0IDk4IDE4IDE0MCAyMmM0Mi00IDg4IDIyIDEwMCA3NCAxNiA3Ni0yMCAxMzYtMTAwIDE2NnoiIGZpbGw9IiMxZjZiNDUiLz48cGF0aCBkPSJNMTQwIDI2MlY0Nk0xNDAgOTZMODQgNzJNMTQwIDk2bDU2LTI0TTE0MCAxNDZMNjIgMTMwTTE0MCAxNDZsNzgtMTZNMTQwIDE5NmwtNjItNk0xNDAgMTk2bDYyLTYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2RjZWJkOSIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4K\"><h2 data-pd-id=\"29\">Pothos</h2><p data-pd-id=\"30\">Grows in a glass of water.</p><span data-pd-id=\"31\" class=\"price\">£12</span></article>\n<article data-pd-id=\"32\" class=\"card\"><img data-pd-id=\"33\" alt=\"\" width=\"72\" height=\"72\" src=\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyODAgMjgwIj48cGF0aCBkPSJNMTQwIDI2MkM2MCAyMzIgMjQgMTcyIDQwIDk2IDUyIDQ0IDk4IDE4IDE0MCAyMmM0Mi00IDg4IDIyIDEwMCA3NCAxNiA3Ni0yMCAxMzYtMTAwIDE2NnoiIGZpbGw9IiMxZjZiNDUiLz48cGF0aCBkPSJNMTQwIDI2MlY0Nk0xNDAgOTZMODQgNzJNMTQwIDk2bDU2LTI0TTE0MCAxNDZMNjIgMTMwTTE0MCAxNDZsNzgtMTZNMTQwIDE5NmwtNjItNk0xNDAgMTk2bDYyLTYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2RjZWJkOSIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4K\"><h2 data-pd-id=\"34\">ZZ plant</h2><p data-pd-id=\"35\">Happy in a dark hallway.</p><span data-pd-id=\"36\" class=\"price\">£28</span></article>\n</section>\n<div data-pd-id=\"37\" class=\"stage-note\"><span data-pd-id=\"38\" class=\"sticker\">Free delivery</span></div>\n</main>\n\n\n</body></html>",
+   "width": 1280,
+   "viewportHeight": 800,
+   "height": 871,
+   "routes": [
+    "/index.html",
+    "/care.html",
+    "/visit.html"
+   ],
+   "deployed": false,
+   "at": 1768473000000
+  },
+  "/care": {
+   "session": "docs",
+   "url": "http://localhost:3000/care.html",
+   "title": "Care guide",
+   "html": "<!doctype html><html data-pd-id=\"1\" lang=\"en\"><head data-pd-id=\"2\"><style>:root{--leaf: #1f6b45; --leaf-dark: #12402a; --cream: #f7f4ec; --ink: #1d2420; --radius-card: 14px; --gap-page: 24px;}\n*{box-sizing: border-box;}\nbody{margin: 0px; background: var(--cream); color: var(--ink); font: 16px / 1.5 Georgia, \"Times New Roman\", serif;}\n.nav{display: flex; align-items: center; gap: 24px; padding: 18px 48px;}\n.nav nav{display: flex; gap: 18px; margin-left: auto;}\n.nav a{color: inherit; text-decoration: none;}\n.logo{font-size: 20px;}\n.hero{display: flex; align-items: center; gap: 48px; margin: 0px 48px; padding: 48px; border-radius: 24px; background: linear-gradient(120deg, rgb(220, 235, 217) 0%, rgb(243, 230, 200) 100%);}\n.hero-copy{flex: 1 1 0%;}\n.hero-art{flex: 0 0 auto;}\n.kicker{margin: 0px 0px 8px; color: var(--leaf); font: 600 13px / 1.4 system-ui, sans-serif;}\nh1{margin: 0px 0px 12px; color: var(--leaf-dark); font-size: 48px; line-height: 1.05; letter-spacing: -0.5px;}\n.lead{max-width: 44ch; margin: 0px 0px 24px; font-size: 18px;}\n.actions{display: flex; gap: 12px;}\n.btn{padding: 12px 20px; border: 1px solid var(--leaf-dark); border-radius: 999px; background: none; color: var(--leaf-dark); font: 600 15px / 1.2 system-ui, sans-serif; text-decoration: none; cursor: pointer;}\n.btn-primary{border-color: var(--leaf); background: var(--leaf); color: rgb(255, 255, 255);}\n.btn-primary:hover{background: var(--leaf-dark);}\n.btn-small{padding: 8px 14px; font-size: 13px;}\n.cards{display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap-page); margin: 32px 48px;}\n.card{padding: 20px; border: 1px solid rgba(0, 0, 0, 0.1); border-radius: var(--radius-card); background: rgb(255, 255, 255); box-shadow: rgba(18, 64, 42, 0.1) 0px 6px 18px;}\n.card h2{margin: 8px 0px 4px; font-size: 20px;}\n.card p{margin: 0px 0px 12px;}\n.price{font: 600 15px system-ui, sans-serif; color: var(--leaf);}\n.stage-note{position: relative; height: 90px; margin: 0px 48px 48px;}\n.sticker{position: absolute; left: 24px; top: 16px; padding: 8px 14px; border-radius: 6px; background: rgb(232, 182, 76); font: 600 14px system-ui, sans-serif; transform: rotate(-4deg);}\n.article{max-width: 640px; margin: 48px auto; padding: 0px 24px;}\n</style><style>*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important;caret-color:transparent!important}html{scroll-behavior:auto!important}</style></head>\n<body data-pd-id=\"3\">\n<header data-pd-id=\"4\" class=\"nav\"><strong data-pd-id=\"5\" class=\"logo\">Fernhouse</strong><nav data-pd-id=\"6\"><a data-pd-id=\"7\" href=\"#\">Plants</a><a data-pd-id=\"8\" href=\"#\">Care</a><a data-pd-id=\"9\" href=\"#\">Visit</a></nav><button data-pd-id=\"10\" class=\"btn btn-small\">Basket</button></header>\n<main data-pd-id=\"11\"><section data-pd-id=\"12\" class=\"article\"><p data-pd-id=\"13\" class=\"kicker\">Care guide</p><h1 data-pd-id=\"14\">Water less than you think</h1><p data-pd-id=\"15\" class=\"lead\">Most houseplants die from too much water, not too little. Push a finger into the soil. If it feels damp, wait.</p><ul data-pd-id=\"16\"><li data-pd-id=\"17\">Check once a week</li><li data-pd-id=\"18\">Use a pot with a hole in it</li><li data-pd-id=\"19\">Turn the plant when you water it</li></ul><button data-pd-id=\"20\" class=\"btn btn-primary\">Set a reminder</button></section></main>\n\n\n</body></html>",
+   "width": 1280,
+   "viewportHeight": 800,
+   "height": 800,
+   "routes": [
+    "/index.html",
+    "/care.html",
+    "/visit.html"
+   ],
+   "deployed": false,
+   "at": 1768473000000
+  }
+ }
+}

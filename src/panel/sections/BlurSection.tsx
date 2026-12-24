@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { SliderInput } from "../controls";
-import { ChevronDown, PlusIcon } from "../icons";
 import { isMixedValue } from "../controls/mixed";
+import { PropertySection } from "../../ds";
 import "./sections.css";
 
 interface BlurSectionProps {
@@ -68,44 +68,29 @@ export const BlurSection: React.FC<BlurSectionProps> = ({
   );
 
   return (
-    <div className="pd-section">
-      <div
-        className="pd-section__header"
-        onClick={() => setCollapsed((c) => !c)}
-      >
-        <span className="pd-section__title">Blur</span>
-        {collapsed && !hasValue ? (
-          <button className="pd-section__plus-btn" onClick={(e) => { e.stopPropagation(); setCollapsed(false); }} type="button"><PlusIcon size={12} /></button>
-        ) : (
-          <span className={`pd-section__arrow${collapsed ? " pd-section__arrow--collapsed" : ""}`}><ChevronDown size={12} /></span>
-        )}
+    <PropertySection title="Blur" isOpen={!collapsed} onToggle={() => setCollapsed((c) => !c)} onAdd={collapsed && !hasValue ? () => setCollapsed(false) : undefined}>
+      <div className="pd-section__row">
+        <SliderInput
+          value={blurValue}
+          onChange={handleChange}
+          min={0}
+          max={50}
+          step={1}
+          label="Layer"
+          suffix="px"
+        />
       </div>
-      {!collapsed && (
-        <div className="pd-section__content">
-          <div className="pd-section__row">
-            <SliderInput
-              value={blurValue}
-              onChange={handleChange}
-              min={0}
-              max={50}
-              step={1}
-              label="Layer"
-              suffix="px"
-            />
-          </div>
-          <div className="pd-section__row">
-            <SliderInput
-              value={backdropValue}
-              onChange={handleBackdropChange}
-              min={0}
-              max={50}
-              step={1}
-              label="Background"
-              suffix="px"
-            />
-          </div>
-        </div>
-      )}
-    </div>
+      <div className="pd-section__row">
+        <SliderInput
+          value={backdropValue}
+          onChange={handleBackdropChange}
+          min={0}
+          max={50}
+          step={1}
+          label="Background"
+          suffix="px"
+        />
+      </div>
+    </PropertySection>
   );
 };

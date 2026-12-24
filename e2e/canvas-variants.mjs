@@ -9,9 +9,9 @@ await ui.eval(() => wait(async () => frameDoc("home")?.getElementById("t")));
 await ui.eval(() => [...document.querySelectorAll(".cv-layers .cv-name")][0].click());
 await ui.eval(() => press("Agent"));
 await ui.eval(async (one) => {
-  const sel = await wait(async () => document.querySelector("select[aria-label=Variants]")); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(sel, "3"); sel.dispatchEvent(new Event("change", { bubbles: true }));
-  await new Promise((r) => setTimeout(r, 60)); if (one) [...document.querySelectorAll(".ag-composer .ag-check input")][0].click();
-  await fill("[aria-label=Prompt]", "set Hello to Take$N in index.html"); (await wait(async () => document.querySelector(".ag-composer .ag-btn--main:not(:disabled)"))).click();
+  (await wait(async () => field("Variants"))).click(); (await wait(async () => [...document.querySelectorAll("[role=option]")].find((x) => x.innerText.trim() === "3 variants"))).click();
+  await new Promise((r) => setTimeout(r, 60)); if (one) [...document.querySelectorAll(".ag-composer input[type=checkbox]")][0].click();
+  await fill("Prompt", "set Hello to Take$N in index.html"); (await wait(async () => document.querySelector(".ag-composer button[type=submit]:not(:disabled)"))).click();
 }, one);
 const shown = await ui.eval(() => wait(async () => { const t = [...document.querySelectorAll('[data-node^="~"] iframe:last-of-type')].map((f) => f.contentDocument?.getElementById("t")?.textContent); return t.length === 3 && t.every((x) => /^Take\d$/.test(x)) && t; }, 40000));
 check("three variants draw side by side", shown && new Set(shown).size === 3, shown || await ui.eval(async () => [document.querySelector(".cv-right").innerText, await rpc("variants.list")]));

@@ -4,7 +4,8 @@
 
 - The five-agent goal in Milestone 1: Claude Code and Codex are tested with real edits. Cursor, Grok Build and Antigravity are not.
 - Real GitHub and GitLab hosts, real single sign-on, Linux, and Docker projects are untested.
-- The `chromo` package is not on npm.
+
+**Changed after building:** the extension now uses `nativeMessaging`, which this plan ruled out, so projects can open from the panel instead of a terminal. `npx chromo setup` installs the helper once.
 
 **Learned while building:** Chrome freezes pages in a collapsed tab group after about two seconds. Managed pages hold a Web Lock to stay awake. Where locks are unavailable (plain `http` on a non-local host), the group opens while a page is read.
 

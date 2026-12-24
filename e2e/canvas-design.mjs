@@ -38,7 +38,7 @@ check("agent and hand edits both survive", all.some((n) => n.id === "agent-note"
 await c.key("Escape"); await ui.eval(() => press("Auto layout"));
 const auto = await node((n) => n.id === frame.id && n.style?.display === "flex");
 check("auto layout becomes flex", !!auto, auto); await c.shot("d1-auto");
-await ui.eval(async () => { const f = [...document.querySelectorAll(".cv-field")].find((x) => x.innerText.trim() === "Gap").querySelector("input"); f.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(f, "24"); f.dispatchEvent(new Event("input", { bubbles: true })); await new Promise((r) => setTimeout(r, 40)); f.blur(); });
+await ui.eval(async () => { const f = field("Gap"); f.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(f, "24"); f.dispatchEvent(new Event("input", { bubbles: true })); await new Promise((r) => setTimeout(r, 40)); f.blur(); });
 check("a gap typed as a number becomes pixels", !!(await node((n) => n.id === frame.id && n.style?.gap === "24px")));
 
 // Shapes: combine, pen, copy.

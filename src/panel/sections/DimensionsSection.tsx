@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { UnitInput } from "../controls";
-import { ChevronDown, LinkIcon, UnlinkIcon } from "../icons";
+import { LinkIcon, UnlinkIcon } from "../icons";
+import { PropertySection, ToggleButton } from "../../ds";
 import "./sections.css";
 
 interface DimensionsSectionProps {
@@ -139,73 +140,46 @@ export const DimensionsSection: React.FC<DimensionsSectionProps> = ({
   );
 
   return (
-    <div className="pd-section">
-      <div
-        className="pd-section__header"
-        onClick={() => setCollapsed((c) => !c)}
-      >
-        <span className="pd-section__title">Dimensions</span>
-        <span
-          className={`pd-section__arrow${collapsed ? " pd-section__arrow--collapsed" : ""}`}
-        >
-          <ChevronDown size={12} />
-        </span>
+    <PropertySection title="Dimensions" isOpen={!collapsed} onToggle={() => setCollapsed((c) => !c)}>
+      <div className="pd-section__row pd-dimensions__wh">
+        <UnitInput
+          value={width}
+          onChange={handleWidthChange}
+          label="W"
+        />
+        <ToggleButton size="sm" isIconOnly label="Constrain proportions" isPressed={aspectLocked} onPressedChange={setAspectLocked} isDisabled={!lockUsable}
+          tooltip={!lockUsable ? "Constrain proportions (needs px values)" : aspectLocked ? "Unconstrain proportions" : "Constrain proportions"}
+          icon={aspectLocked ? <LinkIcon size={14} /> : <UnlinkIcon size={14} />} />
+        <UnitInput
+          value={height}
+          onChange={handleHeightChange}
+          label="H"
+        />
       </div>
-      {!collapsed && (
-        <div className="pd-section__content">
-          <div className="pd-section__row pd-dimensions__wh">
-            <UnitInput
-              value={width}
-              onChange={handleWidthChange}
-              label="W"
-            />
-            <button
-              className={`pd-corner-radius__link-btn${aspectLocked ? " pd-corner-radius__link-btn--active" : ""}`}
-              onClick={() => setAspectLocked((l) => !l)}
-              type="button"
-              disabled={!lockUsable}
-              title={
-                !lockUsable
-                  ? "Constrain proportions (needs px values)"
-                  : aspectLocked
-                    ? "Unconstrain proportions"
-                    : "Constrain proportions"
-              }
-            >
-              {aspectLocked ? <LinkIcon size={14} /> : <UnlinkIcon size={14} />}
-            </button>
-            <UnitInput
-              value={height}
-              onChange={handleHeightChange}
-              label="H"
-            />
-          </div>
-          <div className="pd-section__row pd-section__row--half">
-            <UnitInput
-              value={minWidth}
-              onChange={handleMinWidthChange}
-              label="Min W"
-            />
-            <UnitInput
-              value={minHeight}
-              onChange={handleMinHeightChange}
-              label="Min H"
-            />
-          </div>
-          <div className="pd-section__row pd-section__row--half">
-            <UnitInput
-              value={maxWidth}
-              onChange={handleMaxWidthChange}
-              label="Max W"
-            />
-            <UnitInput
-              value={maxHeight}
-              onChange={handleMaxHeightChange}
-              label="Max H"
-            />
-          </div>
-        </div>
-      )}
-    </div>
+      <div className="pd-section__row pd-section__row--half">
+        <UnitInput
+          value={minWidth}
+          onChange={handleMinWidthChange}
+          label="Min W"
+        />
+        <UnitInput
+          value={minHeight}
+          onChange={handleMinHeightChange}
+          label="Min H"
+        />
+      </div>
+      <div className="pd-section__row pd-section__row--half">
+        <UnitInput
+          value={maxWidth}
+          onChange={handleMaxWidthChange}
+          label="Max W"
+        />
+        <UnitInput
+          value={maxHeight}
+          onChange={handleMaxHeightChange}
+          label="Max H"
+        />
+      </div>
+    </PropertySection>
   );
 };

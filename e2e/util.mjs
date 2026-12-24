@@ -89,6 +89,8 @@ export const helpers = (page) => page.eval(() => {
   window.app = async (method, params = {}) => { const r = await chrome.runtime.sendMessage({ type: "APP", method, params }); if (!r?.ok) throw new Error(r?.error ?? "none"); return r.data; };
   window.rpc = (method, params = {}) => app("companion.rpc", { method, params });
   window.events = []; chrome.runtime.onMessage.addListener((m) => { if (m.type === "APP_EVENT") events.push(m); });
+  // A field by the name a person reads.
+  window.field = (name) => [...document.querySelectorAll("input, textarea, button[role=combobox], button[aria-haspopup=listbox]")].find((x) => x.offsetParent && (x.getAttribute("aria-label") === name || [...(x.labels ?? [])].some((l) => l.innerText.trim() === name || l.textContent.trim() === name)));
   window.wait = async (fn, ms = 10000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) return null; await new Promise((r) => setTimeout(r, 80)); } };
   window.turn = async (prompt, context) => { const { thread } = await rpc("chat.send", { agent, mode: "full", prompt, context }); return wait(async () => { const t = (await rpc("chat.threads")).find((x) => x.id === thread); const l = t.turns.at(-1); return l.status !== "running" && { ...l, thread }; }); };
 });
@@ -114,9 +116,9 @@ export async function canvas(b, query = "", size = { width: 1500, height: 900 })
   await ui.send("Emulation.setDeviceMetricsOverride", { ...size, deviceScaleFactor: 1, mobile: false });
   await helpers(ui);
   await ui.eval(() => {
-    window.btn = (t, root = document) => [...root.querySelectorAll("button, summary")].find((x) => (x.textContent.trim() === t || x.getAttribute("aria-label") === t) && !x.disabled && x.offsetParent);
+    window.btn = (t, root = document) => [...root.querySelectorAll("button, summary")].find((x) => (x.innerText.trim() === t || x.getAttribute("aria-label") === t) && !x.disabled && x.offsetParent);
     window.press = async (t, ms = 8000) => { const x = await wait(async () => btn(t), ms); if (!x) throw new Error(`no button "${t}" in: ${document.querySelector(".cv-right")?.innerText.slice(0, 600)}`); x.click(); await new Promise((r) => setTimeout(r, 40)); };
-    window.fill = async (sel, v) => { const x = await wait(async () => [...document.querySelectorAll(sel)].find((e) => e.offsetParent)); if (!x) throw new Error(`no field ${sel}`); x.focus(); Object.getOwnPropertyDescriptor(Object.getPrototypeOf(x), "value").set.call(x, v); x.dispatchEvent(new Event("input", { bubbles: true })); await new Promise((r) => setTimeout(r, 40)); x.blur(); };
+    window.fill = async (name, v) => { const x = await wait(async () => field(name)); if (!x) throw new Error(`no field ${name}`); x.focus(); Object.getOwnPropertyDescriptor(Object.getPrototypeOf(x), "value").set.call(x, v); x.dispatchEvent(new Event("input", { bubbles: true })); await new Promise((r) => setTimeout(r, 40)); x.blur(); };
     window.at = (id, fx = 0.5, fy = 0.5) => { const r = document.querySelector(`[data-node="${id}"]`).getBoundingClientRect(); return { x: r.left + r.width * fx, y: r.top + r.height * fy, w: r.width, h: r.height }; };
     window.frameDoc = (id) => document.querySelector(`[data-node="${id}"] iframe:last-of-type`)?.contentDocument;
     window.has = (t, ms) => wait(async () => document.body.innerText.includes(t), ms);

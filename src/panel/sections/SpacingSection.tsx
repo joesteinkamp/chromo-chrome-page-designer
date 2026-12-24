@@ -1,7 +1,7 @@
-import React, { useState, useCallback, useEffect, useRef } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { NumberInput } from "../controls";
-import { ChevronDown, PlusIcon, GearIcon } from "../icons";
 import { parseNumericValue } from "../controls/mixed";
+import { ModeMenu, PropertySection } from "../../ds";
 import "./sections.css";
 
 interface SpacingSectionProps {
@@ -12,6 +12,11 @@ interface SpacingSectionProps {
 }
 
 type SpacingMode = "single" | "hv" | "sides";
+const SPACING_MODES = [
+  { value: "single", label: "One value for all sides" },
+  { value: "hv", label: "Vertical / Horizontal" },
+  { value: "sides", label: "Top / Right / Bottom / Left" },
+] as const;
 
 const ALL_PROPS = [
   "padding-top", "padding-right", "padding-bottom", "padding-left",
@@ -50,9 +55,6 @@ function SpacingGroup({
   pageValues,
 }: SpacingGroupProps) {
   const [mode, setMode] = useState<SpacingMode>(() => detectMode(top, right, bottom, left));
-  const [popoverOpen, setPopoverOpen] = useState(false);
-  const popoverRef = useRef<HTMLDivElement>(null);
-  const gearRef = useRef<HTMLButtonElement>(null);
 
   // Auto-upgrade mode if values diverge
   useEffect(() => {
@@ -61,51 +63,23 @@ function SpacingGroup({
     else if (needed === "hv" && mode === "single") setMode("hv");
   }, [top, right, bottom, left]);
 
-  // Close popover on outside click
-  useEffect(() => {
-    if (!popoverOpen) return;
-    function handleClick(e: MouseEvent) {
-      if (
-        popoverRef.current && !popoverRef.current.contains(e.target as Node) &&
-        gearRef.current && !gearRef.current.contains(e.target as Node)
-      ) {
-        setPopoverOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [popoverOpen]);
-
-  const selectMode = (m: SpacingMode) => {
-    setMode(m);
-    setPopoverOpen(false);
-  };
-
   return (
     <div className="pd-spacing__group">
       <div className="pd-spacing__group-header">
         <span className="pd-spacing__group-label">{label}</span>
-        <button
-          ref={gearRef}
-          className={`pd-section__icon-btn${popoverOpen ? " pd-section__icon-btn--active" : ""}`}
-          type="button"
-          title={`${label} options`}
-          onClick={() => setPopoverOpen((o) => !o)}
-        >
-          <GearIcon size={14} />
-        </button>
+        <ModeMenu label={`${label} options`} legend={`${label} values`} modes={SPACING_MODES} mode={mode} onMode={setMode} />
       </div>
 
       {mode === "single" && (
         <div className="pd-section__row">
-          <NumberInput value={top} onChange={onChangeAll} min={min} suffix="px" suggestions={pageValues} />
+          <NumberInput name={label} value={top} onChange={onChangeAll} min={min} suffix="px" suggestions={pageValues} />
         </div>
       )}
 
       {mode === "hv" && (
         <div className="pd-section__row pd-section__row--half">
-          <NumberInput label={"\u2195"} value={top} onChange={onChangeVert} min={min} suffix="px" suggestions={pageValues} />
-          <NumberInput label={"\u2194"} value={left} onChange={onChangeHoriz} min={min} suffix="px" suggestions={pageValues} />
+          <NumberInput name={`${label} vertical`} label={"\u2195"} value={top} onChange={onChangeVert} min={min} suffix="px" suggestions={pageValues} />
+          <NumberInput name={`${label} horizontal`} label={"\u2194"} value={left} onChange={onChangeHoriz} min={min} suffix="px" suggestions={pageValues} />
         </div>
       )}
 
@@ -120,24 +94,6 @@ function SpacingGroup({
             <NumberInput label="L" value={left} onChange={(v) => onChangeSide(`${sidePrefix}-left`, v)} min={min} suffix="px" suggestions={pageValues} />
           </div>
         </>
-      )}
-
-      {popoverOpen && (
-        <div className="pd-spacing__popover" ref={popoverRef}>
-          <div className="pd-spacing__popover-title">{label} Values</div>
-          <label className="pd-spacing__popover-option" onClick={() => selectMode("single")}>
-            <span className={`pd-spacing__radio${mode === "single" ? " pd-spacing__radio--active" : ""}`} />
-            One value for all sides
-          </label>
-          <label className="pd-spacing__popover-option" onClick={() => selectMode("hv")}>
-            <span className={`pd-spacing__radio${mode === "hv" ? " pd-spacing__radio--active" : ""}`} />
-            Vertical/Horizontal
-          </label>
-          <label className="pd-spacing__popover-option" onClick={() => selectMode("sides")}>
-            <span className={`pd-spacing__radio${mode === "sides" ? " pd-spacing__radio--active" : ""}`} />
-            Top/Right/Bottom/Left
-          </label>
-        </div>
       )}
     </div>
   );
@@ -194,40 +150,28 @@ export const SpacingSection: React.FC<SpacingSectionProps> = ({
   );
 
   return (
-    <div className="pd-section">
-      <div className="pd-section__header" onClick={() => setCollapsed((c) => !c)}>
-        <span className="pd-section__title">Spacing</span>
-        {collapsed && !hasValue ? (
-          <button className="pd-section__plus-btn" onClick={(e) => { e.stopPropagation(); setCollapsed(false); }} type="button"><PlusIcon size={12} /></button>
-        ) : (
-          <span className={`pd-section__arrow${collapsed ? " pd-section__arrow--collapsed" : ""}`}><ChevronDown size={12} /></span>
-        )}
-      </div>
-      {!collapsed && (
-        <div className="pd-section__content">
-          <SpacingGroup
-            label="Padding"
-            top={padT} right={padR} bottom={padB} left={padL}
-            min={0}
-            onChangeAll={handlePadAll}
-            onChangeHoriz={handlePadHoriz}
-            onChangeVert={handlePadVert}
-            onChangeSide={handleSide}
-            sidePrefix="padding"
-            pageValues={pageValues}
-          />
-          <SpacingGroup
-            label="Margin"
-            top={marT} right={marR} bottom={marB} left={marL}
-            onChangeAll={handleMarAll}
-            onChangeHoriz={handleMarHoriz}
-            onChangeVert={handleMarVert}
-            onChangeSide={handleSide}
-            sidePrefix="margin"
-            pageValues={pageValues}
-          />
-        </div>
-      )}
-    </div>
+    <PropertySection title="Spacing" isOpen={!collapsed} onToggle={() => setCollapsed((c) => !c)} onAdd={collapsed && !hasValue ? () => setCollapsed(false) : undefined}>
+      <SpacingGroup
+        label="Padding"
+        top={padT} right={padR} bottom={padB} left={padL}
+        min={0}
+        onChangeAll={handlePadAll}
+        onChangeHoriz={handlePadHoriz}
+        onChangeVert={handlePadVert}
+        onChangeSide={handleSide}
+        sidePrefix="padding"
+        pageValues={pageValues}
+      />
+      <SpacingGroup
+        label="Margin"
+        top={marT} right={marR} bottom={marB} left={marL}
+        onChangeAll={handleMarAll}
+        onChangeHoriz={handleMarHoriz}
+        onChangeVert={handleMarVert}
+        onChangeSide={handleSide}
+        sidePrefix="margin"
+        pageValues={pageValues}
+      />
+    </PropertySection>
   );
 };

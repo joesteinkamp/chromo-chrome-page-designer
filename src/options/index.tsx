@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
+import { DesignSystem } from "../ds";
 import { Options } from "./Options";
 import "./options.css";
 
-const root = document.getElementById("root")!;
-createRoot(root).render(<Options />);
+createRoot(document.getElementById("root")!).render(<DesignSystem><Options /></DesignSystem>);

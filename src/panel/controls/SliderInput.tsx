@@ -89,6 +89,7 @@ export const SliderInput: React.FC<SliderInputProps> = ({
         </div>
         <div className="pd-slider-input__value">
           <NumberInput
+            name={label ?? "Value"}
             value={value}
             onChange={onChange}
             min={min}

@@ -1,7 +1,8 @@
 import React, { useState, useCallback, useMemo, useEffect } from "react";
 import { NumberInput, ColorPicker } from "../controls";
-import { ChevronDown, PlusIcon, MinusIcon } from "../icons";
+import { MinusIcon } from "../icons";
 import { isMixedValue } from "../controls/mixed";
+import { Button, IconButton, PropertySection, ToggleButton } from "../../ds";
 import "./sections.css";
 
 interface ShadowSectionProps {
@@ -191,91 +192,51 @@ export const ShadowSection: React.FC<ShadowSectionProps> = ({
   }, [currentShadows, emit]);
 
   return (
-    <div className={`pd-section${sectionDisabled ? " pd-section--disabled" : ""}`}>
-      <div
-        className="pd-section__header"
-        onClick={() => setCollapsed((c) => !c)}
-      >
-        <span className="pd-section__title">Shadow{sectionDisabled ? " (N/A)" : ""}</span>
-        {collapsed && !hasValue ? (
-          <button className="pd-section__plus-btn" onClick={(e) => { e.stopPropagation(); addShadow(); }} type="button" title="Add shadow"><PlusIcon size={12} /></button>
-        ) : (
-          <div className="pd-section__header-actions">
-            <button className="pd-section__plus-btn" onClick={(e) => { e.stopPropagation(); addShadow(); }} type="button" title="Add shadow"><PlusIcon size={12} /></button>
-            <span className={`pd-section__arrow${collapsed ? " pd-section__arrow--collapsed" : ""}`}><ChevronDown size={12} /></span>
+    <PropertySection title="Shadow" isOpen={!collapsed} onToggle={() => setCollapsed((c) => !c)} onAdd={addShadow} addLabel="Add shadow" isUnavailable={sectionDisabled}>
+      {shadows.length === 0 && <Button size="sm" label="Add shadow" onClick={addShadow} />}
+      {shadows.map((shadow, i) => (
+        // Length in the key remounts rows on add/remove, so an open
+        // color popover can't end up editing a shifted neighbor's layer.
+        <div className="pd-shadow__item" key={`${shadows.length}-${i}`}>
+          <div className="pd-section__row">
+            <ColorPicker
+              value={shadow.color}
+              onChange={(v) => updateAt(i, { color: v })}
+            />
+            <ToggleButton size="sm" label="Inset" tooltip={shadow.inset ? "Switch to drop shadow" : "Switch to inset shadow"} isPressed={shadow.inset} onPressedChange={(inset) => updateAt(i, { inset })} />
+            <IconButton size="sm" variant="ghost" label="Remove this shadow" tooltip="Remove this shadow" icon={<MinusIcon size={12} />} onClick={() => removeAt(i)} />
           </div>
-        )}
-      </div>
-      {!collapsed && (
-        <div className="pd-section__content">
-          {shadows.length === 0 && (
-            <button
-              className="pd-section__add-btn"
-              onClick={addShadow}
-              type="button"
-            >
-              + Add shadow
-            </button>
-          )}
-          {shadows.map((shadow, i) => (
-            // Length in the key remounts rows on add/remove, so an open
-            // color popover can't end up editing a shifted neighbor's layer.
-            <div className="pd-shadow__item" key={`${shadows.length}-${i}`}>
-              <div className="pd-section__row">
-                <ColorPicker
-                  value={shadow.color}
-                  onChange={(v) => updateAt(i, { color: v })}
-                />
-                <button
-                  className={`pd-section__toggle-btn${shadow.inset ? " pd-section__toggle-btn--active" : ""}`}
-                  onClick={() => updateAt(i, { inset: !shadow.inset })}
-                  type="button"
-                  title={shadow.inset ? "Switch to drop shadow" : "Switch to inset shadow"}
-                >
-                  {shadow.inset ? "Inset" : "Drop"}
-                </button>
-                <button
-                  className="pd-section__minus-btn"
-                  onClick={() => removeAt(i)}
-                  type="button"
-                  title="Remove this shadow"
-                >
-                  <MinusIcon size={12} />
-                </button>
-              </div>
-              <div className="pd-section__row pd-section__row--half">
-                <NumberInput
-                  value={shadow.x}
-                  onChange={(v) => updateAt(i, { x: v })}
-                  label="X"
-                  suffix="px"
-                />
-                <NumberInput
-                  value={shadow.y}
-                  onChange={(v) => updateAt(i, { y: v })}
-                  label="Y"
-                  suffix="px"
-                />
-              </div>
-              <div className="pd-section__row pd-section__row--half">
-                <NumberInput
-                  value={shadow.blur}
-                  onChange={(v) => updateAt(i, { blur: v })}
-                  label="Blur"
-                  min={0}
-                  suffix="px"
-                />
-                <NumberInput
-                  value={shadow.spread}
-                  onChange={(v) => updateAt(i, { spread: v })}
-                  label="Spread"
-                  suffix="px"
-                />
-              </div>
-            </div>
-          ))}
+          <div className="pd-section__row pd-section__row--half">
+            <NumberInput
+              value={shadow.x}
+              onChange={(v) => updateAt(i, { x: v })}
+              label="X"
+              suffix="px"
+            />
+            <NumberInput
+              value={shadow.y}
+              onChange={(v) => updateAt(i, { y: v })}
+              label="Y"
+              suffix="px"
+            />
+          </div>
+          <div className="pd-section__row pd-section__row--half">
+            <NumberInput
+              value={shadow.blur}
+              onChange={(v) => updateAt(i, { blur: v })}
+              label="Blur"
+              min={0}
+              suffix="px"
+            />
+            <NumberInput
+              value={shadow.spread}
+              onChange={(v) => updateAt(i, { spread: v })}
+              label="Spread"
+              suffix="px"
+            />
+          </div>
         </div>
-      )}
-    </div>
+      ))}
+    </PropertySection>
   );
 };

@@ -2,9 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { PageContext, PermissionMode, Thread, Turn, VariantSet } from "../../companion/src/protocol";
 import { app, rpc, type BeforeInfo, onApp } from "../shared/app";
 import { originOf, sameSite } from "../shared/urls";
+import { Button, CheckboxInput, Collapsible, EmptyState, Heading, Notice, RadioList, RadioListItem, Selector, Spinner, StatusDot, TextArea, TextInput, Token } from "../ds";
 import { Diff } from "./Diff";
 import { Picker, type Choice } from "./Picker";
+import { Projects } from "./Projects";
 import { Setup } from "./Setup";
+import { DOT } from "./status";
 import { useAction, type Companion } from "./store";
 import "./agent.css";
 
@@ -24,52 +27,26 @@ const MODES: Record<PermissionMode, string> = { supervised: "Ask first", acceptE
 
 export function AgentPanel({ c, target, seed, onCanvas }: Props) {
   const [setup, setSetup] = useState(false);
-  if (c.status.state === "unpaired" || c.status.state === "wrong-code") return <Connect wrong={c.status.state === "wrong-code"} />;
-  if (c.status.state !== "connected") return <Waiting />;
-  if (!c.project) return <p className="ag-pad ag-dim">Loading project…</p>;
+  const [projects, setProjects] = useState(false);
+  useEffect(() => setProjects(false), [c.status.path]);
+  if (c.status.state !== "connected" || projects) return <Projects status={c.status} onBack={c.status.state === "connected" ? () => setProjects(false) : undefined} />;
+  if (!c.project) return <div className="ag-pad"><Spinner size="sm" label="Loading project…" /></div>;
   if (setup) return <Setup c={c} onDone={() => setSetup(false)} />;
   return (
     <div className="ag">
-      <ProjectBar c={c} onSetup={() => setSetup(true)} />
+      <ProjectBar c={c} onSetup={() => setSetup(true)} onProjects={() => setProjects(true)} />
       {c.project.mode === "none" ? <Start c={c} /> : <Session c={c} target={target} seed={seed} onCanvas={onCanvas} onSetup={() => setSetup(true)} />}
     </div>
   );
 }
 
-function Connect({ wrong }: { wrong: boolean }) {
-  const [code, setCode] = useState("");
-  const [run, busy, error] = useAction();
-  return (
-    <form className="ag-pad ag-stack" onSubmit={(e) => { e.preventDefault(); void run(() => app("companion.pair", { code })); }}>
-      <h2 className="ag-h">Connect to your project</h2>
-      <ol className="ag-steps"><li>Open a terminal in your project folder.</li><li>Run <code>npx chromo</code>.</li><li>Paste the code it prints here. You only do this once.</li></ol>
-      <input className="ag-input" type="password" autoComplete="off" aria-label="Pairing code" placeholder="Pairing code" value={code} onChange={(e) => setCode(e.target.value)} />
-      <button className="ag-btn ag-btn--main" disabled={busy || !code.trim()}>{busy ? "Connecting…" : "Connect"}</button>
-      {(error || wrong) && <div className="ag-error" role="alert">{error || "That code does not match. Copy it again from the terminal where npx chromo is running."}</div>}
-    </form>
-  );
-}
-
-function Waiting() {
-  const [run, busy] = useAction();
-  return (
-    <div className="ag-pad ag-stack">
-      <h2 className="ag-h">Start your project</h2>
-      <p>Run <code>npx chromo</code> in your project folder. This connects by itself.</p>
-      <div className="ag-row"><button className="ag-btn ag-btn--main" disabled={busy} onClick={() => run(() => app("companion.status", {}))}>{busy ? "Looking…" : "Look again"}</button>
-        <button className="ag-btn" onClick={() => void app("companion.forget", {})}>Use a different code</button></div>
-    </div>
-  );
-}
-
-function ProjectBar({ c, onSetup }: { c: Companion; onSetup: () => void }) {
+function ProjectBar({ c, onSetup, onProjects }: { c: Companion; onSetup: () => void; onProjects: () => void }) {
   const p = c.project!;
   return (
     <div className="ag-bar">
-      {c.status.projects.length > 1
-        ? <select className="ag-input ag-grow" aria-label="Project" value={p.path} onChange={(e) => void app("companion.use", { path: e.target.value })}>{c.status.projects.map((x) => <option key={x.path} value={x.path}>{x.name}</option>)}</select>
-        : <b className="ag-grow" title={p.path}>{p.name}</b>}
-      <button className="ag-link" onClick={onSetup}>Agents</button>
+      <b className="ag-grow" title={p.path}>{p.name}</b>
+      <Button size="sm" variant="ghost" label="Projects" onClick={onProjects} />
+      <Button size="sm" variant="ghost" label="Agents" onClick={onSetup} />
     </div>
   );
 }
@@ -91,15 +68,18 @@ function Start({ c }: { c: Companion }) {
   });
   return (
     <div className="ag-pad ag-stack">
-      <h2 className="ag-h">Start a session</h2>
-      <label className={`ag-choice ${mode === "worktree" ? "is-on" : ""}`}><input type="radio" name="mode" disabled={!p.isGit} checked={mode === "worktree"} onChange={() => setMode("worktree")} /><span><b>Before and After</b><span className="ag-dim">Agents work in a separate copy on a second server. Your files change only when you choose Keep.{!p.isGit && " Needs a Git project."}</span></span></label>
-      <label className={`ag-choice ${mode === "inplace" ? "is-on" : ""}`}><input type="radio" name="mode" checked={mode === "inplace"} onChange={() => setMode("inplace")} /><span><b>In place</b><span className="ag-dim">Agents edit your files directly. You can undo each change. Best for fixed ports and Docker.</span></span></label>
-      <label className="ag-label">Command that starts your site<input className="ag-input" value={cmd} placeholder="npm run dev" onChange={(e) => setCmd(e.target.value)} /></label>
-      {mode === "worktree" && p.envFiles.length > 0 && <label className="ag-check"><input type="checkbox" checked={env} onChange={(e) => setEnv(e.target.checked)} />Copy {p.envFiles.join(", ")} into the separate copy. Agents can read these files.</label>}
-      {mode === "worktree" && <details><summary className="ag-dim">More options</summary><label className="ag-label">Setup command<input className="ag-input" value={setupCommand} placeholder="Optional, such as npm run codegen" onChange={(e) => setSetupCommand(e.target.value)} /></label></details>}
+      <Heading level={2}>Start a session</Heading>
+      <RadioList label="How agents work" isLabelHidden size="sm" value={mode} onChange={(v: string) => setMode(v as typeof mode)}>
+        <RadioListItem value="worktree" label="Before and After" isDisabled={!p.isGit} description={`Agents work in a separate copy on a second server. Your files change only when you choose Keep.${p.isGit ? "" : " Needs a Git project."}`} />
+        <RadioListItem value="inplace" label="In place" description="Agents edit your files directly. You can undo each change. Best for fixed ports and Docker." />
+      </RadioList>
+      <TextInput size="sm" label="Command that starts your site" value={cmd} placeholder="npm run dev" onChange={setCmd} />
+      {mode === "worktree" && p.envFiles.length > 0 && <CheckboxInput size="sm" label={`Copy ${p.envFiles.join(", ")} into the separate copy. Agents can read these files.`} value={env} onChange={setEnv} />}
+      {mode === "worktree" && <Collapsible trigger="More options"><TextInput size="sm" label="Setup command" value={setupCommand} placeholder="Optional, such as npm run codegen" onChange={setSetupCommand} /></Collapsible>}
       {p.needsConsent && cmd && <p className="ag-dim">Starting runs <code>{cmd}</code> in {p.path}.</p>}
-      <button className="ag-btn ag-btn--main" disabled={busy} onClick={start}>{busy ? "Starting your site…" : p.needsConsent ? "Allow and start" : "Start"}</button>
-      {error && <div className="ag-error" role="alert">{error}</div>}
+      <Button size="sm" variant="primary" label={busy ? "Starting your site…" : p.needsConsent ? "Allow and start" : "Start"} isDisabled={busy} onClick={start} />
+      {error && <Notice tone="error">{error}</Notice>}
+      {p.managed && <Button size="sm" variant="ghost" label="Close project" isDisabled={busy} onClick={() => run(() => rpc("project.close", {}))} />}
       {p.leftovers.length > 0 && <p className="ag-dim">Work you did not keep last time is still in {p.leftovers.join(", ")}.</p>}
     </div>
   );
@@ -132,15 +112,12 @@ function Session({ c, target, seed, onCanvas, onSetup }: Props & { onSetup: () =
     <>
       <Work c={c} onCanvas={onCanvas} />
       <div className="ag-feed" aria-live="polite">
-        {c.threads.length > 1 && <select className="ag-input" aria-label="Conversation" value={threadId ?? ""} onChange={(e) => setThread(e.target.value || null)}><option value="">New conversation</option>{c.threads.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select>}
-        {!thread && !c.variants.length && <p className="ag-dim">Select something on the page and describe the change, or edit it by hand and send your edits. The agent changes the real code.</p>}
+        {c.threads.length > 1 && <Selector size="sm" width="100%" isLabelHidden label="Conversation" value={threadId ?? "new"} onChange={(v) => setThread(v === "new" ? null : v)} options={[{ value: "new", label: "New conversation" }, ...c.threads.map((t) => ({ value: t.id, label: t.title }))]} />}
+        {!thread && !c.variants.length && <EmptyState isCompact title="What should change?" description="Select something on the page and describe the change, or edit it by hand and send your edits. The agent changes the real code." />}
         {thread?.turns.map((t) => <TurnView key={t.id} t={t} thread={thread} />)}
         {c.variants.map((v) => <Variants key={v.id} set={v} onCanvas={onCanvas} />)}
         {c.asks.map((a) => (
-          <div key={a.id} className="ag-ask" role="alertdialog" aria-label={a.title}>
-            <b>{a.title}</b>{a.detail && <pre className="ag-pre">{a.detail}</pre>}
-            <div className="ag-row ag-wrap">{a.options.map((o) => <button key={o.id} className={`ag-btn ${o.allow ? "ag-btn--main" : ""}`} onClick={() => void rpc("chat.permission", { id: a.id, option: o.id })}>{o.label}</button>)}</div>
-          </div>
+          <Notice key={a.id} tone="warning" title={a.title} actions={<>{a.options.map((o) => <Button key={o.id} size="sm" variant={o.allow ? "primary" : "secondary"} label={o.label} onClick={() => void rpc("chat.permission", { id: a.id, option: o.id })} />)}</>}>{a.detail && <pre className="ag-pre">{a.detail}</pre>}</Notice>
         ))}
         <div ref={end} />
       </div>
@@ -165,32 +142,30 @@ function Work({ c, onCanvas }: { c: Companion; onCanvas?: boolean }) {
   return (
     <div className="ag-work">
       <div className="ag-row ag-wrap">
-        {!onCanvas && before.status !== "off" && <button className="ag-btn" disabled={before.status !== "ready"} title={before.error ?? "Or hold B on the page"} onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerLeave={hold(false)}
-          onKeyDown={(e) => { if (e.key === " " && !e.repeat) hold(true)(); }} onKeyUp={hold(false)}>{before.status === "updating" ? "Updating Before…" : before.status === "missing" ? "No Before here" : "Hold for Before (B)"}</button>}
-        {!onCanvas && p.mode === "worktree" && before.status !== "off" && <button className="ag-btn" onClick={() => run(() => app("before.open", {}))}>Open Before</button>}
-        <button className="ag-btn" aria-expanded={!!diff} onClick={() => (diff ? setDiff(null) : run(async () => setDiff(await rpc("workspace.diff", {}))))}>{diff ? "Hide changes" : "Show changes"}</button>
+        {!onCanvas && before.status !== "off" && <Button size="sm" label={before.status === "updating" ? "Updating Before…" : before.status === "missing" ? "No Before here" : "Hold for Before (B)"} isDisabled={before.status !== "ready"} tooltip={before.error ?? "Or hold B on the page"} onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerLeave={hold(false)} onKeyDown={(e) => { if (e.key === " " && !e.repeat) hold(true)(); }} onKeyUp={hold(false)} />}
+        {!onCanvas && p.mode === "worktree" && before.status !== "off" && <Button size="sm" label="Open Before" onClick={() => run(() => app("before.open", {}))} />}
+        <Button size="sm" label={diff ? "Hide changes" : "Show changes"} aria-expanded={!!diff} onClick={() => (diff ? setDiff(null) : run(async () => setDiff(await rpc("workspace.diff", {}))))} />
         <span className="ag-grow" />
-        <button className="ag-btn ag-btn--main" disabled={busy} onClick={() => run(async () => {
+        <div className="ag-pair"><Button size="sm" variant="primary" label="Keep changes" isDisabled={busy} onClick={() => run(async () => {
           setNote("");
           const r = await rpc("workspace.keep", {});
           if (!r.ok) throw new Error(`You edited the same lines in ${r.conflicts.join(", ")}. Nothing was changed. Save or undo your edit, then keep again.`);
           setNote(p.mode === "worktree" ? (r.files.length ? `Added to your project, not committed: ${r.files.join(", ")}` : "There was nothing new to keep.") : "Kept. New changes are compared from here.");
           if (diff) setDiff(await rpc("workspace.diff", {}));
-        })}>Keep changes</button>
-        <button className="ag-btn" disabled={busy} onClick={() => setSure(true)}>{p.mode === "worktree" ? "Discard" : "End session"}</button>
+        })} />
+        <Button size="sm" label={p.mode === "worktree" ? "Discard" : "End session"} isDisabled={busy} onClick={() => setSure(true)} /></div>
       </div>
-      {sure && <div className="ag-ask" role="alertdialog" aria-label="End this session?"><b>{p.mode === "worktree" ? "Close this session? Changes you have not kept are deleted." : "End this session? Your files stay as they are now."}</b>
-        <div className="ag-row"><button className="ag-btn ag-btn--danger" disabled={busy} onClick={() => run(async () => {
+      {sure && <Notice tone="warning" title={p.mode === "worktree" ? "Close this session? Changes you have not kept are deleted." : "End this session? Your files stay as they are now."} label="End this session?" actions={<><Button size="sm" variant="destructive" label={p.mode === "worktree" ? "Discard changes" : "End session"} isDisabled={busy} onClick={() => run(async () => {
           const tab = await app("tab.working", {});
           const now = originOf(server?.url ?? ""), old = originOf(p.workspaces.find((w) => w.kind === "checkout")?.server.url ?? "");
           await rpc("workspace.discard", {});
           setSure(false);
           if (tab && old && !sameSite(old, now) && sameSite(tab.url, now)) { const u = new URL(tab.url); await chrome.tabs.update(tab.id, { url: old + u.pathname + u.search }); }
-        })}>{p.mode === "worktree" ? "Discard changes" : "End session"}</button><button className="ag-btn" onClick={() => setSure(false)}>Cancel</button></div></div>}
-      {server && server.status !== "running" && <div className="ag-error">The site {server.status === "starting" ? "is starting…" : `stopped. ${server.error ?? ""}`} {server.status !== "starting" && <button className="ag-link" onClick={() => run(() => rpc("server.restart", { workspace: p.active }))}>Start it again</button>}</div>}
+        })} /><Button size="sm" label="Cancel" onClick={() => setSure(false)} /></>} />}
+      {server && server.status !== "running" && <Notice tone="error">The site {server.status === "starting" ? "is starting…" : `stopped. ${server.error ?? ""}`} {server.status !== "starting" && <Button size="sm" variant="ghost" label="Start it again" onClick={() => run(() => rpc("server.restart", { workspace: p.active }))} />}</Notice>}
       {diff && (diff.files.length ? <Diff files={diff.files} patch={diff.patch} /> : <p className="ag-dim">No changes yet.</p>)}
-      {note && <div className="ag-note" role="status">{note}</div>}
-      {error && <div className="ag-error" role="alert">{error}</div>}
+      {note && <Notice tone="success">{note}</Notice>}
+      {error && <Notice tone="error">{error}</Notice>}
     </div>
   );
 }
@@ -202,17 +177,17 @@ function TurnView({ t, thread }: { t: Turn; thread: Thread }) {
   return (
     <article className="ag-turn">
       <div className="ag-you">{t.prompt}</div>
-      {t.tools.length > 0 && <ul className="ag-tools">{t.tools.slice(-6).map((x) => <li key={x.id}><span className={`ag-dot ag-dot--${x.status}`} />{x.title}</li>)}</ul>}
+      {t.tools.length > 0 && <ul className="ag-tools">{t.tools.slice(-6).map((x) => <li key={x.id}><StatusDot {...DOT[x.status]} />{x.title}</li>)}</ul>}
       {t.text && <div className="ag-text">{t.text.trim()}</div>}
-      {t.status === "running" && <div className="ag-dim">{t.agent} is working…</div>}
-      {t.status === "failed" && <div className="ag-error" role="alert">{t.error ?? "The agent stopped with an error."}</div>}
+      {t.status === "running" && <div className="ag-row ag-dim"><StatusDot variant="accent" label="Working" isPulsing />{t.agent} is working…</div>}
+      {t.status === "failed" && <Notice tone="error">{t.error ?? "The agent stopped with an error."}</Notice>}
       {t.status === "cancelled" && <div className="ag-dim">Stopped.</div>}
       {t.status === "undone" ? <div className="ag-dim">Undone.</div> : t.files.length > 0 && <>
         <Diff files={t.files} patch={t.patch ?? ""} onUndoFile={(f) => void undo([f])} />
-        <button className="ag-link" disabled={busy} onClick={() => undo()}>Undo this change</button>
+        <Button size="sm" variant="ghost" label="Undo this change" isDisabled={busy} onClick={() => undo()} />
       </>}
-      {risky.length > 0 && t.status === "done" && <div className="ag-ask"><b>Check {risky.map((f) => f.path).join(", ")}</b><p className="ag-dim">These files can run commands. Review them before restarting the site.</p><button className="ag-btn" onClick={() => run(() => rpc("server.restart", { workspace: t.workspace }))}>I checked, restart the site</button></div>}
-      {error && <div className="ag-error" role="alert">{error}</div>}
+      {risky.length > 0 && t.status === "done" && <Notice tone="warning" title={`Check ${risky.map((f) => f.path).join(", ")}`} actions={<Button size="sm" label="I checked, restart the site" onClick={() => run(() => rpc("server.restart", { workspace: t.workspace }))} />}><p className="ag-dim">These files can run commands. Review them before restarting the site.</p></Notice>}
+      {error && <Notice tone="error">{error}</Notice>}
     </article>
   );
 }
@@ -229,23 +204,23 @@ function Variants({ set, onCanvas }: { set: VariantSet; onCanvas?: boolean }) {
       <ul className="ag-list">
         {set.variants.map((v) => (
           <li key={v.id} className="ag-agent">
-            <div className="ag-row ag-wrap"><span className={`ag-dot ag-dot--${v.status}`} /><div className="ag-grow"><b>{v.label}</b><div className="ag-dim">{v.agent} · {{ queued: "Waiting", working: "Working…", ready: "Ready", failed: "Failed", applied: "On the page now" }[v.status]}</div></div>
+            <div className="ag-row ag-wrap"><StatusDot {...DOT[v.status]} /><div className="ag-grow"><b>{v.label}</b><div className="ag-dim">{v.agent} · {{ queued: "Waiting", working: "Working…", ready: "Ready", failed: "Failed", applied: "On the page now" }[v.status]}</div></div>
               {(v.status === "ready" || v.status === "applied") && <>
-                <button className="ag-btn" disabled={busy} onClick={() => run(async () => {
+                <Button size="sm" label={v.status === "applied" ? "Put back" : "Open"} isDisabled={busy} onClick={() => run(async () => {
                   check(await rpc("variants.show", { set: set.id, variant: v.status === "applied" ? null : v.id }));
                   if (set.mode === "servers") { const url = (await rpc("variants.list", {})).find((s) => s.id === set.id)?.variants.find((x) => x.id === v.id)?.url; if (url) await app("pages.open", { url }); }
-                })}>{v.status === "applied" ? "Put back" : "Open"}</button>
-                <button className="ag-btn" onClick={() => setTweak(tweak?.id === v.id ? null : { id: v.id, text: "" })}>Tweak</button>
-                <button className="ag-btn ag-btn--main" disabled={busy || making} onClick={() => run(async () => check(await rpc("variants.use", { set: set.id, variant: v.id })))}>Use this</button></>}
+                })} />
+                <Button size="sm" label="Tweak" onClick={() => setTweak(tweak?.id === v.id ? null : { id: v.id, text: "" })} />
+                <Button size="sm" variant="primary" label="Use this" isDisabled={busy || making} onClick={() => run(async () => check(await rpc("variants.use", { set: set.id, variant: v.id })))} /></>}
             </div>
-            {tweak?.id === v.id && <form className="ag-row ag-wrap" onSubmit={(e) => { e.preventDefault(); void run(async () => { await rpc("variants.tweak", { set: set.id, variant: v.id, prompt: tweak.text, from: tweak.from }); setTweak(null); }); }}><input className="ag-input ag-grow" autoFocus aria-label={`Change ${v.label}`} placeholder="What should change?" value={tweak.text} onChange={(e) => setTweak({ ...tweak, text: e.target.value })} /><button className="ag-btn ag-btn--main" disabled={!tweak.text.trim() || busy}>Send</button>
-              {others(v.id).length > 0 && <label className="ag-check">Borrow from<select className="ag-chip" value={tweak.from ?? ""} onChange={(e) => setTweak({ ...tweak, from: e.target.value || undefined })}><option value="">no other variant</option>{others(v.id).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}</form>}
-            {v.error && <div className="ag-error">{v.error}</div>}
+            {tweak?.id === v.id && <form className="ag-row ag-wrap" onSubmit={(e) => { e.preventDefault(); void run(async () => { await rpc("variants.tweak", { set: set.id, variant: v.id, prompt: tweak.text, from: tweak.from }); setTweak(null); }); }}><TextInput size="sm" label={`Change ${v.label}`} isLabelHidden hasAutoFocus placeholder="What should change?" value={tweak.text} onChange={(v) => setTweak({ ...tweak, text: v })} width="100%" /><Button type="submit" size="sm" variant="primary" label="Send" isDisabled={!tweak.text.trim() || busy} />
+              {others(v.id).length > 0 && <Selector size="sm" label="Borrow from" value={tweak.from ?? "none"} onChange={(from) => setTweak({ ...tweak, from: from === "none" ? undefined : from })} options={[{ value: "none", label: "No other variant" }, ...others(v.id).map((o) => ({ value: o.id, label: o.label }))]} />}</form>}
+            {v.error && <Notice tone="error">{v.error}</Notice>}
           </li>
         ))}
       </ul>
-      <div className="ag-row">{!onCanvas && <button className="ag-btn" onClick={() => void app("canvas.open", {})}>Compare on canvas</button>}<button className="ag-link" disabled={busy} onClick={() => run(() => rpc("variants.discard", { set: set.id }))}>{making ? "Stop and discard" : "Discard all"}</button></div>
-      {error && <div className="ag-error" role="alert">{error}</div>}
+      <div className="ag-row">{!onCanvas && <Button size="sm" label="Compare on canvas" onClick={() => void app("canvas.open", {})} />}<Button size="sm" variant="ghost" label={making ? "Stop and discard" : "Discard all"} isDisabled={busy} onClick={() => run(() => rpc("variants.discard", { set: set.id }))} /></div>
+      {error && <Notice tone="error">{error}</Notice>}
     </article>
   );
 }
@@ -289,21 +264,22 @@ function Composer({ c, target, seed, thread, running, onThread, onSetup, inplace
   });
   return (
     <form className="ag-composer" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-      {(target.label || target.drafts > 0) && <div className="ag-row ag-wrap">{target.label && <span className="ag-tag" title={target.label}>{target.label}</span>}{target.drafts > 0 && <span className="ag-tag">{target.drafts} edit{target.drafts > 1 ? "s" : ""} on the page</span>}</div>}
-      <textarea className="ag-input" rows={3} aria-label="Prompt" placeholder={target.drafts ? "Add instructions, or just send your edits" : "What should change?"} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!running) void send(); } }} />
+      {(target.label || target.drafts > 0) && <div className="ag-row ag-wrap">{target.label && <Token size="sm" color="blue" label={target.label} />}{target.drafts > 0 && <Token size="sm" label={`${target.drafts} edit${target.drafts > 1 ? "s" : ""} on the page`} />}</div>}
+      <TextArea size="sm" label="Prompt" isLabelHidden rows={3} placeholder={target.drafts ? "Add instructions, or just send your edits" : "What should change?"} value={text} onChange={setText} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!running) void send(); } }} />
       {count > 1 && <div className="ag-stack">{Array.from({ length: count - 1 }, (_, i) => <div className="ag-row" key={i}><span className="ag-dim">Variant {"BC"[i]}</span><Picker agents={agents} value={others[i] ?? eff} onSetup={onSetup} onChange={(v) => setOthers((o) => { const n = [...o]; for (let k = 0; k < i; k++) n[k] ??= eff; n[i] = v; return n; })} /></div>)}
-        {!inplace && <label className="ag-check"><input type="checkbox" checked={single} onChange={(e) => setSingle(e.target.checked)} />Make them one at a time, on one server</label>}</div>}
+        {!inplace && <CheckboxInput size="sm" label="Make them one at a time, on one server" value={single} onChange={setSingle} />}</div>}
       <div className="ag-row ag-wrap">
-        {c.agents ? <Picker agents={agents} value={eff} onChange={(v) => save(v, mode)} onSetup={onSetup} /> : <span className="ag-dim">Looking for agents…</span>}
-        {modes.length > 0 && <select className="ag-chip" aria-label="Permissions" value={useMode} onChange={(e) => save(eff, e.target.value as PermissionMode)}>{modes.map((m) => <option key={m} value={m}>{MODES[m]}</option>)}</select>}
-        <select className="ag-chip" aria-label="Variants" value={count} onChange={(e) => setCount(Number(e.target.value))}><option value={1}>1 version</option><option value={2}>2 variants</option><option value={3}>3 variants</option></select>
-        <span className="ag-grow" />
-        {thread && !running && <button type="button" className="ag-link" onClick={() => onThread(null)}>New</button>}
-        {running ? <button type="button" className="ag-btn ag-btn--danger" onClick={() => void rpc("chat.cancel", { thread: thread!.id })}>Stop</button>
-          : <button className="ag-btn ag-btn--main" disabled={busy || (!text.trim() && !target.drafts)}>{busy ? "Sending…" : "Send"}</button>}
+        {c.agents ? <Picker agents={agents} value={eff} onChange={(v) => save(v, mode)} onSetup={onSetup} /> : <Spinner size="sm" label="Looking for agents…" />}
+        {modes.length > 0 && <Selector size="sm" variant="ghost" isLabelHidden label="Permissions" value={useMode} onChange={(m) => save(eff, m as PermissionMode)} options={modes.map((m) => ({ value: m, label: MODES[m] }))} />}
+        <Selector size="sm" variant="ghost" isLabelHidden label="Variants" value={String(count)} onChange={(n) => setCount(Number(n))} options={[{ value: "1", label: "1 version" }, { value: "2", label: "2 variants" }, { value: "3", label: "3 variants" }]} />
+        <div className="ag-pair ag-end">
+          {thread && !running && <Button size="sm" variant="ghost" label="New" onClick={() => onThread(null)} />}
+          {running ? <Button size="sm" variant="destructive" label="Stop" onClick={() => void rpc("chat.cancel", { thread: thread!.id })} />
+            : <Button type="submit" size="sm" variant="primary" label={busy ? "Sending…" : "Send"} isDisabled={busy || (!text.trim() && !target.drafts)} />}
+        </div>
       </div>
-      {c.agents && !usable.length && <button type="button" className="ag-btn" onClick={onSetup}>Set up an agent</button>}
-      {error && <div className="ag-error" role="alert">{error}{/sign|install|log ?in/i.test(error) && <button type="button" className="ag-link" onClick={onSetup}>Fix</button>}</div>}
+      {c.agents && !usable.length && <Button size="sm" label="Set up an agent" onClick={onSetup} />}
+      {error && <Notice tone="error">{error}{/sign|install|log ?in/i.test(error) && <Button size="sm" variant="ghost" label="Fix" onClick={onSetup} />}</Notice>}
     </form>
   );
 }

@@ -1,4 +1,5 @@
-/* Chromo Design overlay styles — prefixed to avoid collisions with host page */
+/* Chromo Design overlay styles — prefixed to avoid collisions with host page.
+ * Colors come from overlay-tokens.css, which the build puts in front of this. */
 
 html.__pd-hide-overlays [class*="__pd-"] {
   display: none !important;
@@ -8,9 +9,9 @@ html.__pd-hide-overlays [class*="__pd-"] {
   position: fixed !important;
   pointer-events: none !important;
   z-index: 2147483646 !important;
-  border: 2px solid #4f9eff !important;
-  border-radius: 2px !important;
-  background: rgba(79, 158, 255, 0.08) !important;
+  border: 2px solid var(--__pd-select) !important;
+  border-radius: var(--__pd-radius-inner) !important;
+  background: var(--__pd-select-dim) !important;
   transition: all 0.05s ease-out !important;
   display: none !important;
   box-sizing: border-box !important;
@@ -22,19 +23,19 @@ html.__pd-hide-overlays [class*="__pd-"] {
 
 .__pd-overlay--selected {
   border-style: solid !important;
-  background: rgba(79, 158, 255, 0.05) !important;
+  background: var(--__pd-select-dim) !important;
 }
 
 .__pd-overlay--multi {
   border-style: dashed !important;
-  border-color: #a78bfa !important;
-  background: rgba(167, 139, 250, 0.06) !important;
+  border-color: var(--__pd-multi) !important;
+  background: var(--__pd-multi-dim) !important;
 }
 
 .__pd-overlay--multi-select {
-  border: 2px solid #4f9eff !important;
+  border: 2px solid var(--__pd-select) !important;
   border-style: dashed !important;
-  background: rgba(79, 158, 255, 0.06) !important;
+  background: var(--__pd-select-dim) !important;
 }
 
 .__pd-overlay--visible {
@@ -45,14 +46,14 @@ html.__pd-hide-overlays [class*="__pd-"] {
   position: fixed !important;
   z-index: 2147483646 !important;
   pointer-events: none !important;
-  background: #4f9eff !important;
-  color: #fff !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  background: var(--__pd-accent) !important;
+  color: var(--__pd-on-accent) !important;
+  font-family: var(--__pd-font) !important;
   font-size: 11px !important;
   font-weight: 500 !important;
   line-height: 1 !important;
   padding: 3px 6px !important;
-  border-radius: 3px !important;
+  border-radius: var(--__pd-radius-inner) !important;
   white-space: nowrap !important;
   display: none !important;
   box-sizing: border-box !important;
@@ -69,7 +70,7 @@ html.__pd-hide-overlays [class*="__pd-"] {
   width: 8px !important;
   height: 8px !important;
   background: #fff !important;
-  border: 1.5px solid #4f9eff !important;
+  border: 1.5px solid var(--__pd-select) !important;
   border-radius: 1px !important;
   pointer-events: auto !important;
   box-sizing: border-box !important;
@@ -95,7 +96,7 @@ html.__pd-hide-overlays [class*="__pd-"] {
   z-index: 2147483646 !important;
   pointer-events: none !important;
   height: 2px !important;
-  background: #4f9eff !important;
+  background: var(--__pd-select) !important;
   display: none !important;
 }
 
@@ -113,12 +114,12 @@ html.__pd-hide-overlays [class*="__pd-"] {
   display: flex !important;
   align-items: center !important;
   gap: 2px !important;
-  background: #2c2c2c !important;
-  border: 1px solid #3e3e3e !important;
-  border-radius: 8px !important;
+  background: var(--__pd-bg-popover) !important;
+  border: 1px solid var(--__pd-border-strong) !important;
+  border-radius: var(--__pd-radius-lg) !important;
   padding: 4px 6px !important;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.5) !important;
-  font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
+  box-shadow: var(--__pd-shadow) !important;
+  font-family: var(--__pd-font) !important;
   pointer-events: auto !important;
 }
 
@@ -129,14 +130,14 @@ html.__pd-hide-overlays [class*="__pd-"] {
   font-weight: 500 !important;
   cursor: pointer !important;
   font-family: inherit !important;
-  color: #ccc !important;
+  color: var(--__pd-text) !important;
   background: transparent !important;
-  border-radius: 5px !important;
+  border-radius: var(--__pd-radius) !important;
 }
 
 .__pd-move-toolbar__btn--active {
-  background: #4f9eff !important;
-  color: #fff !important;
+  background: var(--__pd-accent) !important;
+  color: var(--__pd-on-accent) !important;
 }
 
 .__pd-move-toolbar__btn--disabled {
@@ -145,34 +146,15 @@ html.__pd-hide-overlays [class*="__pd-"] {
 }
 
 .__pd-move-toolbar__hint {
-  font-size: 9px !important;
-  color: #666 !important;
+  font-size: 10px !important;
+  color: var(--__pd-text-dim) !important;
   padding: 0 4px !important;
   font-family: inherit !important;
 }
 
-/* ── Move toolbar — light mode overrides ── */
-@media (prefers-color-scheme: light) {
-  .__pd-move-toolbar {
-    background: #f5f5f5 !important;
-    border-color: #e5e5e5 !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12) !important;
-  }
-  .__pd-move-toolbar__btn {
-    color: #666 !important;
-  }
-  .__pd-move-toolbar__btn--active {
-    background: #0c8ce9 !important;
-    color: #fff !important;
-  }
-  .__pd-move-toolbar__hint {
-    color: #b3b3b3 !important;
-  }
-}
-
 /* Inline editing highlight */
 .__pd-editing {
-  outline: 2px solid #4f9eff !important;
+  outline: 2px solid var(--__pd-select) !important;
   outline-offset: 2px !important;
 }
 
@@ -187,7 +169,7 @@ html.__pd-hide-overlays [class*="__pd-"] {
 }
 
 /* Comment (+) button shown at the bottom-right of the selected element.
- * Matches the panel's primary-accent style (--pd-accent #4f9eff). */
+ * Uses the panel's accent. */
 .__pd-comment-btn {
   position: fixed !important;
   z-index: 2147483646 !important;
@@ -196,17 +178,17 @@ html.__pd-hide-overlays [class*="__pd-"] {
   padding: 0 !important;
   border: none !important;
   border-radius: 50% !important;
-  background: #4f9eff !important;
-  color: #fff !important;
+  background: var(--__pd-accent) !important;
+  color: var(--__pd-on-accent) !important;
   cursor: pointer !important;
   display: none !important;
   align-items: center !important;
   justify-content: center !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+  box-shadow: var(--__pd-shadow-low) !important;
   pointer-events: auto !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-family: var(--__pd-font) !important;
   box-sizing: border-box !important;
-  transition: opacity 120ms cubic-bezier(0.2, 0, 0, 1) !important;
+  transition: opacity var(--__pd-fast) var(--__pd-ease) !important;
 }
 
 .__pd-comment-btn--visible {
@@ -236,21 +218,21 @@ html.__pd-hide-overlays [class*="__pd-"] {
   padding: 0 5px !important;
   border: none !important;
   border-radius: 10px !important;
-  background: #4f9eff !important;
-  color: #fff !important;
+  background: var(--__pd-accent) !important;
+  color: var(--__pd-on-accent) !important;
   cursor: pointer !important;
   display: none;
   align-items: center !important;
   justify-content: center !important;
   pointer-events: auto !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-family: var(--__pd-font) !important;
   font-size: 11px !important;
   font-weight: 600 !important;
   line-height: 1 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+  box-shadow: var(--__pd-shadow-low) !important;
   box-sizing: border-box !important;
   user-select: none !important;
-  transition: opacity 120ms cubic-bezier(0.2, 0, 0, 1) !important;
+  transition: opacity var(--__pd-fast) var(--__pd-ease) !important;
 }
 
 .__pd-comment-pin:hover {
@@ -261,17 +243,16 @@ html.__pd-hide-overlays [class*="__pd-"] {
   transform: scale(0.95) !important;
 }
 
-/* Comment popover — matches the side panel's design tokens
- * (--pd-bg-raised #2c2c2c, --pd-border #3e3e3e, --pd-text #e0e0e0) */
+/* Comment popover — matches the side panel's design tokens */
 .__pd-comment-popover {
   position: fixed !important;
   z-index: 2147483646 !important;
-  background: #2c2c2c !important;
-  border: 1px solid #3e3e3e !important;
-  border-radius: 8px !important;
+  background: var(--__pd-bg-popover) !important;
+  border: 1px solid var(--__pd-border-strong) !important;
+  border-radius: var(--__pd-radius-lg) !important;
   padding: 12px !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  box-shadow: var(--__pd-shadow) !important;
+  font-family: var(--__pd-font) !important;
   pointer-events: auto !important;
   box-sizing: border-box !important;
   display: flex !important;
@@ -283,7 +264,7 @@ html.__pd-hide-overlays [class*="__pd-"] {
   display: flex !important;
   align-items: center !important;
   gap: 6px !important;
-  color: #999 !important;
+  color: var(--__pd-text-dim) !important;
   font-size: 11px !important;
   font-weight: 400 !important;
   line-height: 1.3 !important;
@@ -293,9 +274,9 @@ html.__pd-hide-overlays [class*="__pd-"] {
 }
 
 .__pd-comment-popover__chevron {
-  color: #666 !important;
+  color: var(--__pd-text-dim) !important;
   flex-shrink: 0 !important;
-  font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace !important;
+  font-family: var(--__pd-mono) !important;
 }
 
 .__pd-comment-popover__context {
@@ -309,26 +290,26 @@ html.__pd-hide-overlays [class*="__pd-"] {
   min-height: 56px !important;
   padding: 8px 10px !important;
   margin: 0 !important;
-  background: #1e1e1e !important;
-  color: #e0e0e0 !important;
-  border: 1px solid #3e3e3e !important;
-  border-radius: 4px !important;
+  background: var(--__pd-bg-input) !important;
+  color: var(--__pd-text) !important;
+  border: 1px solid var(--__pd-border-strong) !important;
+  border-radius: var(--__pd-radius) !important;
   font-family: inherit !important;
   font-size: 12px !important;
   line-height: 1.4 !important;
   resize: none !important;
   outline: none !important;
   box-sizing: border-box !important;
-  transition: box-shadow 120ms cubic-bezier(0.2, 0, 0, 1) !important;
+  transition: box-shadow var(--__pd-fast) var(--__pd-ease) !important;
 }
 
 .__pd-comment-popover__textarea:focus {
-  box-shadow: 0 0 0 2px rgba(79, 158, 255, 0.15) !important;
-  border-color: #4f9eff !important;
+  box-shadow: 0 0 0 2px var(--__pd-accent-dim) !important;
+  border-color: var(--__pd-focus) !important;
 }
 
 .__pd-comment-popover__textarea::placeholder {
-  color: #666 !important;
+  color: var(--__pd-text-dim) !important;
 }
 
 .__pd-comment-popover__actions {
@@ -349,18 +330,18 @@ html.__pd-hide-overlays [class*="__pd-"] {
   font-weight: 600 !important;
   font-family: inherit !important;
   line-height: 1.3 !important;
-  border-radius: 4px !important;
+  border-radius: var(--__pd-radius) !important;
   border: none !important;
   background: transparent !important;
-  color: #e0e0e0 !important;
+  color: var(--__pd-text) !important;
   cursor: pointer !important;
   box-sizing: border-box !important;
-  transition: opacity 120ms cubic-bezier(0.2, 0, 0, 1), background-color 120ms cubic-bezier(0.2, 0, 0, 1) !important;
+  transition: opacity var(--__pd-fast) var(--__pd-ease), background-color var(--__pd-fast) var(--__pd-ease) !important;
   white-space: nowrap !important;
 }
 
 .__pd-comment-popover__btn:hover {
-  background: #363636 !important;
+  background: var(--__pd-hover) !important;
 }
 
 .__pd-comment-popover__btn:active {
@@ -368,77 +349,22 @@ html.__pd-hide-overlays [class*="__pd-"] {
 }
 
 .__pd-comment-popover__btn--primary {
-  background: #4f9eff !important;
-  color: #fff !important;
+  background: var(--__pd-accent) !important;
+  color: var(--__pd-on-accent) !important;
 }
 
 .__pd-comment-popover__btn--primary:hover {
-  background: #4f9eff !important;
+  background: var(--__pd-accent) !important;
   opacity: 0.9 !important;
 }
 
 .__pd-comment-popover__btn--danger {
-  color: #ff453a !important;
+  color: var(--__pd-danger) !important;
 }
 
 .__pd-comment-popover__btn--danger:hover {
-  background: rgba(255, 69, 58, 0.15) !important;
-  color: #ff453a !important;
-}
-
-/* ── Comment popover — light mode overrides ── */
-@media (prefers-color-scheme: light) {
-  .__pd-comment-popover {
-    background: #f5f5f5 !important;
-    border-color: #e5e5e5 !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12) !important;
-  }
-  .__pd-comment-popover__header {
-    color: #666 !important;
-  }
-  .__pd-comment-popover__chevron {
-    color: #b3b3b3 !important;
-  }
-  .__pd-comment-popover__textarea {
-    background: #ffffff !important;
-    color: #1a1a1a !important;
-    border-color: #e5e5e5 !important;
-  }
-  .__pd-comment-popover__textarea:focus {
-    box-shadow: 0 0 0 2px rgba(12, 140, 233, 0.08) !important;
-    border-color: #0c8ce9 !important;
-  }
-  .__pd-comment-popover__textarea::placeholder {
-    color: #b3b3b3 !important;
-  }
-  .__pd-comment-popover__btn {
-    color: #1a1a1a !important;
-  }
-  .__pd-comment-popover__btn:hover {
-    background: #ebebeb !important;
-  }
-  .__pd-comment-popover__btn--primary {
-    background: #0c8ce9 !important;
-    color: #fff !important;
-  }
-  .__pd-comment-popover__btn--primary:hover {
-    background: #0c8ce9 !important;
-  }
-  .__pd-comment-popover__btn--danger {
-    color: #e5342d !important;
-  }
-  .__pd-comment-popover__btn--danger:hover {
-    background: rgba(229, 52, 45, 0.1) !important;
-    color: #e5342d !important;
-  }
-  .__pd-comment-btn {
-    background: #0c8ce9 !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
-  }
-  .__pd-comment-pin {
-    background: #0c8ce9 !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
-  }
+  background: var(--__pd-danger-dim) !important;
+  color: var(--__pd-danger) !important;
 }
 
 /* Spacing visualization overlays */
@@ -446,8 +372,8 @@ html.__pd-hide-overlays [class*="__pd-"] {
   position: fixed !important;
   z-index: 2147483645 !important;
   pointer-events: none !important;
-  background: rgba(255, 155, 100, 0.2) !important;
-  border: 1px dashed rgba(255, 155, 100, 0.5) !important;
+  background: var(--__pd-margin) !important;
+  border: 1px dashed var(--__pd-margin-line) !important;
   display: none !important;
   box-sizing: border-box !important;
 }
@@ -456,8 +382,8 @@ html.__pd-hide-overlays [class*="__pd-"] {
   position: fixed !important;
   z-index: 2147483645 !important;
   pointer-events: none !important;
-  background: rgba(100, 200, 100, 0.2) !important;
-  border: 1px dashed rgba(100, 200, 100, 0.5) !important;
+  background: var(--__pd-padding) !important;
+  border: 1px dashed var(--__pd-padding-line) !important;
   display: none !important;
   box-sizing: border-box !important;
 }
@@ -471,25 +397,25 @@ html.__pd-hide-overlays [class*="__pd-"] {
   position: fixed !important;
   z-index: 2147483646 !important;
   pointer-events: none !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-  font-size: 9px !important;
+  font-family: var(--__pd-font) !important;
+  font-size: 10px !important;
   font-weight: 500 !important;
   line-height: 1 !important;
   padding: 1px 3px !important;
-  border-radius: 2px !important;
+  border-radius: var(--__pd-radius-inner) !important;
   white-space: nowrap !important;
   display: none !important;
   box-sizing: border-box !important;
 }
 
 .__pd-spacing-label--margin {
-  background: rgba(255, 155, 100, 0.8) !important;
-  color: #fff !important;
+  background: var(--__pd-margin-label) !important;
+  color: var(--__pd-on-accent) !important;
 }
 
 .__pd-spacing-label--padding {
-  background: rgba(100, 200, 100, 0.8) !important;
-  color: #fff !important;
+  background: var(--__pd-padding-label) !important;
+  color: var(--__pd-on-accent) !important;
 }
 
 .__pd-spacing-label--visible {
@@ -502,7 +428,7 @@ html.__pd-hide-overlays [class*="__pd-"] {
   position: fixed !important;
   z-index: 2147483646 !important;
   pointer-events: none !important;
-  background: #f24822 !important;
+  background: var(--__pd-measure) !important;
   display: none !important;
 }
 
@@ -510,13 +436,13 @@ html.__pd-hide-overlays [class*="__pd-"] {
   position: fixed !important;
   z-index: 2147483646 !important;
   pointer-events: none !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-family: var(--__pd-font) !important;
   font-size: 10px !important;
   font-weight: 600 !important;
   padding: 2px 4px !important;
-  border-radius: 3px !important;
-  background: #f24822 !important;
-  color: #fff !important;
+  border-radius: var(--__pd-radius-inner) !important;
+  background: var(--__pd-measure) !important;
+  color: var(--__pd-on-accent) !important;
   display: none !important;
   white-space: nowrap !important;
 }
@@ -531,8 +457,8 @@ html.__pd-hide-overlays [class*="__pd-"] {
   position: fixed !important;
   z-index: 2147483647 !important;
   pointer-events: none !important;
-  border: 1px solid #4f9eff !important;
-  background: rgba(79, 158, 255, 0.1) !important;
+  border: 1px solid var(--__pd-select) !important;
+  background: var(--__pd-select-dim) !important;
   box-sizing: border-box !important;
 }
 
@@ -543,12 +469,12 @@ html.__pd-hide-overlays [class*="__pd-"] {
   min-width: 200px !important;
   display: flex !important;
   flex-direction: column !important;
-  background: #2c2c2c !important;
-  border: 1px solid #3e3e3e !important;
-  border-radius: 8px !important;
+  background: var(--__pd-bg-popover) !important;
+  border: 1px solid var(--__pd-border-strong) !important;
+  border-radius: var(--__pd-radius-lg) !important;
   padding: 4px !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5) !important;
-  font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
+  box-shadow: var(--__pd-shadow) !important;
+  font-family: var(--__pd-font) !important;
   pointer-events: auto !important;
 }
 
@@ -560,19 +486,19 @@ html.__pd-hide-overlays [class*="__pd-"] {
   width: 100% !important;
   border: none !important;
   background: transparent !important;
-  border-radius: 5px !important;
+  border-radius: var(--__pd-radius) !important;
   padding: 6px 10px !important;
   font-family: inherit !important;
   font-size: 12px !important;
   font-weight: 400 !important;
-  color: #ddd !important;
+  color: var(--__pd-text) !important;
   text-align: left !important;
   cursor: pointer !important;
 }
 
 .__pd-context-menu-item:hover:not(:disabled) {
-  background: #4f9eff !important;
-  color: #fff !important;
+  background: var(--__pd-accent) !important;
+  color: var(--__pd-on-accent) !important;
 }
 
 .__pd-context-menu-item:disabled {
@@ -587,34 +513,17 @@ html.__pd-hide-overlays [class*="__pd-"] {
 .__pd-context-menu-item-shortcut {
   font-family: inherit !important;
   font-size: 11px !important;
-  color: #888 !important;
+  color: var(--__pd-text-dim) !important;
 }
 
 .__pd-context-menu-item:hover:not(:disabled) .__pd-context-menu-item-shortcut {
-  color: rgba(255, 255, 255, 0.75) !important;
+  color: var(--__pd-on-accent) !important;
 }
 
 .__pd-context-menu-sep {
   height: 1px !important;
   margin: 4px 8px !important;
-  background: #3e3e3e !important;
-}
-
-@media (prefers-color-scheme: light) {
-  .__pd-context-menu {
-    background: #ffffff !important;
-    border-color: #e0e0e0 !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15) !important;
-  }
-  .__pd-context-menu-item {
-    color: #333 !important;
-  }
-  .__pd-context-menu-item-shortcut {
-    color: #999 !important;
-  }
-  .__pd-context-menu-sep {
-    background: #eaeaea !important;
-  }
+  background: var(--__pd-border) !important;
 }
 
 /* Alt-hover measurement lines (Figma red) */
@@ -622,20 +531,20 @@ html.__pd-hide-overlays [class*="__pd-"] {
   position: fixed !important;
   z-index: 2147483647 !important;
   pointer-events: none !important;
-  background: #f24822 !important;
+  background: var(--__pd-measure) !important;
 }
 
 .__pd-measure-label {
   position: fixed !important;
   z-index: 2147483647 !important;
   pointer-events: none !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-family: var(--__pd-font) !important;
   font-size: 10px !important;
   font-weight: 600 !important;
   padding: 2px 4px !important;
-  border-radius: 3px !important;
-  background: #f24822 !important;
-  color: #fff !important;
+  border-radius: var(--__pd-radius-inner) !important;
+  background: var(--__pd-measure) !important;
+  color: var(--__pd-on-accent) !important;
   white-space: nowrap !important;
 }
 

@@ -1,9 +1,9 @@
-import React, { useState, useCallback, useEffect, useRef } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { ColorPicker, GradientEditor, NumberInput, SelectDropdown } from "../controls";
 import { VarLabel } from "./VarLabel";
-import { ChevronDown, PlusIcon, MinusIcon, GearIcon } from "../icons";
 import { isGradient, parseGradient, buildGradient, defaultGradient } from "../../shared/gradient";
 import { isMixedValue, parseNumericValue } from "../controls/mixed";
+import { ModeMenu, PropertySection, SegmentedControl, SegmentedControlItem } from "../../ds";
 import "./sections.css";
 
 interface StrokeSectionProps {
@@ -16,6 +16,10 @@ interface StrokeSectionProps {
 }
 
 type StrokeMode = "single" | "sides";
+const STROKE_MODES = [
+  { value: "single", label: "One value for all sides" },
+  { value: "sides", label: "Top / Right / Bottom / Left" },
+] as const;
 
 const BORDER_STYLE_OPTIONS = [
   { value: "none", label: "None" },
@@ -89,34 +93,12 @@ export const StrokeSection: React.FC<StrokeSectionProps> = ({
   useEffect(() => { setCollapsed(!hasValue); }, [hasValue]);
 
   const [mode, setMode] = useState<StrokeMode>(() => detectMode(sideWidths));
-  const [popoverOpen, setPopoverOpen] = useState(false);
-  const popoverRef = useRef<HTMLDivElement>(null);
-  const gearRef = useRef<HTMLButtonElement>(null);
 
   // Auto-upgrade mode when sides differ
   useEffect(() => {
     const needed = detectMode(sideWidths);
     if (needed === "sides" && mode !== "sides") setMode("sides");
   }, [sideWidths]);
-
-  // Close popover on outside click
-  useEffect(() => {
-    if (!popoverOpen) return;
-    function handleClick(e: MouseEvent) {
-      if (
-        popoverRef.current && !popoverRef.current.contains(e.target as Node) &&
-        gearRef.current && !gearRef.current.contains(e.target as Node)
-      ) {
-        setPopoverOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [popoverOpen]);
-
-  const selectMode = (m: StrokeMode) => {
-    setMode(m);
-  };
 
   const ensureBorderStyle = useCallback(
     (width: number) => {
@@ -188,162 +170,86 @@ export const StrokeSection: React.FC<StrokeSectionProps> = ({
     if (firstColor) onStyleChange("border-color", firstColor);
   }, [borderImage, onStyleChange]);
 
+  const strokeOptions = (
+    <ModeMenu label="Stroke options" legend="Stroke width" modes={STROKE_MODES} mode={mode} onMode={setMode}>
+      <SelectDropdown label="Stroke type" value={borderStyle} options={BORDER_STYLE_OPTIONS} onChange={handleStyleChange} />
+    </ModeMenu>
+  );
+
   return (
-    <div className="pd-section" style={{ position: "relative" }}>
-      {/* Header with gear in the title area like Typography */}
-      <div
-        className="pd-section__header"
-        onClick={() => setCollapsed((c) => !c)}
-      >
-        <span className="pd-section__title">Stroke</span>
-        <div className="pd-typography__header-actions" onClick={(e) => e.stopPropagation()}>
-          <button
-            ref={gearRef}
-            className={`pd-section__icon-btn${popoverOpen ? " pd-section__icon-btn--active" : ""}`}
-            type="button"
-            title="Stroke options"
-            onClick={() => setPopoverOpen((o) => !o)}
-          >
-            <GearIcon size={14} />
-          </button>
-          {collapsed && !hasValue ? (
-            <button
-              className="pd-section__plus-btn"
-              onClick={(e) => { e.stopPropagation(); setCollapsed(false); }}
-              type="button"
-            >
-              <PlusIcon size={12} />
-            </button>
-          ) : (
-            <>
-              {hasValue && (
-                <button
-                  className="pd-section__minus-btn"
-                  onClick={(e) => { e.stopPropagation(); handleRemove(); }}
-                  type="button"
-                  title="Remove stroke"
-                >
-                  <MinusIcon size={12} />
-                </button>
-              )}
-              <span className={`pd-section__arrow${collapsed ? " pd-section__arrow--collapsed" : ""}`}>
-                <ChevronDown size={12} />
-              </span>
-            </>
-          )}
-        </div>
-      </div>
+    <PropertySection title="Stroke" isOpen={!collapsed} onToggle={() => setCollapsed((c) => !c)} onAdd={collapsed && !hasValue ? () => setCollapsed(false) : undefined} onRemove={hasValue ? handleRemove : undefined} actions={strokeOptions}>
+      {/* Solid / Gradient toggle */}
+      <SegmentedControl size="sm" layout="fill" label="Stroke type" value={hasGradient ? "gradient" : "solid"} onChange={(v: string) => (v === "gradient" ? switchToGradient : switchToSolid)()}>
+        <SegmentedControlItem value="solid" label="Solid" />
+        <SegmentedControlItem value="gradient" label="Gradient" />
+      </SegmentedControl>
 
-      {!collapsed && (
-        <div className="pd-section__content">
-          {/* Solid / Gradient toggle */}
-          <div className="pd-fill__type-toggle">
-            <button
-              type="button"
-              className={`pd-fill__type-btn${!hasGradient ? " pd-fill__type-btn--active" : ""}`}
-              onClick={() => { if (hasGradient) switchToSolid(); }}
-            >
-              Solid
-            </button>
-            <button
-              type="button"
-              className={`pd-fill__type-btn${hasGradient ? " pd-fill__type-btn--active" : ""}`}
-              onClick={() => { if (!hasGradient) switchToGradient(); }}
-            >
-              Gradient
-            </button>
-          </div>
-
-          {/* Color (solid) or gradient editor */}
-          {hasGradient ? (
-            <GradientEditor
-              value={borderImage}
-              onChange={handleGradientChange}
-              designTokens={designTokens}
+      {/* Color (solid) or gradient editor */}
+      {hasGradient ? (
+        <GradientEditor
+          value={borderImage}
+          onChange={handleGradientChange}
+          designTokens={designTokens}
+          pageColors={pageColors}
+        />
+      ) : (
+        mode === "single" ? (
+          <div className="pd-section__row pd-section__row--half">
+            <ColorPicker
+              value={borderColor}
+              onChange={handleColorChange}
               pageColors={pageColors}
             />
-          ) : (
-            mode === "single" ? (
-              <div className="pd-section__row pd-section__row--half">
-                <ColorPicker
-                  value={borderColor}
-                  onChange={handleColorChange}
-                  pageColors={pageColors}
-                />
-                <NumberInput
-                  value={parsePx(sideWidths[0])}
-                  onChange={handleWidthChange}
-                  min={0}
-                  suffix="px"
-                  suggestions={pageStrokeWidths}
-                />
-              </div>
-            ) : (
-              <div className="pd-section__row">
-                <ColorPicker
-                  value={borderColor}
-                  onChange={handleColorChange}
-                  pageColors={pageColors}
-                />
-              </div>
-            )
-          )}
-
-          {/* Width controls in sides mode (shown for both solid and gradient) */}
-          {mode === "sides" && (
-            <>
-              <div className="pd-section__row pd-section__row--half">
-                <NumberInput label="T" value={parsePx(sideWidths[0])} onChange={(v) => handleSideWidthChange(0, v)} min={0} suffix="px" suggestions={pageStrokeWidths} />
-                <NumberInput label="R" value={parsePx(sideWidths[1])} onChange={(v) => handleSideWidthChange(1, v)} min={0} suffix="px" suggestions={pageStrokeWidths} />
-              </div>
-              <div className="pd-section__row pd-section__row--half">
-                <NumberInput label="B" value={parsePx(sideWidths[2])} onChange={(v) => handleSideWidthChange(2, v)} min={0} suffix="px" suggestions={pageStrokeWidths} />
-                <NumberInput label="L" value={parsePx(sideWidths[3])} onChange={(v) => handleSideWidthChange(3, v)} min={0} suffix="px" suggestions={pageStrokeWidths} />
-              </div>
-            </>
-          )}
-
-          {/* Width control in single mode when a gradient is active (no color picker pairing) */}
-          {mode === "single" && hasGradient && (
-            <div className="pd-section__row pd-section__row--half">
-              <NumberInput
-                label="W"
-                value={parsePx(sideWidths[0])}
-                onChange={handleWidthChange}
-                min={0}
-                suffix="px"
-                suggestions={pageStrokeWidths}
-              />
-              <span />
-            </div>
-          )}
-
-          <VarLabel authoredStyles={authoredStyles} property={["border-color", "border-top-color"]} />
-        </div>
-      )}
-
-      {/* Advanced options popover — stroke type + width mode */}
-      {popoverOpen && (
-        <div className="pd-spacing__popover pd-stroke__popover" ref={popoverRef}>
-          <div className="pd-spacing__popover-title">Stroke Type</div>
-          <div style={{ marginBottom: 10 }}>
-            <SelectDropdown
-              value={borderStyle}
-              options={BORDER_STYLE_OPTIONS}
-              onChange={handleStyleChange}
+            <NumberInput
+              name="Stroke width"
+              value={parsePx(sideWidths[0])}
+              onChange={handleWidthChange}
+              min={0}
+              suffix="px"
+              suggestions={pageStrokeWidths}
             />
           </div>
-          <div className="pd-spacing__popover-title">Stroke Width</div>
-          <label className="pd-spacing__popover-option" onClick={() => selectMode("single")}>
-            <span className={`pd-spacing__radio${mode === "single" ? " pd-spacing__radio--active" : ""}`} />
-            One value for all sides
-          </label>
-          <label className="pd-spacing__popover-option" onClick={() => selectMode("sides")}>
-            <span className={`pd-spacing__radio${mode === "sides" ? " pd-spacing__radio--active" : ""}`} />
-            Top / Right / Bottom / Left
-          </label>
+        ) : (
+          <div className="pd-section__row">
+            <ColorPicker
+              value={borderColor}
+              onChange={handleColorChange}
+              pageColors={pageColors}
+            />
+          </div>
+        )
+      )}
+
+      {/* Width controls in sides mode (shown for both solid and gradient) */}
+      {mode === "sides" && (
+        <>
+          <div className="pd-section__row pd-section__row--half">
+            <NumberInput label="T" value={parsePx(sideWidths[0])} onChange={(v) => handleSideWidthChange(0, v)} min={0} suffix="px" suggestions={pageStrokeWidths} />
+            <NumberInput label="R" value={parsePx(sideWidths[1])} onChange={(v) => handleSideWidthChange(1, v)} min={0} suffix="px" suggestions={pageStrokeWidths} />
+          </div>
+          <div className="pd-section__row pd-section__row--half">
+            <NumberInput label="B" value={parsePx(sideWidths[2])} onChange={(v) => handleSideWidthChange(2, v)} min={0} suffix="px" suggestions={pageStrokeWidths} />
+            <NumberInput label="L" value={parsePx(sideWidths[3])} onChange={(v) => handleSideWidthChange(3, v)} min={0} suffix="px" suggestions={pageStrokeWidths} />
+          </div>
+        </>
+      )}
+
+      {/* Width control in single mode when a gradient is active (no color picker pairing) */}
+      {mode === "single" && hasGradient && (
+        <div className="pd-section__row pd-section__row--half">
+          <NumberInput
+            label="W"
+            value={parsePx(sideWidths[0])}
+            onChange={handleWidthChange}
+            min={0}
+            suffix="px"
+            suggestions={pageStrokeWidths}
+          />
+          <span />
         </div>
       )}
-    </div>
+
+      <VarLabel authoredStyles={authoredStyles} property={["border-color", "border-top-color"]} />
+    </PropertySection>
   );
 };

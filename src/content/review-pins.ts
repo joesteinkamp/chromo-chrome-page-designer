@@ -12,15 +12,15 @@ let root: ShadowRoot;
 let layer: HTMLElement;
 let version: string | undefined;
 
-const CSS = `:host{all:initial}*{box-sizing:border-box;font:13px/1.4 system-ui,sans-serif}
-.pin{position:fixed;width:26px;height:26px;margin:-26px 0 0 -2px;border:2px solid #fff;border-radius:13px 13px 13px 2px;background:#4f9eff;color:#fff;font-weight:600;font-size:12px;display:grid;place-items:center;cursor:pointer;pointer-events:auto;box-shadow:0 2px 8px #0005;padding:0}
-.pin.done{background:#34c759}.pin.hot{outline:3px solid #4f9eff66}
+const CSS = `:host{all:initial}*{box-sizing:border-box;font:12px/1.45 var(--__pd-font)}
+.pin{position:fixed;width:26px;height:26px;margin:-26px 0 0 -2px;border:2px solid #fff;border-radius:13px 13px 13px 2px;background:var(--__pd-accent);color:var(--__pd-on-accent);font-weight:600;font-size:12px;display:grid;place-items:center;cursor:pointer;pointer-events:auto;box-shadow:var(--__pd-shadow-low);padding:0}
+.pin.done{background:var(--__pd-success)}.pin.hot{outline:3px solid var(--__pd-accent-dim)}
 .shade{position:fixed;inset:0;cursor:crosshair;pointer-events:auto}
-.box{position:fixed;border:2px solid #4f9eff;background:#4f9eff22;pointer-events:none}
-form{position:fixed;width:280px;background:#1e1e1e;color:#eee;border-radius:8px;padding:10px;pointer-events:auto;box-shadow:0 8px 24px #0008}
-textarea{width:100%;height:72px;background:#2c2c2c;color:#eee;border:1px solid #3e3e3e;border-radius:6px;padding:8px;resize:vertical}
-.row{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}button.b{border:0;border-radius:6px;padding:6px 12px;background:#363636;color:#eee;cursor:pointer}button.go{background:#4f9eff;color:#fff}
-.err{color:#ff8a80;margin-top:6px}`;
+.box{position:fixed;border:2px solid var(--__pd-select);background:var(--__pd-select-dim);pointer-events:none}
+form{position:fixed;width:280px;background:var(--__pd-bg-popover);color:var(--__pd-text);border:1px solid var(--__pd-border-strong);border-radius:var(--__pd-radius-lg);padding:12px;pointer-events:auto;box-shadow:var(--__pd-shadow)}
+textarea{width:100%;height:72px;background:var(--__pd-bg-input);color:inherit;border:1px solid var(--__pd-border-strong);border-radius:var(--__pd-radius);padding:8px;resize:vertical}textarea:focus{outline:0;border-color:var(--__pd-focus)}button:focus-visible{outline:2px solid var(--__pd-focus);outline-offset:1px}
+.row{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}button.b{border:0;border-radius:var(--__pd-radius);padding:6px 12px;background:var(--__pd-hover);color:inherit;cursor:pointer}button.go{background:var(--__pd-accent);color:var(--__pd-on-accent)}
+.err{color:var(--__pd-danger);margin-top:6px}`;
 
 function mount() {
   if (host?.isConnected) return;

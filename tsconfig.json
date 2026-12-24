@@ -16,6 +16,6 @@
       "@shared/*": ["./src/shared/*"]
     }
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "docs-site/**/*"],
   "exclude": ["node_modules", "dist"]
 }

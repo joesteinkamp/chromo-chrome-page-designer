@@ -1,6 +1,12 @@
 # Page Designer v2 plan
 
-**Status:** proposal, revised December 23, 2026. Nothing here is built yet.
+**Status:** Milestones 0–7 are built on `feat/v2` (December 23, 2026). Still open:
+
+- The five-agent goal in Milestone 1: Claude Code and Codex are tested with real edits. Cursor, Grok Build and Antigravity are not.
+- Real GitHub and GitLab hosts, real single sign-on, Linux, and Docker projects are untested.
+- The `chromo` package is not on npm.
+
+**Learned while building:** Chrome freezes pages in a collapsed tab group after about two seconds. Managed pages hold a Web Lock to stay awake. Where locks are unavailable (plain `http` on a non-local host), the group opens while a page is read.
 
 ## The idea
 

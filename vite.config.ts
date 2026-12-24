@@ -46,6 +46,10 @@ const CONTENT_ENTRIES: Record<string, { name: string; input: string }> = {
     name: "content/main",
     input: "src/content/main.ts",
   },
+  "content-shim": {
+    name: "content/settle-shim",
+    input: "src/content/settle-shim.ts",
+  },
   "content-bridge": {
     name: "content/main-world-bridge",
     input: "src/content/main-world-bridge.ts",
@@ -105,6 +109,8 @@ export default defineConfig(({ mode }) => {
           panel: resolve(__dirname, "panel.html"),
           popup: resolve(__dirname, "popup.html"),
           options: resolve(__dirname, "options.html"),
+          before: resolve(__dirname, "before.html"),
+          canvas: resolve(__dirname, "canvas.html"),
           "design-system": resolve(__dirname, "design-system.html"),
           "background/service-worker": resolve(
             __dirname,

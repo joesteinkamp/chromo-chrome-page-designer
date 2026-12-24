@@ -4,6 +4,12 @@
 
 ### Added
 
+- **Agents that change real code.** Run the `chromo` companion in a project to prompt Claude Code, Codex, Cursor, Grok Build, Antigravity or any ACP agent from the side panel, with file diffs and undo for each change.
+- **Before and After.** Agents work in a separate copy of the project with its own server. Hold B on the page to see it as it was, then Keep or Discard.
+- **Canvas.** Pages from real tabs side by side as static pictures that update after agent changes, plus frames, shapes, a pen, auto layout, linked copies, SVG and `.pen` import, saved elements and **Build this**. Saved as `design/*.canvas.json`.
+- **Variants.** Up to three versions from one or several agents, on their own servers or one at a time, with **Use this**, **Tweak** and borrowing from another variant.
+- **Comments** pinned to elements or designs on local and deployed sites, shared through a separate Git branch or a file, with **Fix this**.
+- Component names and source places for React 19, Svelte 5, Astro and Angular (names only).
 - Comprehensive documentation for the **Agent Sync (MCP)** feature in `README.md` (detailing the architecture, setup process for clients like Claude Code, available tools, and local development/relay configuration).
 - Multi-shadow effects list: stack drop and inset shadows with per-layer color/X/Y/blur/spread controls and add/remove.
 - Background (backdrop) blur slider beside Layer blur; blend-mode menu including plus-lighter in the section now named Appearance; italic toggle in Typography.

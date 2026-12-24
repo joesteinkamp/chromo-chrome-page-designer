@@ -12,13 +12,15 @@ A Chrome extension (Manifest V3) called **Page Designer** that lets non-technica
 npm run build      # Build extension to dist/
 npm run dev        # Build in watch mode
 npm run typecheck  # TypeScript type checking (no emit)
+cd companion && npm test   # Build and test the companion
+node e2e/<name>.mjs        # Browser tests; build both first, see e2e/README.md
 ```
 
 To test: load `dist/` as an unpacked extension in `chrome://extensions` (enable Developer Mode).
 
 ## Architecture
 
-Five execution contexts, each a separate Vite entry point:
+Separate Vite entry points:
 
 | Context | Entry | Runtime | Notes |
 |---|---|---|---|
@@ -26,6 +28,8 @@ Five execution contexts, each a separate Vite entry point:
 | **Side Panel** | `src/panel/index.tsx` | Chrome Side Panel API | React app. Figma-like property inspector. Communicates with content script via `chrome.runtime.sendMessage`. |
 | **Background Worker** | `src/background/service-worker.ts` | Service worker | Message relay between content script and side panel. Handles storage, AI API calls, screenshots. |
 | **Popup** | `src/popup/index.tsx` | Browser action popup | Minimal — just opens side panel. |
+| **Canvas** | `src/canvas/index.tsx` | Extension page | React app. Pages as static snapshots plus editable designs. State in `store.ts`, geometry in `geometry.ts`. |
+| **Before** | `src/before/index.ts` | Extension page in an iframe | Shows the stored Before snapshot while B is held. |
 | **Options** | `src/options/index.tsx` | Options page | API key and preferences (Phase 5). |
 
 ### Communication Flow
@@ -37,6 +41,14 @@ Content Script ←→ Background Worker ←→ Side Panel
 ```
 
 All cross-context messages use the discriminated union type in `src/shared/messages.ts`. Content script sends `ELEMENT_SELECTED` with computed styles; side panel sends `APPLY_STYLE` back.
+
+### v2: companion, canvas, comments
+
+- `companion/` is the Node program run in the user's project. It runs agents, worktrees, dev servers, the canvas file and Git comments. Its pure modules (`canvas-model`, `comments-model`, `protocol`) are imported by the extension too.
+- `src/shared/app.ts` defines calls between extension pages and the worker (`app()`, `rpc()` for the companion). `messages.ts` is only for page editing. Web pages may call only handlers registered with `fromPages`.
+- `src/background/tab-pool.ts` owns the hidden tabs. Hidden tabs run no animation frames (`settle-shim.ts` helps), and Chrome freezes them in a collapsed group unless they hold a lock (`awake` in `v2.ts`).
+- Snapshots of deployed sites are never stored, and form values there are always masked (`serializer.ts`).
+- `data-pd-id` values are only valid for one page load (`session`). Otherwise find elements again with `shared/fingerprint.ts`.
 
 ### Key Design Decisions
 
@@ -66,4 +78,8 @@ src/panel/           # Side panel React app — property inspector, change log
 src/background/      # Service worker — message relay, storage, AI, screenshots
 src/popup/           # Popup (React) — opens side panel
 src/options/         # Options page (React) — API key config
+src/agent/           # Agent, setup and comment panels, shared by side panel and canvas
+src/canvas/          # Canvas page
+companion/           # The `chromo` command
+e2e/                 # Browser tests
 ```

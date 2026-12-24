@@ -9,8 +9,15 @@ import { AgentSyncSection, type AgentSyncStatus } from "./components/AgentSyncSe
 import { exportAsSummary, type ComponentContext } from "../shared/export";
 import type { Change } from "../shared/types";
 import type { Message } from "../shared/messages";
+import { AgentPanel, type AgentTarget } from "../agent/AgentPanel";
+import { Comments } from "../agent/Comments";
+import { useCompanion } from "../agent/store";
+import { app } from "../shared/app";
+import { pathOf } from "../shared/urls";
 
 type Tab = "design" | "changes";
+type View = "edit" | "agent" | "comments";
+const VIEWS: Array<[View, string]> = [["edit", "Edit"], ["agent", "Agent"], ["comments", "Comments"]];
 
 /** Viewport presets for responsive editing (CSS px) */
 const VIEWPORT_PRESETS = [
@@ -33,10 +40,17 @@ export function App() {
     chrome.runtime.sendMessage({ type: "REMOVE_AUTO_LAYOUT" } satisfies Message);
   }, []);
   const [activeTab, setActiveTab] = useState<Tab>("design");
+  const [view, setView] = useState<View>("edit");
+  const [seed, setSeed] = useState<{ text: string; key: number; fixing?: string } | undefined>();
+  const companion = useCompanion();
   const [changes, setChanges] = useState<Change[]>([]);
   const [archivedSends, setArchivedSends] = useState<ArchivedSend[]>([]);
   const [canRedo, setCanRedo] = useState(false);
+  const changesRef = useRef<Change[]>([]);
+  changesRef.current = changes;
   const [pageUrl, setPageUrl] = useState("");
+  const pageUrlRef = useRef("");
+  pageUrlRef.current = pageUrl;
   const [editMode, setEditMode] = useState(true);
   const editModeRef = useRef(true);
   const [multiEdit, setMultiEdit] = useState(false);
@@ -178,39 +192,64 @@ export function App() {
       }
     }).catch(() => {});
 
-    // When the user switches tabs, reset to inactive
+    // Edits live in each tab's content script. Switching tabs shows that tab's
+    // own state instead of discarding it.
+    const syncFromTab = async () => {
+      const [state, resp]: any[] = await Promise.all([
+        chrome.runtime.sendMessage({ type: "GET_STATE" } satisfies Message).catch(() => null),
+        chrome.runtime.sendMessage({ type: "GET_CHANGES" } satisfies Message).catch(() => null),
+      ]);
+      const active = Boolean(state?.isActive);
+      setEditMode(active);
+      editModeRef.current = active;
+      setChanges(resp?.changes ?? []);
+      changesRef.current = resp?.changes ?? [];
+      setCanRedo(Boolean(resp?.canRedo));
+    };
+
     const onTabActivated = () => {
-      setEditMode(false);
-      editModeRef.current = false;
       setMultiEdit(false);
       setElementData(null);
-      setChanges([]);
-      setCanRedo(false);
-
-      // Update URL for the new tab
       chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        if (tabs[0]?.url) setPageUrl(tabs[0].url);
+        setPageUrl(tabs[0]?.url ?? "");
       });
+      void syncFromTab();
     };
 
     chrome.tabs.onActivated.addListener(onTabActivated);
 
-    // When the active tab navigates/reloads, clear changes and re-activate
+    // A reload replaces the content script, and with it the page's drafts.
+    // Hold them across the reload and replay once the page is back. A real
+    // navigation starts clean.
+    let held: { url: string; changes: Change[] } | null = null;
     const onTabUpdated = (tabId: number, changeInfo: chrome.tabs.TabChangeInfo) => {
       chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        if (tabs[0]?.id !== tabId) return;
+        const tab = tabs[0];
+        if (tab?.id !== tabId) return;
 
         if (changeInfo.status === "loading") {
-          // Page is reloading — clear changes and selection
-          setChanges([]);
-          setCanRedo(false);
+          const url = (tab.url ?? "").replace(/#.*$/, "");
+          const sameUrl = !changeInfo.url || changeInfo.url.replace(/#.*$/, "") === pageUrlRef.current.replace(/#.*$/, "");
+          if (sameUrl && changesRef.current.length > 0) {
+            held = { url, changes: changesRef.current };
+          } else if (!sameUrl) {
+            held = null;
+            setChanges([]);
+            setCanRedo(false);
+          }
           setElementData(null);
-          if (tabs[0].url) setPageUrl(tabs[0].url);
+          if (tab.url) setPageUrl(tab.url);
         }
 
         if (changeInfo.status === "complete" && editModeRef.current) {
-          // Page finished loading — re-activate if edit mode is on
+          const replay = held;
+          held = null;
           chrome.runtime.sendMessage({ type: "ACTIVATE" } satisfies Message).catch(() => {});
+          if (replay && replay.url === (tab.url ?? "").replace(/#.*$/, "")) {
+            chrome.runtime
+              .sendMessage({ type: "REPLAY_CHANGES", changes: replay.changes } satisfies Message)
+              .catch(() => {});
+          }
         }
       });
     };
@@ -387,6 +426,24 @@ export function App() {
     },
   ];
 
+  const onCanvas = pageUrl.startsWith(chrome.runtime.getURL("canvas.html"));
+  const component = elementData?.componentInfo;
+  const target: AgentTarget = {
+    label: elementData ? component?.componentName ?? elementData.breadcrumbTrail?.[elementData.breadcrumbTrail.length - 1]?.label ?? elementData.tag : undefined,
+    drafts: changes.length,
+    route: pageUrl ? pathOf(pageUrl) : "/",
+    context: async () => ({
+      url: pageUrl.replace(/[?#].*$/, ""),
+      selector: elementData?.selector,
+      component: component?.componentName ?? undefined,
+      hierarchy: component?.componentHierarchy,
+      source: component?.sourceFile ? `${component.sourceFile}${component.sourceLine ? `:${component.sourceLine}` : ""}` : undefined,
+      html: elementData?.outerHTML,
+      styles: elementData?.computedStyles,
+      changes: changes.length ? exportAsSummary(pageUrl, changes, undefined, componentMapRef.current) : undefined,
+    }),
+  };
+
   return (
     <div className="pd-panel">
       <header className="pd-panel__header">
@@ -435,6 +492,7 @@ export function App() {
         </div>
 
         <div className="pd-panel__header-right">
+          <button className="pd-panel__canvas-btn" onClick={() => void app("canvas.open", {})} title="See your pages side by side">Canvas</button>
           <div className="pd-panel__send-wrap" ref={sendMenuRef}>
             <button
               className={`pd-panel__send-btn ${changes.length === 0 ? "pd-panel__send-btn--disabled" : ""}`}
@@ -463,6 +521,12 @@ export function App() {
         </div>
       </header>
 
+      <nav className="pd-panel__tabs" aria-label="Panel sections">
+        {VIEWS.map(([id, label]) => (
+          <button key={id} aria-current={view === id} className={`pd-panel__tab ${view === id ? "pd-panel__tab--active" : ""}`} onClick={() => setView(id)}>{label}</button>
+        ))}
+      </nav>
+
       {responsiveBarOpen && (
       <div className="pd-panel__viewport-bar">
         {VIEWPORT_PRESETS.map((preset) => (
@@ -490,7 +554,10 @@ export function App() {
       </div>
       )}
 
-      <div className="pd-panel__body">
+      {view === "agent" && <div className="pd-panel__view">{onCanvas ? <p className="ag-pad ag-dim">Use the panel on the canvas to prompt agents about pages and designs there.</p> : <AgentPanel c={companion} target={target} seed={seed} />}</div>}
+      {view === "comments" && <div className="pd-panel__view pd-panel__view--scroll"><Comments key={pageUrl} url={pageUrl || undefined} canFix={companion.project !== null && companion.project.mode !== "none"} onFix={(f) => { setSeed({ text: f.text, key: Date.now(), fixing: f.thread.id }); setView("agent"); void app("comments.reveal", { thread: f.thread.id }).catch(() => {}); }} /></div>}
+
+      <div className="pd-panel__body" hidden={view !== "edit"}>
         {elementData || changes.length > 0 ? (
           <>
             {elementData && (
@@ -541,7 +608,7 @@ export function App() {
           </>
         ) : (
           <div className="pd-panel__empty">
-            {injectionFailed && (
+            {injectionFailed && !onCanvas && (
               <div className="pd-panel__injection-banner">
                 <div className="pd-panel__injection-banner-text">
                   Cannot access this page. Click the extension icon in the toolbar to grant access, then toggle edit mode on.
@@ -658,7 +725,7 @@ export function App() {
           </div>
         )}
       </div>
-      <AgentSyncSection syncStatus={agentSyncStatus} />
+      {view === "edit" && <AgentSyncSection syncStatus={agentSyncStatus} />}
     </div>
   );
 }

@@ -1,0 +1,16 @@
+{
+  "name": "chromo",
+  "version": "0.3.0",
+  "description": "Companion for the Page Designer Chrome extension. Runs your installed coding agents against your project.",
+  "type": "module",
+  "bin": { "chromo": "dist/cli.js" },
+  "files": ["dist"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test --test-force-exit --test-timeout=30000 --test-concurrency=4 test/*.test.mjs"
+  },
+  "dependencies": { "ws": "^8.18.0" },
+  "devDependencies": { "@types/node": "^22.0.0", "@types/ws": "^8.5.12", "typescript": "^5.6.3" }
+}

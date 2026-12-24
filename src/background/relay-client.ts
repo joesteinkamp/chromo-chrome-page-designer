@@ -10,9 +10,10 @@ import type { ComponentContext } from "../shared/export";
 export interface RelayStateUpdate {
   pageUrl: string;
   pageTitle: string;
-  selectedElement: ElementData | null;
-  changes: Change[];
-  componentMap: Record<string, ComponentContext>;
+  /** Omitted fields are left unchanged on the relay */
+  selectedElement?: ElementData | null;
+  changes?: Change[];
+  componentMap?: Record<string, ComponentContext>;
 }
 
 export interface RelayCommand {
@@ -33,7 +34,11 @@ let commandHandler: ((cmd: RelayCommand) => void) | null = null;
 let connectionListeners: Array<(connected: boolean) => void> = [];
 
 const MAX_RECONNECT_DELAY = 8000;
-const PING_INTERVAL = 30_000;
+/** Under the 30s worker idle limit: WebSocket traffic resets that timer (Chrome 116+). */
+const PING_INTERVAL = 20_000;
+/** Wakes the worker to reconnect if it was killed anyway. 30s is Chrome's minimum. */
+const RECONNECT_ALARM = "pdRelayReconnect";
+const ENABLED_KEY = "relayEnabled";
 // Production relay — hosted by extension publisher, no user config needed.
 // For local development, override via chrome.storage.sync key "relayUrlOverride".
 const RELAY_URL = "wss://chromo-relay.designknowledgebase.com";
@@ -43,6 +48,8 @@ const RELAY_URL = "wss://chromo-relay.designknowledgebase.com";
 /** Start the relay connection */
 export async function initRelay(): Promise<void> {
   intentionallyStopped = false;
+  await chrome.storage.local.set({ [ENABLED_KEY]: true });
+  await chrome.alarms.create(RECONNECT_ALARM, { periodInMinutes: 0.5 });
   const id = await getUserId();
   const baseUrl = await getRelayBaseUrl();
   connect(`${baseUrl}/ws?id=${id}`);
@@ -51,8 +58,22 @@ export async function initRelay(): Promise<void> {
 /** Stop the relay connection */
 export async function stopRelay(): Promise<void> {
   intentionallyStopped = true;
+  await chrome.storage.local.set({ [ENABLED_KEY]: false });
+  await chrome.alarms.clear(RECONNECT_ALARM);
   cleanup();
 }
+
+/** Reconnect after a worker restart if sync was on. Safe to call repeatedly. */
+export async function resumeRelay(): Promise<void> {
+  if (ws && ws.readyState <= WebSocket.OPEN) return;
+  const stored = await chrome.storage.local.get(ENABLED_KEY);
+  if (stored[ENABLED_KEY]) await initRelay();
+}
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === RECONNECT_ALARM) void resumeRelay();
+});
+void resumeRelay();
 
 /** Whether the relay WebSocket is currently connected */
 export function isRelayConnected(): boolean {
@@ -68,32 +89,26 @@ export async function getRelayEndpoint(): Promise<string> {
   return `${httpBase}/mcp/${id}`;
 }
 
-/** Get or generate the stable user ID */
+/**
+ * Get or generate this device's relay ID. It is the relay's only credential,
+ * so it is random (128 bits) and stored per device: a synced ID would make two
+ * signed-in browsers keep replacing each other's connection.
+ */
 export async function getUserId(): Promise<string> {
   if (userId) return userId;
-
-  const result = await chrome.storage.sync.get("relayUserId");
-  if (result.relayUserId) {
-    userId = result.relayUserId;
-    return userId!;
-  }
-
-  // Generate 8-char alphanumeric ID
-  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-  let id = "";
-  for (let i = 0; i < 8; i++) {
-    id += chars[Math.floor(Math.random() * chars.length)];
-  }
-  userId = id;
-  await chrome.storage.sync.set({ relayUserId: id });
-  return id;
+  const result = await chrome.storage.local.get("relayDeviceId");
+  if (result.relayDeviceId) return (userId = result.relayDeviceId as string);
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const id = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  await chrome.storage.local.set({ relayDeviceId: id });
+  return (userId = id);
 }
 
 /** Push a state update to the relay server */
 export function pushStateUpdate(data: RelayStateUpdate): void {
   if (!connected || !ws || ws.readyState !== WebSocket.OPEN) return;
   try {
-    ws.send(JSON.stringify({ type: "state_update", ...data }));
+    ws.send(JSON.stringify({ type: "state_update", data }));
   } catch {
     // WebSocket may have closed between the check and the send
   }

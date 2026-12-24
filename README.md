@@ -48,6 +48,60 @@ npm run typecheck  # TypeScript type checking
 
 After making changes, go to `chrome://extensions` and click the refresh icon on the Page Designer card to reload.
 
+## Edit code, compare and design with agents (v2)
+
+The extension works on its own for visual edits. To have a coding agent change your real code, also run the companion in your project folder.
+
+### 1. Install the companion
+
+It is not on npm yet, so run it from this repository:
+
+```bash
+cd companion && npm install && npm run build && npm link
+```
+
+Then, in your project folder:
+
+```bash
+chromo
+```
+
+It prints a pairing code. Paste it in the **Agent** tab of the side panel. You only do this once. Once the package is published, `npx chromo` does the same without this step.
+
+You need Node 20 or later and at least one agent installed and signed in: Claude Code, Codex, Cursor, Grok Build or Antigravity. You can also add any agent that speaks ACP. The companion runs those programs as they are. It never reads your logins.
+
+### 2. Start a session
+
+- **Before and After** makes a separate copy of your project (a Git worktree) with its own server. Agents work there. Hold **B** on the page to see it as it was. **Keep changes** adds the result to your project, uncommitted. **Discard** deletes it.
+- **In place** edits your files directly. Use it for fixed ports and Docker. Each change can be undone.
+
+### 3. Use the canvas
+
+Choose **Canvas** in the side panel to see your pages side by side.
+
+- Pages are pictures of real tabs, with your sign-in. Zooming or resizing never changes their layout. They update after an agent changes the code.
+- Click an element to inspect it or prompt about it. Double-click to open the real tab and edit.
+- Press **F** to draw a frame, then **Build this** to turn it into code. Shapes, text, a pen, auto layout, images, and SVG and `.pen` import are there too.
+- Ask for 2 or 3 variants, even from different agents, and pick one with **Use this**.
+- The canvas is saved in `design/*.canvas.json`. People and agents can both edit it.
+
+### 4. Comment on a deployed site
+
+Add `/chromo.json` to the site:
+
+```json
+{ "chromo": 1, "repo": "https://github.com/you/app.git", "canvas": "design/home.canvas.json", "canvasUrl": "/chromo/home.json" }
+```
+
+People with access to the repository share comments through a separate `chromo/comments` branch. Reviewers with only the extension can comment and export a file. `canvasUrl` is optional. Publish the canvas there only if they should see it. Mark anything private with `data-chromo-mask`, and it is left out of every picture.
+
+### Known limits
+
+- Tested with real edits: Claude Code and Codex. Cursor, Grok Build and Antigravity are built but not yet tested with a real edit.
+- Comment sync was tested with a local Git server, not GitHub or GitLab.
+- Pages behind a company sign-in were tested only with a small sample site.
+- Video and WebGL show a placeholder on pictures of deployed sites.
+
 ## How to Use
 
 1. Navigate to any webpage
@@ -186,6 +240,9 @@ If you are developing Page Designer or want to self-host the relay server:
    This starts the server on port `3847`.
 
 2. **Configure the Extension to use the Local Relay**:
+   The relay listens on `127.0.0.1` only. A hosted deployment must set `HOST=0.0.0.0`, and only extension
+   versions from 0.3.0 can connect to it (older ones used short IDs, which are now refused).
+
    Since the extension defaults to the production relay, you need to set a local override. Open the extension's Options/Popup page developer console and run:
    ```javascript
    chrome.storage.sync.set({ relayUrlOverride: "ws://localhost:3847" });

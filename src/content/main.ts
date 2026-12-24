@@ -99,7 +99,9 @@ import {
   hasCopiedElement,
   hasCopiedStyles,
 } from "./clipboard";
+import { resolveSource } from "./source";
 import type { Message } from "../shared/messages";
+import { initV2 } from "./v2";
 
 let isActive = false;
 let multiEditEnabled = false;
@@ -375,6 +377,7 @@ chrome.runtime.onMessage.addListener(
           selectElementDirectly(target);
           onElementSelected(target);
         }
+        sendResponse({ found: !!target });
         break;
       }
 
@@ -1050,6 +1053,14 @@ function sendElementData(element: Element): void {
     data,
   } satisfies Message);
 
+  // React 19 only exposes a compiled location, and Astro removes its hints.
+  // Look those up without waiting, and resend if this element is still selected.
+  void resolveSource(element, data.componentInfo).then((more) => {
+    if (!more || getSelectedElement() !== element || getMultiSelectedElements().length > 1) return;
+    data.componentInfo = { ...data.componentInfo!, ...more };
+    safeSendMessage({ type: "ELEMENT_SELECTED", data } satisfies Message);
+  });
+
   // With a live multi-selection, follow up with the merged view so the panel
   // keeps its "Mixed" placeholders and N-selected badge after every edit —
   // a plain ELEMENT_SELECTED alone would flip it to single-select while the
@@ -1147,3 +1158,11 @@ function duplicateElement(element: HTMLElement): HTMLElement | null {
   recordDuplicateChange(element, clone);
   return clone;
 }
+
+initV2({
+  select: (el) => {
+    if (!isActive) activate();
+    selectElementDirectly(el);
+    onElementSelected(el);
+  },
+});

@@ -70,11 +70,13 @@ export interface ElementData {
   }>;
   /** Component info from framework detection (React/Vue/Svelte) */
   componentInfo?: {
-    framework: "react" | "vue" | "svelte" | null;
+    framework: "react" | "vue" | "svelte" | "angular" | "astro" | null;
     componentName: string | null;
     componentHierarchy: string[];
     sourceFile: string | null;
     sourceLine: number | null;
+    /** Compiled location still to be mapped to source (React 19) */
+    sourceFrame?: { url: string; line: number; column: number };
     props?: Array<{
       name: string;
       value: string | number | boolean | null;

@@ -1,65 +1,59 @@
 /**
- * Storage helpers — save and load edits per URL using chrome.storage.local.
+ * Storage helpers — save and load edits using chrome.storage.local.
+ * Keys preserve path case (/Docs and /docs are different routes) and can be
+ * scoped to a workspace so Before, After and each variant keep separate edits
+ * even when they share a URL.
  */
 
 import type { Change } from "../shared/types";
 
 const STORAGE_PREFIX = "pd_edits_";
 
-/** Save changes for a URL */
-export async function saveEdits(url: string, changes: Change[]): Promise<void> {
-  const key = STORAGE_PREFIX + normalizeUrl(url);
+export function editsKey(url: string, scope = ""): string {
+  return STORAGE_PREFIX + (scope ? `${scope}|` : "") + normalizeUrl(url);
+}
+
+export async function saveEdits(url: string, changes: Change[], scope = ""): Promise<void> {
   await chrome.storage.local.set({
-    [key]: {
-      url,
-      changes,
-      savedAt: Date.now(),
-    },
+    [editsKey(url, scope)]: { url, scope, changes, savedAt: Date.now() },
   });
 }
 
-/** Load saved changes for a URL */
-export async function loadEdits(url: string): Promise<Change[] | null> {
-  const key = STORAGE_PREFIX + normalizeUrl(url);
-  const result = await chrome.storage.local.get(key);
-  const data = result[key];
-  if (data && Array.isArray(data.changes)) {
-    return data.changes;
+export async function loadEdits(url: string, scope = ""): Promise<Change[] | null> {
+  const key = editsKey(url, scope);
+  // Edits saved before v0.3 used a fully lowercased key.
+  const legacy = STORAGE_PREFIX + normalizeUrl(url).toLowerCase();
+  const result = await chrome.storage.local.get(scope ? [key] : [key, legacy]);
+  let data = result[key];
+  // Only adopt a legacy entry saved from this exact route, not a case variant.
+  if (!data && !scope && result[legacy] && normalizeUrl(result[legacy].url) === normalizeUrl(url)) {
+    data = result[legacy];
   }
-  return null;
+  return data && Array.isArray(data.changes) ? data.changes : null;
 }
 
-/** Delete saved changes for a URL */
-export async function deleteEdits(url: string): Promise<void> {
-  const key = STORAGE_PREFIX + normalizeUrl(url);
-  await chrome.storage.local.remove(key);
+export async function deleteEdits(url: string, scope = ""): Promise<void> {
+  await chrome.storage.local.remove(editsKey(url, scope));
 }
 
-/** Check if a URL has saved edits */
-export async function hasSavedEdits(url: string): Promise<boolean> {
-  const changes = await loadEdits(url);
+export async function hasSavedEdits(url: string, scope = ""): Promise<boolean> {
+  const changes = await loadEdits(url, scope);
   return changes !== null && changes.length > 0;
 }
 
-/** List all URLs with saved edits */
 export async function listSavedUrls(): Promise<string[]> {
   const all = await chrome.storage.local.get(null);
-  const urls: string[] = [];
-  for (const [key, value] of Object.entries(all)) {
-    if (key.startsWith(STORAGE_PREFIX) && value?.url) {
-      urls.push(value.url);
-    }
-  }
-  return urls;
+  return Object.entries(all)
+    .filter(([key, value]) => key.startsWith(STORAGE_PREFIX) && value?.url)
+    .map(([, value]) => value.url);
 }
 
-/** Normalize URL for storage key (strip hash, trailing slash) */
-function normalizeUrl(url: string): string {
+/** Strip hash and trailing slash. Origins are case-insensitive; paths are not. */
+export function normalizeUrl(url: string): string {
   try {
     const u = new URL(url);
-    // Remove hash and trailing slash
-    return (u.origin + u.pathname.replace(/\/$/, "") + u.search).toLowerCase();
+    return u.origin + u.pathname.replace(/\/$/, "") + u.search;
   } catch {
-    return url.toLowerCase();
+    return url;
   }
 }

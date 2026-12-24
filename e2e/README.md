@@ -1,0 +1,22 @@
+# Browser tests
+
+Each script starts its own Chrome, project and server, prints `ok` or `FAIL` per check, and stops within about a minute. They can run at the same time.
+
+```bash
+npm run build && (cd companion && npm install && npm run build)
+export CHROMO_CHROME="/path/to/Google Chrome for Testing"   # regular Chrome cannot load unpacked extensions from the command line
+node e2e/canvas-pages.mjs
+```
+
+| Script | Covers |
+|---|---|
+| `snapshots`, `frozen` | Page pictures, privacy, hidden tabs |
+| `session worktree`, `session inplace` | Before and After, drafts, Keep |
+| `panel`, `comments` | Side panel, pins, Git and file sharing |
+| `canvas-pages`, `canvas-design`, `canvas-site`, `canvas-scale` | Canvas |
+| `canvas-variants servers`, `canvas-variants one-at-a-time` | Variants |
+| `relay` | Agent Sync relay |
+| `foundations` | Needs `CHROMO_APPS`: a folder with Vite apps `react` and `svelte` |
+| `adapters` | Needs `CHROMO_ADAPTERS`: a folder with apps `astro` and `ng` |
+
+Set `SHOTS=<folder>` to save screenshots.

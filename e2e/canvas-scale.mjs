@@ -1,0 +1,23 @@
+// Twenty pages: panning stays smooth, screens off view hold no frame, live tabs stay few.
+import { browser, canvas, check, deadline, finish, project, session, sleep } from "./util.mjs";
+deadline(75_000);
+const cards = Array.from({ length: 300 }, (_, i) => `<div class="c"><b>Card ${i}</b><p>Some words about this item.</p></div>`).join("");
+const pages = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`p${i}.html`, `<style>body{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.c{box-shadow:0 2px 8px #0003;border-radius:8px;padding:12px}</style><h1>Page ${i}</h1>${cards}`]));
+const doc = JSON.stringify({ version: 1, name: "Big", nodes: Array.from({ length: 20 }, (_, i) => ({ id: `n${i}`, type: "page", route: `/p${i}`, x: (i % 5) * 1600, y: Math.floor(i / 5) * 1100 })) });
+const [p, b] = await Promise.all([project({ ...pages, "design/home.canvas.json": doc }), browser()]);
+const c = await canvas(b), { ui } = c, t0 = Date.now();
+await session(ui, p.code);
+await ui.eval(() => wait(async () => !!document.querySelector(".cv-screen"))); await ui.eval(() => press("Fit"));
+const n = await ui.eval(() => wait(async () => { const k = document.querySelectorAll(".cv-screen iframe").length; return k >= 20 && k; }, 45000));
+check(`all 20 pages draw (${((Date.now() - t0) / 1000).toFixed(1)} s with sign-in and server start)`, n === 20, await ui.eval(() => document.querySelectorAll(".cv-screen iframe").length));
+const tabs = await b.sw.eval(async () => (await chrome.tabs.query({ url: "http://localhost/*" })).length);
+check("at most 7 live tabs", tabs <= 7, tabs); await sleep(500); await c.shot("s1-twenty");
+const pan = () => ui.eval(async () => { const el = document.querySelector(".cv-stage"), d = []; let last = performance.now(); for (let i = 0; i < 90; i++) { el.dispatchEvent(new WheelEvent("wheel", { deltaX: i % 60 < 30 ? 20 : -20, deltaY: 6, bubbles: true, cancelable: true })); await new Promise(requestAnimationFrame); const t = performance.now(); d.push(t - last); last = t; } d.sort((a, b) => a - b); return { median: +d[45].toFixed(1), p95: +d[85].toFixed(1) }; });
+const far = await pan(); console.log("pan, zoomed out", far); check("panning 20 pages stays smooth", far.median < 20 && far.p95 < 50, far);
+await ui.eval(() => press("Fit"));
+await ui.eval(() => document.querySelectorAll(".cv-zoom button")[1].click()); await sleep(600);
+const near = await ui.eval(() => document.querySelectorAll(".cv-screen iframe").length);
+check("zoomed in, screens far from view drop their frames", near < 12, near);
+console.log("pan, 100%", await pan());
+check("no page errors", !c.errs.length, c.errs);
+await b.close(); await p.stop(); finish();

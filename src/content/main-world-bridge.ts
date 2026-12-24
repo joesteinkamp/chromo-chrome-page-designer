@@ -181,6 +181,46 @@
     return enums;
   }
 
+  /** Angular and Astro, in development builds. */
+  function detectOther(el: Element, result: any) {
+    var ng = (window as any).ng;
+    if (ng && typeof ng.getOwningComponent === "function") {
+      try {
+        var c = ng.getComponent(el) || ng.getOwningComponent(el);
+        for (var i = 0; c && i < 30; i++) {
+          var name = c.constructor && c.constructor.name;
+          // Dev bundles prefix class names with an underscore.
+          if (name) result.componentHierarchy.push(String(name).replace(/^_/, ""));
+          c = ng.getOwningComponent(c);
+        }
+        if (result.componentHierarchy.length) { result.framework = "angular"; result.componentName = result.componentHierarchy[0]; }
+      } catch (e) { /* not an Angular element */ }
+    }
+    var astro = !result.framework && el.closest("[data-astro-source-file]");
+    if (astro) {
+      result.framework = "astro";
+      var m = String(astro.getAttribute("data-astro-source-file")).match(/([^\\/]+)\.\w+$/);
+      if (m) { result.componentName = m[1]; result.componentHierarchy = [m[1]]; }
+    }
+  }
+
+  /** Places written into the HTML by Astro, Angular and common inspector plugins. */
+  function sourceFromAttributes(el: Element, result: any) {
+    var host = el.closest("[data-astro-source-file],[data-ng-source-location],[data-v-inspector],[data-inspector-relative-path],[data-source-loc]");
+    if (!host) return;
+    var file = host.getAttribute("data-astro-source-file") || host.getAttribute("data-inspector-relative-path");
+    var line = host.getAttribute("data-astro-source-loc") || host.getAttribute("data-inspector-line");
+    if (!file) {
+      // "src/App.vue:12:3" or Angular's "src/app.html@o:10,l:12,c:3"
+      var at = host.getAttribute("data-v-inspector") || host.getAttribute("data-source-loc") || host.getAttribute("data-ng-source-location") || "";
+      var m = at.match(/^(.+?)(?:@o:\d+,l:(\d+),c:\d+|:(\d+)(?::\d+)?)$/);
+      if (!m) return;
+      file = m[1]; line = m[2] || m[3];
+    }
+    result.sourceFile = file;
+    result.sourceLine = parseInt(line || "", 10) || null;
+  }
+
   // --- Detect & extract component info ---
   document.documentElement.addEventListener("__pd-detect", function () {
     var el = document.querySelector("[data-pd-detect]");
@@ -192,6 +232,7 @@
       componentHierarchy: [] as string[],
       sourceFile: null as string | null,
       sourceLine: null as number | null,
+      sourceStack: null as string | null,
       props: [] as Array<{
         name: string;
         value: string | number | boolean | null;
@@ -221,6 +262,12 @@
       });
       if (fiberKey) {
         var fiber = (el as any)[fiberKey];
+        // React 19: `_debugSource` is gone. Each fiber instead keeps the stack
+        // captured where its JSX was written; the host fiber's own stack is
+        // the most exact location for this element.
+        if (fiber && fiber._debugStack) {
+          result.sourceStack = String(fiber._debugStack.stack || fiber._debugStack);
+        }
         var current = fiber ? fiber.return : null;
         var foundFirst = false;
         while (current) {
@@ -242,6 +289,17 @@
             }
           }
           current = current.return;
+        }
+        // Server Components have no client fiber, but React 19 dev builds
+        // record them as owners: { name, owner, ... }.
+        var owner = fiber && fiber._debugOwner;
+        while (owner) {
+          var ownerName = typeof owner.name === "string" ? owner.name : getComponentName(owner);
+          if (ownerName && result.componentHierarchy.indexOf(ownerName) === -1 && !INTERNAL_RE.test(ownerName)) {
+            result.componentHierarchy.push(ownerName);
+            if (!result.componentName) result.componentName = ownerName;
+          }
+          owner = owner._debugOwner || owner.owner;
         }
       }
     } else if (isVue3) {
@@ -354,6 +412,11 @@
             result.componentHierarchy = [m[1]];
           }
         }
+        // Svelte 5 dev builds chain the enclosing components and blocks.
+        for (var p5 = meta && meta.parent; p5; p5 = p5.parent) {
+          var pm = p5.file && String(p5.file).match(/([^\\/]+)\.svelte$/);
+          if (pm && result.componentHierarchy.indexOf(pm[1]) === -1) result.componentHierarchy.push(pm[1]);
+        }
         var svelteComp = (el as any).__svelte_component || (el as any).__s;
         if (svelteComp && svelteComp.$$) {
           var svelteProps = svelteComp.$$.props;
@@ -382,6 +445,8 @@
       }
     }
 
+    if (!result.framework) detectOther(el, result);
+    if (!result.sourceFile) sourceFromAttributes(el, result);
     el.setAttribute("data-pd-detect-result", JSON.stringify(result));
   });
 

@@ -172,7 +172,7 @@ export function ElementInfo({ data, multiEdit, onToggleMultiEdit, multiSelectCou
       {data.componentInfo?.componentName && (
         <div className="pd-element-info__component">
           <span className="pd-element-info__component-badge">
-            {data.componentInfo.framework === "react" ? "React" : data.componentInfo.framework === "vue" ? "Vue" : "Svelte"}
+            {{ react: "React", vue: "Vue", svelte: "Svelte", angular: "Angular", astro: "Astro" }[data.componentInfo.framework ?? "react"]}
           </span>
           <span className="pd-element-info__component-name">
             {"<"}{data.componentInfo.componentName}{">"}

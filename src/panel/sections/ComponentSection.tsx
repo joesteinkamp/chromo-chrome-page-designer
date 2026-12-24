@@ -29,7 +29,7 @@ export const ComponentSection: React.FC<ComponentSectionProps> = ({
       propValue: string | number | boolean | null,
       propType: "string" | "number" | "boolean" | "null"
     ) => {
-      if (!framework || !componentName) return;
+      if (!framework || framework === "angular" || framework === "astro" || !componentName) return;
       chrome.runtime.sendMessage({
         type: "APPLY_PROP",
         framework,

@@ -70,7 +70,7 @@ export interface ElementData {
   }>;
   /** Component info from framework detection (React/Vue/Svelte) */
   componentInfo?: {
-    framework: "react" | "vue" | "svelte" | null;
+    framework: "react" | "vue" | "svelte" | "angular" | "astro" | null;
     componentName: string | null;
     componentHierarchy: string[];
     sourceFile: string | null;

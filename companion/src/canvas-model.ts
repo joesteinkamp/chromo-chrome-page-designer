@@ -39,6 +39,8 @@ export interface CanvasNode {
   reusable?: boolean;
   /** group: clip children to the first child's shape */
   mask?: boolean;
+  /** group: combine the children's shapes */
+  boolean?: "union" | "subtract" | "intersect" | "exclude";
   /** variants: what each child is a variant of */
   source?: { route: string; selector?: string };
   children?: CanvasNode[];
@@ -69,7 +71,7 @@ export const isContainer = (n: CanvasNode) => CONTAINERS.has(n.type);
 const KEY_ORDER = [
   "version", "name", "allowedOrigins", "nodes",
   "id", "type", "status", "route", "ref", "source", "x", "y", "width", "height",
-  "hidden", "locked", "reusable", "mask", "text", "src", "icon", "d", "viewBox", "style", "context", "overrides", "children",
+  "hidden", "locked", "reusable", "mask", "boolean", "text", "src", "icon", "d", "viewBox", "style", "context", "overrides", "children",
 ];
 
 export class CanvasError extends Error {}

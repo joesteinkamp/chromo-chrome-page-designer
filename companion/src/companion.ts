@@ -7,6 +7,7 @@ import { isSensitive, type AgentSession } from "./agents/types.js";
 import { findNode, walkNodes, type CanvasOp } from "./canvas-model.js";
 import { CanvasStore } from "./canvas-store.js";
 import { CommentStore, checkRepoUrl, explainGitError, gitIdentity, originUrl, sameRepo } from "./comments.js";
+import { projectRoutes } from "./routes.js";
 import { buildPrompt, handoff } from "./prompt.js";
 import type {
   Applied, CompanionEvent, Method, Methods, PageContext, ProjectInfo, SendParams, Thread, Turn, TurnFile, VariantInfo, VariantSet,
@@ -33,7 +34,7 @@ export class Companion {
   private live = new Map<string, Live>();
   private busy = new Map<string, string>();
   private asks = new Map<string, AgentSession>();
-  private sets = new Map<string, VariantSet & { patches: Map<string, string>; shown: string | null; target: string }>();
+  private sets = new Map<string, VariantSet & { patches: Map<string, string>; bases: Map<string, string>; shown: string | null; target: string }>();
   private captures = new Map<string, () => void>();
   private stores = new Map<string, CommentStore>();
   private watchers: FSWatcher[] = [];
@@ -315,7 +316,7 @@ export class Companion {
   // --- Variants ---
 
   private publicSet(id: string): VariantSet {
-    const { patches: _p, shown: _s, target: _t, ...rest } = this.sets.get(id)!;
+    const { patches: _p, bases: _b, shown: _s, target: _t, ...rest } = this.sets.get(id)!;
     return rest;
   }
   private variantsChanged() { this.emit({ event: "variants", data: [...this.sets.keys()].map((id) => this.publicSet(id)) }); }
@@ -329,7 +330,7 @@ export class Companion {
     const id = short();
     const agents = await Promise.all(p.runs.map((r) => this.agents.get(r.agent)));
     const variants: VariantInfo[] = p.runs.map((_r, i) => ({ id: `v${i + 1}`, label: `Variant ${String.fromCharCode(65 + i)}`, agent: agents[i].name, status: "queued", files: [] }));
-    const set = { id, mode: p.mode, route: p.route, selector: p.context?.selector, prompt: p.prompt, variants, patches: new Map<string, string>(), shown: null, target: target.id };
+    const set = { id, mode: p.mode, route: p.route, selector: p.context?.selector, prompt: p.prompt, variants, patches: new Map<string, string>(), bases: new Map<string, string>(), shown: null, target: target.id };
     this.sets.set(id, set);
     this.variantsChanged();
     const text = (i: number) => buildPrompt(
@@ -373,6 +374,12 @@ export class Companion {
       v.files = out.files;
       if (turn.status !== "done") throw new Error(turn.error ?? "Stopped.");
       if (!out.files.length) throw new Error("The agent did not change any files.");
+      const set = this.sets.get(setId);
+      if (set?.mode === "servers") {
+        const base = set.bases.get(v.id) ?? out.before;
+        set.bases.set(v.id, base);
+        set.patches.set(v.id, await w.snapshots.patch(base, out.after));
+      }
       return out;
     } catch (e) {
       v.status = "failed"; v.error = (e as Error).message;
@@ -506,7 +513,10 @@ export class Companion {
     if (v.status === "working" || v.status === "queued") throw new Error("That variant is still being made.");
     const agent = (await this.agents.all()).find((a) => a.name === v.agent);
     if (!agent) throw new Error("That agent is no longer set up.");
-    const run = { agent: agent.id }, text = buildPrompt(p.prompt, undefined);
+    const other = p.from && p.from !== p.variant ? set.patches.get(p.from) : undefined;
+    if (p.from && p.from !== p.variant && !other) throw new Error("The other variant is not ready.");
+    const ideas = other ? `\n\nAnother variant of this design made the changes below. They are not in your files. Borrow from them as asked, and keep the rest of your own version.\n\`\`\`diff\n${other.slice(0, 40_000)}\n\`\`\`` : "";
+    const run = { agent: agent.id }, text = buildPrompt(p.prompt + ideas, undefined);
     if (set.shown) { const r = await this.showVariant({ set: p.set, variant: null }); if (!r.ok) throw new Error("You edited the variant on screen. Undo that first."); }
     if (set.mode === "servers") {
       const w = this.ws.get(v.workspace!);
@@ -540,6 +550,7 @@ export class Companion {
 
   private handlers: { [M in Method]: (p: Methods[M]["params"]) => Promise<Methods[M]["result"]> | Methods[M]["result"] } = {
     "project.info": () => this.info(),
+    "project.routes": () => projectRoutes(this.project, this.servers.get(this.active)?.state.url),
     "agents.list": (p) => this.agents.list(p.refresh),
     "agents.setup": (p) => this.agents.setup(p.id, p.action),
     "agents.cancelSetup": (p) => { this.agents.cancelSetup(p.id); return {}; },

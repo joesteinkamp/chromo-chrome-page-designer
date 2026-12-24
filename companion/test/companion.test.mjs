@@ -86,6 +86,11 @@ test("variants with their own servers: keep one, leave nothing behind", async ()
   assert.match(await (await fetch(v.variants[1].url + "a.css")).text(), /v2/);
   await c.call("variants.captured", { set: set.id, variant: "v2" });
   await assert.rejects(fetch(v.variants[1].url));
+  // Combine ideas: the agent sees the other variant's changes, not its files.
+  await c.call("variants.tweak", { set: set.id, variant: "v1", prompt: "set color:v1 to color:v1b in a.css", from: "v3" });
+  const t = await x.until(() => { const s = x.events.filter((e) => e.event === "variants").at(-1)?.data[0]; const k = s?.variants[0]; return k?.status === "ready" && k.files.length && s; });
+  assert.equal(t.variants[1].status, "ready");
+  assert.ok((await readFile(x.log, "utf8")).split("\n").some((l) => l.includes("+color:v3") && l.includes("Another variant")));
   assert.ok((await c.call("variants.show", { set: set.id, variant: "v2" })).ok);
   assert.ok((await c.call("variants.use", { set: set.id, variant: "v2" })).ok);
   const info = await c.call("project.info");

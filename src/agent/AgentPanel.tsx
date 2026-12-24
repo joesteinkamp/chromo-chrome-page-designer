@@ -219,7 +219,8 @@ function TurnView({ t, thread }: { t: Turn; thread: Thread }) {
 
 function Variants({ set, onCanvas }: { set: VariantSet; onCanvas?: boolean }) {
   const [run, busy, error] = useAction();
-  const [tweak, setTweak] = useState<{ id: string; text: string } | null>(null);
+  const [tweak, setTweak] = useState<{ id: string; text: string; from?: string } | null>(null);
+  const others = (id: string) => set.variants.filter((x) => x.id !== id && (x.status === "ready" || x.status === "applied"));
   const making = set.variants.some((v) => v.status === "queued" || v.status === "working");
   const check = (r: { ok: boolean; conflicts?: string[] }) => { if (!r.ok) throw new Error(`You edited the same lines in ${r.conflicts?.join(", ")}. Nothing was changed.`); };
   return (
@@ -237,7 +238,8 @@ function Variants({ set, onCanvas }: { set: VariantSet; onCanvas?: boolean }) {
                 <button className="ag-btn" onClick={() => setTweak(tweak?.id === v.id ? null : { id: v.id, text: "" })}>Tweak</button>
                 <button className="ag-btn ag-btn--main" disabled={busy || making} onClick={() => run(async () => check(await rpc("variants.use", { set: set.id, variant: v.id })))}>Use this</button></>}
             </div>
-            {tweak?.id === v.id && <form className="ag-row" onSubmit={(e) => { e.preventDefault(); void run(async () => { await rpc("variants.tweak", { set: set.id, variant: v.id, prompt: tweak.text }); setTweak(null); }); }}><input className="ag-input ag-grow" autoFocus aria-label={`Change ${v.label}`} placeholder="What should change?" value={tweak.text} onChange={(e) => setTweak({ ...tweak, text: e.target.value })} /><button className="ag-btn ag-btn--main" disabled={!tweak.text.trim() || busy}>Send</button></form>}
+            {tweak?.id === v.id && <form className="ag-row ag-wrap" onSubmit={(e) => { e.preventDefault(); void run(async () => { await rpc("variants.tweak", { set: set.id, variant: v.id, prompt: tweak.text, from: tweak.from }); setTweak(null); }); }}><input className="ag-input ag-grow" autoFocus aria-label={`Change ${v.label}`} placeholder="What should change?" value={tweak.text} onChange={(e) => setTweak({ ...tweak, text: e.target.value })} /><button className="ag-btn ag-btn--main" disabled={!tweak.text.trim() || busy}>Send</button>
+              {others(v.id).length > 0 && <label className="ag-check">Borrow from<select className="ag-chip" value={tweak.from ?? ""} onChange={(e) => setTweak({ ...tweak, from: e.target.value || undefined })}><option value="">no other variant</option>{others(v.id).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}</form>}
             {v.error && <div className="ag-error">{v.error}</div>}
           </li>
         ))}

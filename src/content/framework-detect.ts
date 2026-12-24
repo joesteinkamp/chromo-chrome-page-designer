@@ -20,8 +20,8 @@ export interface ComponentProp {
 }
 
 export interface ComponentInfo {
-  /** Detected framework: "react", "vue", "svelte", or null */
-  framework: "react" | "vue" | "svelte" | null;
+  /** Angular and Astro give names and source places, but no editable props */
+  framework: "react" | "vue" | "svelte" | "angular" | "astro" | null;
   /** Nearest component name (e.g. "HeroSection", "Button") */
   componentName: string | null;
   /** Component hierarchy from nearest to root (e.g. ["Button", "Header", "App"]) */
@@ -39,7 +39,7 @@ export interface ComponentInfo {
 }
 
 /** Detect which framework (if any) rendered this element */
-export function detectFramework(element: Element): "react" | "vue" | "svelte" | null {
+export function detectFramework(element: Element): ComponentInfo["framework"] {
   const info = extractComponentInfo(element);
   return info.framework;
 }

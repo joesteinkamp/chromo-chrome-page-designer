@@ -10,6 +10,7 @@ import type { PageSnapshot } from "../shared/snapshot";
 const ids = new WeakMap<Element, number>();
 const byId = new Map<number, WeakRef<Element>>();
 let nextId = 1;
+export const session = Math.random().toString(36).slice(2);
 
 function idOf(el: Element): number {
   let id = ids.get(el);
@@ -258,7 +259,7 @@ export async function serializePage(): Promise<PageSnapshot> {
     } catch { /* */ }
   });
   return {
-    url: location.href, title: document.title, html, width: vw, viewportHeight: vh,
+    session, url: location.href, title: document.title, html, width: vw, viewportHeight: vh,
     height: Math.min(Math.max(doc.scrollHeight, document.body?.scrollHeight ?? 0, vh), 20_000),
     routes: [...routes].slice(0, 200), deployed, at: Date.now(),
   };

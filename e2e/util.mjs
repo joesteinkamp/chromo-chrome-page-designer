@@ -104,3 +104,38 @@ export async function visible(b, url) {
     return null;
   }, 6000);
 }
+
+/** Open the canvas and add ways to use it like a person would. */
+export async function canvas(b, query = "", size = { width: 1500, height: 900 }) {
+  await b.sw.eval(async (q) => { await chrome.tabs.create({ url: chrome.runtime.getURL("canvas.html") + q }); }, query);
+  const ui = await b.attach((t) => t.type === "page" && t.url.includes("canvas.html"));
+  const errs = []; await ui.send("Runtime.enable");
+  b.on((m) => { if (m.method === "Runtime.exceptionThrown") errs.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); });
+  await ui.send("Emulation.setDeviceMetricsOverride", { ...size, deviceScaleFactor: 1, mobile: false });
+  await helpers(ui);
+  await ui.eval(() => {
+    window.btn = (t, root = document) => [...root.querySelectorAll("button, summary")].find((x) => (x.textContent.trim() === t || x.getAttribute("aria-label") === t) && !x.disabled && x.offsetParent);
+    window.press = async (t, ms = 8000) => { const x = await wait(async () => btn(t), ms); if (!x) throw new Error(`no button "${t}" in: ${document.querySelector(".cv-right")?.innerText.slice(0, 600)}`); x.click(); await new Promise((r) => setTimeout(r, 40)); };
+    window.fill = async (sel, v) => { const x = await wait(async () => [...document.querySelectorAll(sel)].find((e) => e.offsetParent)); if (!x) throw new Error(`no field ${sel}`); x.focus(); Object.getOwnPropertyDescriptor(Object.getPrototypeOf(x), "value").set.call(x, v); x.dispatchEvent(new Event("input", { bubbles: true })); await new Promise((r) => setTimeout(r, 40)); x.blur(); };
+    window.at = (id, fx = 0.5, fy = 0.5) => { const r = document.querySelector(`[data-node="${id}"]`).getBoundingClientRect(); return { x: r.left + r.width * fx, y: r.top + r.height * fy, w: r.width, h: r.height }; };
+    window.frameDoc = (id) => document.querySelector(`[data-node="${id}"] iframe:last-of-type`)?.contentDocument;
+    window.has = (t, ms) => wait(async () => document.body.innerText.includes(t), ms);
+  });
+  const mouse = (type, x, y, o = {}) => ui.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1, ...o });
+  const click = async (x, y, o = {}) => { await mouse("mouseMoved", x, y, { button: "none", buttons: 0 }); await mouse("mousePressed", x, y, o); await mouse("mouseReleased", x, y, o); await sleep(60); };
+  const drag = async (x, y, x2, y2, o = {}) => { await mouse("mouseMoved", x, y, { button: "none", buttons: 0 }); await mouse("mousePressed", x, y, o); for (let i = 1; i <= 5; i++) await mouse("mouseMoved", x + ((x2 - x) * i) / 5, y + ((y2 - y) * i) / 5, o); await mouse("mouseReleased", x2, y2, o); await sleep(80); };
+  const key = async (k, o = {}) => { const code = o.code ?? (/^[a-z]$/i.test(k) ? `Key${k.toUpperCase()}` : k), vk = o.vk ?? (k.length === 1 ? k.toUpperCase().charCodeAt(0) : { Enter: 13, Escape: 27, Delete: 46, Backspace: 8, ArrowRight: 39, ArrowLeft: 37 }[k]); for (const type of ["rawKeyDown", "keyUp"]) await ui.send("Input.dispatchKeyEvent", { type, key: k, code, windowsVirtualKeyCode: vk, modifiers: o.modifiers ?? 0 }); await sleep(60); };
+  const shot = async (n) => { if (!process.env.SHOTS) return; const fs = await import("node:fs"); fs.mkdirSync(process.env.SHOTS, { recursive: true }); const r = await ui.send("Page.captureScreenshot"); fs.writeFileSync(`${process.env.SHOTS}/${n}.png`, Buffer.from(r.data, "base64")); };
+  return { ui, errs, click, drag, key, shot, mouse };
+}
+
+/** Pair, add the scripted agent, start a session. Run in an extension page. */
+export const session = (ui, code, mode = "worktree") => ui.eval(async (code, fake, mode) => {
+  await app("companion.pair", { code });
+  const l = await rpc("agents.add", { command: "node", args: [fake], label: "Fake" });
+  window.agent = l.find((a) => a.name === "Fake").id;
+  await chrome.storage.local.set({ agentChoice: { choice: { agent }, mode: "full" } });
+  window.info = await rpc("workspace.start", { mode, consent: true });
+  const url = (id) => info.workspaces.find((w) => w.id === id).server.url;
+  return { info, after: url(info.active), before: url("checkout") };
+}, code, FAKE, mode);

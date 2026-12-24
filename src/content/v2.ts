@@ -1,12 +1,13 @@
 /** Page side of the canvas, Before view and review comments. Top frame only. */
 import type { PageContext } from "../../companion/src/protocol";
-import type { Picked } from "../shared/app";
+import { locate } from "../shared/fingerprint";
+import type { PagePick, Picked } from "../shared/app";
 import { exportAsSummary } from "../shared/export";
 import { generateSelector } from "../shared/selector";
-import { resolveFrame } from "../shared/sourcemap";
+import { resolveSource } from "./source";
 import { clearChanges, getChanges, undoAll } from "./change-tracker";
 import { extractElementData, collectPageTokens } from "./style-bridge";
-import { elementById, finishAnimations, mutationCount, serializePage, settle } from "./serializer";
+import { elementById, session, finishAnimations, mutationCount, serializePage, settle } from "./serializer";
 import { holdBefore, setBeforeInfo } from "./before";
 import { pinsCommand } from "./review-pins";
 
@@ -16,11 +17,9 @@ const STYLE_KEYS = ["display", "position", "width", "height", "padding", "margin
 
 export async function contextFor(el: Element): Promise<Picked> {
   const data = extractElementData(el);
+  const more = await Promise.race([resolveSource(el, data.componentInfo), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
+  if (more) data.componentInfo = { ...data.componentInfo!, ...more };
   const c = data.componentInfo;
-  if (c?.sourceFrame) {
-    const src = await Promise.race([resolveFrame(c.sourceFrame).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
-    if (src) { c.sourceFile = src.file; c.sourceLine = src.line; c.sourceFrame = undefined; }
-  }
   const cs = getComputedStyle(el);
   const drafts = getChanges();
   const context: PageContext = {
@@ -36,9 +35,11 @@ export async function contextFor(el: Element): Promise<Picked> {
   return { data, context };
 }
 
-function find(m: { pdId?: number; selector?: string }): Element | null {
-  const el = m.pdId !== undefined ? elementById(m.pdId) : null;
+function find(m: PagePick): Element | null {
+  // Ids restart when a page reloads. An old id would name some other element.
+  const el = m.pdId !== undefined && (!m.session || m.session === session) ? elementById(m.pdId) : null;
   if (el) return el;
+  if (m.fingerprint) return locate(document, m);
   try { return m.selector ? document.querySelector(m.selector) : null; } catch { return null; }
 }
 
@@ -62,6 +63,7 @@ export function initV2(hooks: Hooks): void {
   if (window !== window.top) return;
   const run = async (m: any): Promise<unknown> => {
     switch (m.cmd) {
+      case "awake": stayAwake(); return {};
       case "health": return health();
       case "settle": if (m.first) settle(); else finishAnimations(); return mutationCount();
       case "capture": return serializePage();
@@ -80,4 +82,12 @@ export function initV2(hooks: Hooks): void {
     run(m).then((data) => reply({ data }), (e) => reply({ error: e?.message ?? String(e) }));
     return true;
   });
+}
+
+let awake = false;
+/** A page holding a lock is not frozen by Chrome while its tab group is collapsed. */
+function stayAwake(): void {
+  if (awake || !navigator.locks) return;
+  awake = true;
+  navigator.locks.request(`__pd-awake-${crypto.randomUUID()}`, () => new Promise<void>(() => {})).catch(() => { awake = false; });
 }

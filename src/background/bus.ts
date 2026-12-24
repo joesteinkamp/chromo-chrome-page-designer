@@ -21,7 +21,7 @@ chrome.runtime.onMessage.addListener((m: any, sender, reply) => {
   const trusted = sender.id === chrome.runtime.id && (sender.url ?? "").startsWith(own);
   if (!trusted && !h.fromPages) { reply({ ok: false, error: "Not allowed from a web page." }); return; }
   Promise.resolve().then(() => h.fn(m.params ?? {}, sender)).then(
-    (data) => reply({ ok: true, data: data ?? {} }),
+    (data) => reply({ ok: true, data: data === undefined ? {} : data }),
     (e) => reply({ ok: false, error: e?.message ?? String(e) }),
   );
   return true;

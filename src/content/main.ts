@@ -99,7 +99,7 @@ import {
   hasCopiedElement,
   hasCopiedStyles,
 } from "./clipboard";
-import { resolveFrame } from "../shared/sourcemap";
+import { resolveSource } from "./source";
 import type { Message } from "../shared/messages";
 import { initV2 } from "./v2";
 
@@ -1053,16 +1053,13 @@ function sendElementData(element: Element): void {
     data,
   } satisfies Message);
 
-  // React 19 only exposes a compiled location. Map it to source in the
-  // background and resend if this element is still selected.
-  const frame = data.componentInfo?.sourceFrame;
-  if (frame) {
-    void resolveFrame(frame).then((src) => {
-      if (!src || getSelectedElement() !== element || getMultiSelectedElements().length > 1) return;
-      data.componentInfo = { ...data.componentInfo!, sourceFile: src.file, sourceLine: src.line, sourceFrame: undefined };
-      safeSendMessage({ type: "ELEMENT_SELECTED", data } satisfies Message);
-    });
-  }
+  // React 19 only exposes a compiled location, and Astro removes its hints.
+  // Look those up without waiting, and resend if this element is still selected.
+  void resolveSource(element, data.componentInfo).then((more) => {
+    if (!more || getSelectedElement() !== element || getMultiSelectedElements().length > 1) return;
+    data.componentInfo = { ...data.componentInfo!, ...more };
+    safeSendMessage({ type: "ELEMENT_SELECTED", data } satisfies Message);
+  });
 
   // With a live multi-selection, follow up with the merged view so the panel
   // keeps its "Mixed" placeholders and N-selected badge after every edit —

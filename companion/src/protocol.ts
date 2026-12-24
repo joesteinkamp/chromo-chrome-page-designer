@@ -100,6 +100,8 @@ export type Applied = { ok: true; files: string[] } | { ok: false; conflicts: st
 
 export interface Methods {
   "project.info": { params: {}; result: ProjectInfo };
+  /** Pages found in route files and the sitemap */
+  "project.routes": { params: {}; result: string[] };
   "agents.list": { params: { refresh?: boolean }; result: AgentInfo[] };
   "agents.setup": { params: { id: string; action: "install" | "login" | "update" }; result: { ok: boolean; output: string } };
   "agents.cancelSetup": { params: { id: string }; result: {} };
@@ -123,7 +125,8 @@ export interface Methods {
   "variants.create": { params: { prompt: string; route: string; context?: PageContext; mode: "servers" | "one-at-a-time"; runs: Array<{ agent: string; model?: string; effort?: string }>; permission: PermissionMode; canvas?: string }; result: VariantSet };
   "variants.list": { params: {}; result: VariantSet[] };
   "variants.captured": { params: { set: string; variant: string }; result: {} };
-  "variants.tweak": { params: { set: string; variant: string; prompt: string }; result: {} };
+  /** `from`: another variant whose code changes the agent should borrow from */
+  "variants.tweak": { params: { set: string; variant: string; prompt: string; from?: string }; result: {} };
   "variants.show": { params: { set: string; variant: string | null }; result: Applied };
   "variants.use": { params: { set: string; variant: string }; result: Applied };
   "variants.discard": { params: { set: string }; result: {} };

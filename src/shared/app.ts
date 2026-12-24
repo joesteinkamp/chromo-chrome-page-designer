@@ -19,7 +19,7 @@ export interface CompanionStatus {
 /** Local snapshots are read back from IndexedDB by key; deployed ones travel once. */
 export type Captured = { key: string } | { snapshot: PageSnapshot };
 
-export interface PagePick { url: string; pdId?: number; selector?: string }
+export interface PagePick { url: string; pdId?: number; session?: string; fingerprint?: CommentAnchor["fingerprint"]; selector?: string }
 export interface Picked { data: ElementData; context: PageContext }
 
 export type BeforeStatus = "off" | "updating" | "ready" | "missing";

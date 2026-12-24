@@ -50,7 +50,7 @@ async function addToGroup(tabId: number): Promise<void> {
   if (group !== null && !(await chrome.tabGroups.get(group).catch(() => null))) group = null;
   try {
     group = await chrome.tabs.group(group !== null ? { tabIds: tabId, groupId: group } : { tabIds: tabId });
-    await chrome.tabGroups.update(group, { title: "Chromo", color: "blue", collapsed: true });
+    await chrome.tabGroups.update(group, { title: "Chromo", color: "blue", collapsed: !opened });
   } catch { /* the user may be dragging tabs; grouping is cosmetic */ }
 }
 
@@ -121,7 +121,37 @@ async function find({ url, fresh, reload }: TabWant): Promise<Entry> {
   return e;
 }
 const hold = (id: number, n: number) => { const v = (busy.get(id) ?? 0) + n; if (v > 0) busy.set(id, v); else busy.delete(id); };
-const release = (e: Entry) => hold(e.tabId, -1);
+const release = (e: Entry) => { hold(e.tabId, -1); if (!busy.size) tuck(); };
+
+// Chrome freezes pages in a collapsed group after a couple of seconds, and a
+// frozen page answers nothing. The page holds a lock that prevents this (see
+// "awake" in content/v2.ts). Where locks are missing, or a reload dropped
+// ours, the group stays open while one of its tabs is in use.
+let opened = false;
+async function wake(tabId: number, url: string): Promise<void> {
+  if (!isManaged(tabId) || group === null) return;
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  const locks = /^https:/.test(url) || isLoopback(url);
+  if (locks && !(tab as { frozen?: boolean } | null)?.frozen) return;
+  opened = true;
+  await chrome.tabGroups.update(group, { collapsed: false }).catch(() => {});
+  for (let i = 0; i < 20 && ((await chrome.tabs.get(tabId).catch(() => null)) as { frozen?: boolean } | null)?.frozen; i++) await sleep(50);
+}
+const isLoopback = (url: string) => /^(localhost|.*\.localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(new URL(url).hostname);
+async function tuck(): Promise<void> {
+  if (!opened || group === null) return;
+  const [on] = await chrome.tabs.query({ groupId: group, active: true }).catch(() => []);
+  if (busy.size || on) return;
+  opened = false;
+  await chrome.tabGroups.update(group, { collapsed: true }).catch(() => {});
+}
+/** Load finished: make sure our script is there and the page stays awake. */
+async function reach(e: Entry): Promise<boolean> {
+  await wake(e.tabId, e.url);
+  if (!(await ensureContentScript(e.tabId))) return false;
+  if (isManaged(e.tabId)) await askTab(e.tabId, "awake", {}, 2000).catch(() => {});
+  return true;
+}
 
 async function loaded(tabId: number): Promise<void> {
   const end = Date.now() + LOAD_MS;
@@ -181,7 +211,7 @@ export function readPage(want: TabWant): Promise<PageSnapshot> {
     let e: Entry | undefined;
     try {
       try { e = await acquire(want); await loaded(e.tabId); } finally { void shim(want.url, -1); }
-      if (!(await ensureContentScript(e.tabId))) throw new Error("This page could not be opened. Check that the site is running.");
+      if (!(await reach(e))) throw new Error("This page could not be opened. Check that the site is running.");
       const failed = await askTab<string | null>(e.tabId, "health", {}, 5000);
       if (failed) throw new Error(failed);
       await settle(e.tabId);
@@ -224,12 +254,12 @@ async function withPage<T>(pick: PagePick, fn: (tabId: number) => Promise<T>): P
   const e = await acquire({ url: pick.url });
   try {
     await loaded(e.tabId);
-    if (!(await ensureContentScript(e.tabId))) throw new Error("This page could not be opened.");
+    if (!(await reach(e))) throw new Error("This page could not be opened.");
     return await fn(e.tabId);
   } finally { release(e); }
 }
 
-handle("pages.pick", (p) => withPage(p, (id) => askTab<Picked | null>(id, "pick", { pdId: p.pdId, selector: p.selector })));
+handle("pages.pick", (p) => withPage(p, (id) => askTab<Picked | null>(id, "pick", { ...p })));
 handle("pages.tokens", (p) => withPage(p, async (id) => (await askTab<any>(id, "tokens")) ?? []));
 handle("pages.open", (p) => withPage(p, async (id) => {
   const tab = await chrome.tabs.update(id, { active: true });
@@ -237,7 +267,7 @@ handle("pages.open", (p) => withPage(p, async (id) => {
   if (p.edit !== false) {
     routing.activeTabId = id; routing.activatedTabs.add(id); persistRouting();
     await chrome.tabs.sendMessage(id, { type: "ACTIVATE" }).catch(() => {});
-    if (p.pdId !== undefined || p.selector) await askTab(id, "select", { pdId: p.pdId, selector: p.selector }).catch(() => {});
+    if (p.pdId !== undefined || p.selector) await askTab(id, "select", { ...p }).catch(() => {});
   }
   return {};
 }));

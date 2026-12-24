@@ -181,6 +181,46 @@
     return enums;
   }
 
+  /** Angular and Astro, in development builds. */
+  function detectOther(el: Element, result: any) {
+    var ng = (window as any).ng;
+    if (ng && typeof ng.getOwningComponent === "function") {
+      try {
+        var c = ng.getComponent(el) || ng.getOwningComponent(el);
+        for (var i = 0; c && i < 30; i++) {
+          var name = c.constructor && c.constructor.name;
+          // Dev bundles prefix class names with an underscore.
+          if (name) result.componentHierarchy.push(String(name).replace(/^_/, ""));
+          c = ng.getOwningComponent(c);
+        }
+        if (result.componentHierarchy.length) { result.framework = "angular"; result.componentName = result.componentHierarchy[0]; }
+      } catch (e) { /* not an Angular element */ }
+    }
+    var astro = !result.framework && el.closest("[data-astro-source-file]");
+    if (astro) {
+      result.framework = "astro";
+      var m = String(astro.getAttribute("data-astro-source-file")).match(/([^\\/]+)\.\w+$/);
+      if (m) { result.componentName = m[1]; result.componentHierarchy = [m[1]]; }
+    }
+  }
+
+  /** Places written into the HTML by Astro, Angular and common inspector plugins. */
+  function sourceFromAttributes(el: Element, result: any) {
+    var host = el.closest("[data-astro-source-file],[data-ng-source-location],[data-v-inspector],[data-inspector-relative-path],[data-source-loc]");
+    if (!host) return;
+    var file = host.getAttribute("data-astro-source-file") || host.getAttribute("data-inspector-relative-path");
+    var line = host.getAttribute("data-astro-source-loc") || host.getAttribute("data-inspector-line");
+    if (!file) {
+      // "src/App.vue:12:3" or Angular's "src/app.html@o:10,l:12,c:3"
+      var at = host.getAttribute("data-v-inspector") || host.getAttribute("data-source-loc") || host.getAttribute("data-ng-source-location") || "";
+      var m = at.match(/^(.+?)(?:@o:\d+,l:(\d+),c:\d+|:(\d+)(?::\d+)?)$/);
+      if (!m) return;
+      file = m[1]; line = m[2] || m[3];
+    }
+    result.sourceFile = file;
+    result.sourceLine = parseInt(line || "", 10) || null;
+  }
+
   // --- Detect & extract component info ---
   document.documentElement.addEventListener("__pd-detect", function () {
     var el = document.querySelector("[data-pd-detect]");
@@ -405,6 +445,8 @@
       }
     }
 
+    if (!result.framework) detectOther(el, result);
+    if (!result.sourceFile) sourceFromAttributes(el, result);
     el.setAttribute("data-pd-detect-result", JSON.stringify(result));
   });
 

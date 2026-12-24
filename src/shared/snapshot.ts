@@ -1,4 +1,6 @@
 export interface PageSnapshot {
+  /** Element ids are only valid while this copy of the page is loaded */
+  session: string;
   url: string;
   title: string;
   html: string;

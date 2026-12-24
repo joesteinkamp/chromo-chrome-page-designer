@@ -20,13 +20,16 @@ import {
 } from "./relay-client";
 import type { RelayCommand } from "./relay-client";
 import { routing, routingReady, persistRouting } from "./routing-state";
+import { ensureContentScript } from "./inject";
+import "./companion-client";
+import "./tab-pool";
+import "./session";
+import "./comments";
 
 const { activeFrameIds, activatedTabs } = routing;
 
 /** Pending post-navigation re-inject listeners, one per tab */
 const pendingReinjects = new Map<number, (tabId: number, info: chrome.tabs.TabChangeInfo) => void>();
-/** Tabs currently being injected (prevents concurrent injection races) */
-const injectingTabs = new Set<number>();
 
 // --- Message handling ---
 
@@ -550,61 +553,6 @@ function captureBeforeShot(tabId: number): void {
       });
     } catch { /* best-effort — restricted pages can't be captured */ }
   })();
-}
-
-// --- Content script injection ---
-
-/**
- * Ensure the content script is loaded on the given tab.
- * Uses chrome.scripting.executeScript to inject programmatically.
- * Requires either activeTab permission (from user gesture) or host_permissions.
- * Returns true if the content script is available, false on failure.
- */
-async function ensureContentScript(tabId: number): Promise<boolean> {
-  // Prevent concurrent injection attempts for the same tab
-  if (injectingTabs.has(tabId)) return true;
-
-  try {
-    // Check if content script is already there by sending a ping
-    await new Promise<void>((resolve, reject) => {
-      chrome.tabs.sendMessage(tabId, { type: "GET_STATE" }, { frameId: 0 }, (response) => {
-        if (chrome.runtime.lastError) {
-          reject(chrome.runtime.lastError);
-        } else {
-          resolve();
-        }
-      });
-    });
-    return true;
-  } catch {
-    // Content script not loaded — inject it
-    injectingTabs.add(tabId);
-    try {
-      // Inject main world bridge first (for framework detection)
-      await chrome.scripting.executeScript({
-        target: { tabId, allFrames: true },
-        files: ["content/main-world-bridge.js"],
-        world: "MAIN" as any,
-      });
-      await chrome.scripting.executeScript({
-        target: { tabId, allFrames: true },
-        files: ["content/main.js"],
-      });
-      await chrome.scripting.insertCSS({
-        target: { tabId, allFrames: true },
-        files: ["content/content.css"],
-      });
-      // Give it a moment to initialize
-      await new Promise((r) => setTimeout(r, 100));
-      return true;
-    } catch (err) {
-      // Can't inject — no permission or restricted page (chrome://, etc.)
-      console.warn("Chromo Design: Cannot inject into this tab:", err);
-      return false;
-    } finally {
-      injectingTabs.delete(tabId);
-    }
-  }
 }
 
 // --- Helpers ---

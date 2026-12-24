@@ -1,0 +1,289 @@
+/**
+ * Real tabs behind the canvas. They sit in one collapsed "Chromo" group, load
+ * pages with the user's own sign-in, and are read into static snapshots.
+ */
+import type { Captured, PagePick, Picked } from "../shared/app";
+import { clearSnapshots, expireSnapshots, putSnapshot, type PageSnapshot } from "../shared/snapshot";
+import { emit, handle } from "./bus";
+import { ensureContentScript } from "./inject";
+import { persistRouting, routing, routingReady } from "./routing-state";
+
+const KEY = "pdPool";
+const MAX_LIVE = 7;
+const MAX_AT_ONCE = 3;
+const LOAD_MS = 25_000;
+
+interface Entry { tabId: number; url: string; used: number }
+let pool: Entry[] = [];
+let group: number | null = null;
+const busy = new Map<number, number>();
+
+const ready = chrome.storage.session.get(KEY).then(async (r) => {
+  const s = r[KEY] as { pool: Entry[]; group: number | null } | undefined;
+  if (!s) return;
+  group = s.group;
+  for (const e of s.pool) if (await chrome.tabs.get(e.tabId).catch(() => null)) pool.push(e);
+});
+const persist = () => chrome.storage.session.set({ [KEY]: { pool, group } }).catch(() => {});
+
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export const pageKey = (url: string) => { const u = new URL(url); u.hash = ""; return u.href; };
+
+/** Ask our content script in a page's top frame. */
+export async function askTab<T = any>(tabId: number, cmd: string, data: object = {}, ms = 20_000): Promise<T> {
+  const r = await Promise.race([
+    chrome.tabs.sendMessage(tabId, { type: "PD2", cmd, ...data }, { frameId: 0 }),
+    sleep(ms).then(() => { throw new Error("The page did not respond."); }),
+  ]) as any;
+  if (r?.error) throw new Error(r.error);
+  return r?.data as T;
+}
+
+export const isManaged = (tabId: number) => pool.some((e) => e.tabId === tabId);
+
+async function windowFor(): Promise<number | undefined> {
+  const w = await chrome.windows.getLastFocused({ windowTypes: ["normal"] }).catch(() => null);
+  return w?.id;
+}
+
+async function addToGroup(tabId: number): Promise<void> {
+  if (group !== null && !(await chrome.tabGroups.get(group).catch(() => null))) group = null;
+  try {
+    group = await chrome.tabs.group(group !== null ? { tabIds: tabId, groupId: group } : { tabIds: tabId });
+    await chrome.tabGroups.update(group, { title: "Chromo", color: "blue", collapsed: true });
+  } catch { /* the user may be dragging tabs; grouping is cosmetic */ }
+}
+
+async function draftCount(tabId: number): Promise<number> {
+  return askTab<number>(tabId, "drafts", {}, 1500).catch(() => 0);
+}
+
+/** Close the longest-unused tabs. Never one in use, on screen, or with edits. */
+async function makeRoom(): Promise<void> {
+  if (pool.length < MAX_LIVE) return;
+  for (const e of [...pool].sort((a, b) => a.used - b.used)) {
+    if (pool.length < MAX_LIVE) return;
+    if (busy.has(e.tabId)) continue;
+    const tab = await chrome.tabs.get(e.tabId).catch(() => null);
+    if (tab && (tab.active || (await draftCount(e.tabId)) > 0)) continue;
+    pool = pool.filter((x) => x !== e);
+    if (tab) await chrome.tabs.remove(e.tabId).catch(() => {});
+  }
+}
+
+export interface TabWant { url: string; fresh?: boolean; reload?: boolean }
+
+// One at a time, or parallel captures would each see room for one more tab.
+let turn: Promise<unknown> = Promise.resolve();
+function acquire(want: TabWant): Promise<Entry> {
+  const p = turn.then(() => find(want));
+  turn = p.catch(() => {});
+  return p;
+}
+
+async function find({ url, fresh, reload }: TabWant): Promise<Entry> {
+  await Promise.all([ready, routingReady]);
+  const key = pageKey(url);
+  if (!/^https?:/.test(key)) throw new Error("Only web pages can be shown.");
+  if (!fresh) {
+    // A page being edited shows its drafts, so read it where it is.
+    for (const tabId of routing.activatedTabs) {
+      if (isManaged(tabId)) continue;
+      const t = await chrome.tabs.get(tabId).catch(() => null);
+      if (t?.url && pageKey(t.url) === key) { hold(tabId, 1); return { tabId, url: key, used: Date.now() }; }
+    }
+  }
+  let e = pool.find((x) => x.url === key);
+  if (e) {
+    hold(e.tabId, 1);
+    const tab = await chrome.tabs.get(e.tabId).catch(() => null);
+    if (!tab) { release(e); pool = pool.filter((x) => x !== e); e = undefined; }
+    else {
+      // The user may have clicked through to another page in this tab.
+      if (tab.url && new URL(tab.url).pathname !== new URL(key).pathname && !tab.active && (await draftCount(e.tabId)) === 0) await chrome.tabs.update(e.tabId, { url: key });
+      else if (reload) await chrome.tabs.reload(e.tabId);
+      e.used = Date.now();
+    }
+  }
+  if (!e) {
+    await makeRoom();
+    // Start blank: the tab must be known before its page starts loading, or
+    // the settle shim would miss the page's first scripts.
+    const tab = await chrome.tabs.create({ url: "about:blank", active: false, windowId: await windowFor() });
+    e = { tabId: tab.id!, url: key, used: Date.now() };
+    pool.push(e);
+    hold(e.tabId, 1);
+    await chrome.tabs.update(e.tabId, { autoDiscardable: false }).catch(() => {});
+    await addToGroup(e.tabId);
+    await chrome.tabs.update(e.tabId, { url: key });
+  }
+  persist();
+  return e;
+}
+const hold = (id: number, n: number) => { const v = (busy.get(id) ?? 0) + n; if (v > 0) busy.set(id, v); else busy.delete(id); };
+const release = (e: Entry) => hold(e.tabId, -1);
+
+async function loaded(tabId: number): Promise<void> {
+  const end = Date.now() + LOAD_MS;
+  await sleep(50);
+  for (;;) {
+    const t = await chrome.tabs.get(tabId).catch(() => null);
+    if (!t) throw new Error("The tab was closed.");
+    if (t.status === "complete" && !t.pendingUrl) return;
+    if (Date.now() > end) return; // some pages never stop loading; use what is there
+    await sleep(100);
+  }
+}
+
+// Hidden tabs do not run animation frames, so managed pages get a shim. Only a
+// registered script is sure to run before the page's own, so it is registered
+// for the site just while one of our tabs is loading. It does nothing in a
+// visible tab, so a tab of the user's that loads meanwhile is unaffected.
+const shims = new Map<string, number>();
+let shimTurn: Promise<unknown> = Promise.resolve();
+function shim(url: string, n: 1 | -1): Promise<void> {
+  const host = new URL(url).hostname.replace(/^\[|\]$/g, "");
+  const p = shimTurn.then(async () => {
+    const was = shims.get(host) ?? 0, now = was + n;
+    shims.set(host, now);
+    const id = `settle-${host}`;
+    if (was === 0 && now === 1) {
+      await chrome.scripting.unregisterContentScripts({ ids: [id] }).catch(() => {});
+      await chrome.scripting.registerContentScripts([{ id, js: ["content/settle-shim.js"], matches: [`*://${host.includes(":") ? `[${host}]` : host}/*`], runAt: "document_start", world: "MAIN" as any, persistAcrossSessions: false }]).catch(() => {});
+    } else if (now === 0) await chrome.scripting.unregisterContentScripts({ ids: [id] }).catch(() => {});
+  });
+  shimTurn = p;
+  return p;
+}
+
+async function settle(tabId: number): Promise<void> {
+  let last = -1, same = 0;
+  for (let i = 0; i < 30 && same < 3; i++) {
+    const n = await askTab<number>(tabId, "settle", { first: i === 0 }, 4000);
+    same = n === last ? same + 1 : 0;
+    last = n;
+    await sleep(180);
+  }
+}
+
+let running = 0;
+const queue: Array<() => void> = [];
+async function slot<T>(fn: () => Promise<T>): Promise<T> {
+  if (running >= MAX_AT_ONCE) await new Promise<void>((r) => queue.push(r));
+  running++;
+  try { return await fn(); } finally { running--; queue.shift()?.(); }
+}
+
+/** Load (or reuse) a real tab for the page and read it. */
+export function readPage(want: TabWant): Promise<PageSnapshot> {
+  return slot(async () => {
+    await shim(want.url, 1);
+    let e: Entry | undefined;
+    try {
+      try { e = await acquire(want); await loaded(e.tabId); } finally { void shim(want.url, -1); }
+      if (!(await ensureContentScript(e.tabId))) throw new Error("This page could not be opened. Check that the site is running.");
+      const failed = await askTab<string | null>(e.tabId, "health", {}, 5000);
+      if (failed) throw new Error(failed);
+      await settle(e.tabId);
+      return await askTab<PageSnapshot>(e.tabId, "capture", {}, 40_000);
+    } finally { if (e) release(e); }
+  });
+}
+
+/** Capture and store. Deployed pages are handed over once and never stored. */
+export async function capture(want: TabWant, key = `page:${pageKey(want.url)}`): Promise<Captured> {
+  const snapshot = await readPage(want);
+  if (snapshot.deployed) return { snapshot };
+  await putSnapshot(key, snapshot);
+  return { key };
+}
+
+const inFlight = new Map<string, { p: Promise<Captured>; again: boolean }>();
+handle("pages.capture", ({ url, reload }) => {
+  const key = pageKey(url);
+  const now = inFlight.get(key);
+  // Changes that arrive mid-capture need one more pass, not one each.
+  if (now) { now.again = true; return now.p; }
+  const job = { again: false, p: null as unknown as Promise<Captured> };
+  job.p = (async () => {
+    try {
+      let out: Captured;
+      do { job.again = false; out = await capture({ url, reload }); } while (job.again);
+      if ("key" in out) emit({ event: "captured", data: { url: key, key: out.key } });
+      return out;
+    } catch (e) {
+      emit({ event: "capture-failed", data: { url: key, error: (e as Error).message } });
+      throw e;
+    } finally { inFlight.delete(key); }
+  })();
+  inFlight.set(key, job);
+  return job.p;
+});
+
+async function withPage<T>(pick: PagePick, fn: (tabId: number) => Promise<T>): Promise<T> {
+  const e = await acquire({ url: pick.url });
+  try {
+    await loaded(e.tabId);
+    if (!(await ensureContentScript(e.tabId))) throw new Error("This page could not be opened.");
+    return await fn(e.tabId);
+  } finally { release(e); }
+}
+
+handle("pages.pick", (p) => withPage(p, (id) => askTab<Picked | null>(id, "pick", { pdId: p.pdId, selector: p.selector })));
+handle("pages.tokens", (p) => withPage(p, async (id) => (await askTab<any>(id, "tokens")) ?? []));
+handle("pages.open", (p) => withPage(p, async (id) => {
+  const tab = await chrome.tabs.update(id, { active: true });
+  if (tab?.windowId !== undefined) await chrome.windows.update(tab.windowId, { focused: true });
+  if (p.edit !== false) {
+    routing.activeTabId = id; routing.activatedTabs.add(id); persistRouting();
+    await chrome.tabs.sendMessage(id, { type: "ACTIVATE" }).catch(() => {});
+    if (p.pdId !== undefined || p.selector) await askTab(id, "select", { pdId: p.pdId, selector: p.selector }).catch(() => {});
+  }
+  return {};
+}));
+handle("pages.clear", async () => { await clearSnapshots(); return {}; });
+
+handle("canvas.open", async ({ origin }) => {
+  const url = chrome.runtime.getURL("canvas.html");
+  const [open] = await chrome.tabs.query({ url: `${url}*` });
+  const to = origin ? `${url}?site=${encodeURIComponent(origin)}` : url;
+  if (open?.id) {
+    await chrome.tabs.update(open.id, { active: true, ...(origin && !open.url?.includes(encodeURIComponent(origin)) ? { url: to } : {}) });
+    await chrome.windows.update(open.windowId, { focused: true });
+  } else await chrome.tabs.create({ url: to });
+  return {};
+});
+
+export async function closeManaged(match: (url: string) => boolean): Promise<void> {
+  await ready;
+  const gone = pool.filter((e) => match(e.url) && !busy.has(e.tabId));
+  pool = pool.filter((e) => !gone.includes(e));
+  persist();
+  for (const e of gone) {
+    const t = await chrome.tabs.get(e.tabId).catch(() => null);
+    if (t && !t.active) await chrome.tabs.remove(e.tabId).catch(() => {});
+  }
+}
+
+chrome.tabs.onRemoved.addListener((id) => { if (isManaged(id)) { pool = pool.filter((e) => e.tabId !== id); persist(); } });
+// Opening a managed tab expands the group. Tuck it away again afterwards.
+chrome.tabs.onActivated.addListener(async ({ tabId }) => {
+  await ready;
+  if (group === null || isManaged(tabId)) return;
+  chrome.tabGroups.update(group, { collapsed: true }).catch(() => {});
+});
+// Page images the page itself may not read. No cookies are sent.
+handle("asset.fetch", async ({ url }) => {
+  if (!/^https?:/.test(url)) return {};
+  const r = await fetch(url, { credentials: "omit", signal: AbortSignal.timeout(8000) });
+  const type = r.headers.get("content-type") ?? "";
+  if (!r.ok || !/^(image|font|text\/css|application\/(font|x-font|vnd\.ms-fontobject|octet-stream))/.test(type)) return {};
+  const blob = await r.blob();
+  if (blob.size > 3_000_000) return {};
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return { dataUrl: `data:${type.split(";")[0] || "application/octet-stream"};base64,${btoa(bin)}` };
+}, { fromPages: true });
+
+void expireSnapshots().catch(() => {});

@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite build --watch & vite build --mode content-main --watch & vite build --mode content-bridge --watch",
-    "build": "vite build && vite build --mode content-main && vite build --mode content-bridge",
+    "dev": "vite build --watch & vite build --mode content-main --watch & vite build --mode content-bridge --watch & vite build --mode content-shim --watch",
+    "build": "vite build && vite build --mode content-main && vite build --mode content-bridge && vite build --mode content-shim",
     "typecheck": "tsc --noEmit",
     "serve": "vite"
   },

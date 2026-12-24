@@ -1,10 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Chromo Design",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Visual webpage editor — edit any page like Figma",
   "permissions": ["activeTab", "storage", "scripting", "sidePanel", "tabs", "contextMenus", "webNavigation", "tabGroups", "alarms", "unlimitedStorage"],
   "host_permissions": ["<all_urls>"],
+  "minimum_chrome_version": "120",
+  "web_accessible_resources": [{ "resources": ["before.html"], "matches": ["<all_urls>"] }],
   "action": {
     "default_icon": {
       "16": "icons/icon-16.png",

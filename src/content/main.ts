@@ -101,6 +101,7 @@ import {
 } from "./clipboard";
 import { resolveFrame } from "../shared/sourcemap";
 import type { Message } from "../shared/messages";
+import { initV2 } from "./v2";
 
 let isActive = false;
 let multiEditEnabled = false;
@@ -1160,3 +1161,11 @@ function duplicateElement(element: HTMLElement): HTMLElement | null {
   recordDuplicateChange(element, clone);
   return clone;
 }
+
+initV2({
+  select: (el) => {
+    if (!isActive) activate();
+    selectElementDirectly(el);
+    onElementSelected(el);
+  },
+});

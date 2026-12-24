@@ -19,16 +19,12 @@ import {
   onConnectionChange,
 } from "./relay-client";
 import type { RelayCommand } from "./relay-client";
+import { routing, routingReady, persistRouting } from "./routing-state";
 
-let activeTabId: number | null = null;
-/** Per tab: the frame ID that currently has a selected element (0 = top frame).
- *  Keyed by tab so switching tabs doesn't route edits to a frame ID that
- *  only exists in the previously focused tab. */
-const activeFrameIds = new Map<number, number>();
+const { activeFrameIds, activatedTabs } = routing;
+
 /** Pending post-navigation re-inject listeners, one per tab */
 const pendingReinjects = new Map<number, (tabId: number, info: chrome.tabs.TabChangeInfo) => void>();
-/** Tabs where the extension has been activated (content script should be running) */
-const activatedTabs = new Set<number>();
 /** Tabs currently being injected (prevents concurrent injection races) */
 const injectingTabs = new Set<number>();
 
@@ -40,7 +36,7 @@ chrome.runtime.onMessage.addListener(
     // tabs (e.g. one re-injected after a navigation) so they can't steal
     // routing from the tab the user is actually looking at.
     if (sender.tab?.id && sender.tab.active) {
-      activeTabId = sender.tab.id;
+      routing.activeTabId = sender.tab.id; persistRouting();
     }
 
     // Track the frame that has the active selection
@@ -48,13 +44,13 @@ chrome.runtime.onMessage.addListener(
       const tabId = sender.tab.id;
       if (message.type === "ELEMENT_SELECTED" || message.type === "MULTI_ELEMENT_SELECTED") {
         const prevFrameId = activeFrameIds.get(tabId) ?? 0;
-        activeFrameIds.set(tabId, sender.frameId);
+        activeFrameIds.set(tabId, sender.frameId); persistRouting();
         // Deselect in other frames when a new frame gets a selection
         if (prevFrameId !== sender.frameId) {
           deselectOtherFrames(tabId, sender.frameId);
         }
       } else if (message.type === "ELEMENT_DESELECTED" && sender.frameId === activeFrameIds.get(tabId)) {
-        activeFrameIds.delete(tabId);
+        activeFrameIds.delete(tabId); persistRouting();
       }
     }
 
@@ -70,10 +66,10 @@ chrome.runtime.onMessage.addListener(
           const tab = tabs[0];
           if (tab?.id) {
             await chrome.sidePanel.open({ tabId: tab.id });
-            activeTabId = tab.id;
+            routing.activeTabId = tab.id; persistRouting();
             const injected = await ensureContentScript(tab.id);
             if (injected) {
-              activatedTabs.add(tab.id);
+              activatedTabs.add(tab.id); persistRouting();
               captureBeforeShot(tab.id);
               sendToTab(tab.id, { type: "ACTIVATE" });
             } else {
@@ -93,7 +89,7 @@ chrome.runtime.onMessage.addListener(
             chrome.runtime.sendMessage({ type: "INJECTION_FAILED" } satisfies Message).catch(() => {});
             return;
           }
-          activatedTabs.add(tabId);
+          activatedTabs.add(tabId); persistRouting();
           // Snapshot the page before any edits — paired with an "after" shot
           // at export time for the developer handoff.
           captureBeforeShot(tabId);
@@ -113,7 +109,7 @@ chrome.runtime.onMessage.addListener(
       // --- Forward to content script ---
       case "DEACTIVATE":
         getActiveTabId().then((tabId) => {
-          if (tabId) activatedTabs.delete(tabId);
+          if (tabId) { activatedTabs.delete(tabId); persistRouting(); }
         });
         forwardToContentScript(message);
         break;
@@ -222,16 +218,12 @@ chrome.runtime.onMessage.addListener(
               pageUrl: sender.tab?.url || "",
               pageTitle: sender.tab?.title || "",
               selectedElement: message.data,
-              changes: [],
-              componentMap: {},
             });
           } else if (message.type === "CHANGES_RESPONSE") {
             pushStateUpdate({
               pageUrl: sender.tab?.url || "",
               pageTitle: sender.tab?.title || "",
-              selectedElement: null,
               changes: message.changes,
-              componentMap: {},
             });
           }
         }
@@ -506,9 +498,9 @@ function beforeShotKey(tabId: number): string {
   return `pdBeforeShot:${tabId}`;
 }
 
-function sendMessagePromise(tabId: number, message: Message): Promise<any> {
+function sendMessagePromise(tabId: number, message: Message, frameId?: number): Promise<any> {
   return new Promise((resolve) => {
-    chrome.tabs.sendMessage(tabId, message, (resp) => {
+    chrome.tabs.sendMessage(tabId, message, frameId === undefined ? {} : { frameId }, (resp) => {
       void chrome.runtime.lastError;
       resolve(resp);
     });
@@ -575,7 +567,7 @@ async function ensureContentScript(tabId: number): Promise<boolean> {
   try {
     // Check if content script is already there by sending a ping
     await new Promise<void>((resolve, reject) => {
-      chrome.tabs.sendMessage(tabId, { type: "GET_STATE" }, (response) => {
+      chrome.tabs.sendMessage(tabId, { type: "GET_STATE" }, { frameId: 0 }, (response) => {
         if (chrome.runtime.lastError) {
           reject(chrome.runtime.lastError);
         } else {
@@ -618,11 +610,12 @@ async function ensureContentScript(tabId: number): Promise<boolean> {
 // --- Helpers ---
 
 async function getActiveTabId(): Promise<number | null> {
-  if (activeTabId) return activeTabId;
+  await routingReady;
+  if (routing.activeTabId) return routing.activeTabId;
   return new Promise((resolve) => {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       const tabId = tabs[0]?.id ?? null;
-      if (tabId) activeTabId = tabId;
+      if (tabId) { routing.activeTabId = tabId; persistRouting(); }
       resolve(tabId);
     });
   });
@@ -686,7 +679,7 @@ function deselectOtherFrames(tabId: number, exceptFrameId: number): void {
 
 // Track active tab
 chrome.tabs.onActivated.addListener((info) => {
-  activeTabId = info.tabId;
+  routing.activeTabId = info.tabId; persistRouting();
 });
 
 // Switching windows changes the active tab without firing onActivated
@@ -694,19 +687,21 @@ chrome.windows.onFocusChanged.addListener((windowId) => {
   if (windowId === chrome.windows.WINDOW_ID_NONE) return;
   chrome.tabs.query({ active: true, windowId }, (tabs) => {
     void chrome.runtime.lastError;
-    if (tabs[0]?.id) activeTabId = tabs[0].id;
+    if (tabs[0]?.id) { routing.activeTabId = tabs[0].id; persistRouting(); }
   });
 });
 
 // Re-inject content script when a previously activated tab navigates.
 // Only act on actual navigations (url change), not every tab update event.
-chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
+  if (!changeInfo.url) return;
+  await routingReady;
   if (changeInfo.url && activatedTabs.has(tabId)) {
     // URL changed — the old content script is gone (and so are its frames).
     // Wait for page to load, then re-inject. We listen for the next
     // "complete" status; a newer navigation replaces any pending listener so
     // rapid navigations don't stack up duplicate injections.
-    activeFrameIds.delete(tabId);
+    activeFrameIds.delete(tabId); persistRouting();
     const prev = pendingReinjects.get(tabId);
     if (prev) chrome.tabs.onUpdated.removeListener(prev);
     const onComplete = (_tid: number, info: chrome.tabs.TabChangeInfo) => {
@@ -720,7 +715,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
             captureBeforeShot(tabId);
             sendToTab(tabId, { type: "ACTIVATE" });
           } else {
-            activatedTabs.delete(tabId);
+            activatedTabs.delete(tabId); persistRouting();
             chrome.runtime.sendMessage({ type: "INJECTION_FAILED" } satisfies Message).catch(() => {});
           }
         });
@@ -733,14 +728,14 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
 
 // Clean up when a tab is closed
 chrome.tabs.onRemoved.addListener((tabId) => {
-  activatedTabs.delete(tabId);
-  activeFrameIds.delete(tabId);
+  activatedTabs.delete(tabId); persistRouting();
+  activeFrameIds.delete(tabId); persistRouting();
   const pending = pendingReinjects.get(tabId);
   if (pending) {
     chrome.tabs.onUpdated.removeListener(pending);
     pendingReinjects.delete(tabId);
   }
-  if (activeTabId === tabId) activeTabId = null;
+  if (routing.activeTabId === tabId) { routing.activeTabId = null; persistRouting(); }
   chrome.storage.session.remove(beforeShotKey(tabId)).catch(() => {});
 });
 
@@ -780,56 +775,30 @@ onConnectionChange(async (connected) => {
 
 // --- Relay command handler ---
 // Forward commands from the relay server to the content script
-onRelayCommand((cmd: RelayCommand) => {
-  switch (cmd.type) {
-    case "apply_style":
-      getActiveTabId().then((tabId) => {
-        if (!tabId) return;
-        if (cmd.selector) {
-          sendToTab(tabId, { type: "SELECT_ELEMENT", selector: cmd.selector } as Message);
-        }
-        // Small delay to ensure element is selected before applying style
-        setTimeout(() => {
-          if (tabId) {
-            sendToTab(tabId, {
-              type: "APPLY_STYLE",
-              property: cmd.property,
-              value: cmd.value,
-            } as Message);
-          }
-        }, 50);
-      });
-      break;
-
-    case "apply_text":
-      getActiveTabId().then((tabId) => {
-        if (!tabId) return;
-        if (cmd.selector) {
-          sendToTab(tabId, { type: "SELECT_ELEMENT", selector: cmd.selector } as Message);
-        }
-        // Small delay to ensure element is selected before applying text
-        setTimeout(() => {
-          if (tabId) {
-            sendToTab(tabId, {
-              type: "APPLY_TEXT",
-              selector: cmd.selector,
-              text: cmd.text,
-            } as Message);
-          }
-        }, 50);
-      });
-      break;
-
-    case "get_element_styles":
-      // Select the element — this triggers ELEMENT_SELECTED with full computed
-      // styles, which the service worker already pushes to the relay
-      getActiveTabId().then((tabId) => {
-        if (!tabId) return;
-        sendToTab(tabId, { type: "SELECT_ELEMENT", selector: cmd.selector } as Message);
-      });
-      break;
+onRelayCommand(async (cmd: RelayCommand) => {
+  const tabId = await getActiveTabId();
+  if (!tabId) return;
+  const frameId = cmd.selector ? await selectInTab(tabId, cmd.selector) : routing.activeFrameIds.get(tabId) ?? 0;
+  if (frameId === null) return; // no frame has that element
+  if (cmd.type === "apply_style") {
+    await sendMessagePromise(tabId, { type: "APPLY_STYLE", property: cmd.property, value: cmd.value }, frameId);
+  } else if (cmd.type === "apply_text") {
+    await sendMessagePromise(tabId, { type: "APPLY_TEXT", selector: cmd.selector, text: cmd.text }, frameId);
   }
+  // get_element_styles: selecting is enough — ELEMENT_SELECTED carries the
+  // computed styles and is already pushed to the relay.
 });
+
+/** Select an element in whichever frame contains it. Returns that frame. */
+async function selectInTab(tabId: number, selector: string): Promise<number | null> {
+  const frames = (await chrome.webNavigation.getAllFrames({ tabId }).catch(() => null)) ?? [];
+  const ids = [0, ...frames.map((f) => f.frameId).filter((id) => id !== 0)];
+  for (const frameId of ids) {
+    const resp = await sendMessagePromise(tabId, { type: "SELECT_ELEMENT", selector }, frameId);
+    if (resp?.found) return frameId;
+  }
+  return null;
+}
 
 // Detect side panel close via port disconnect and deactivate content script.
 // Uses sendToTab (not forwardToContentScript) so the message reaches ALL frames,
@@ -853,8 +822,8 @@ chrome.runtime.onConnect.addListener((port) => {
         }
       });
 
-      activatedTabs.clear();
-      activeFrameIds.clear();
+      activatedTabs.clear(); persistRouting();
+      activeFrameIds.clear(); persistRouting();
     });
   }
 });

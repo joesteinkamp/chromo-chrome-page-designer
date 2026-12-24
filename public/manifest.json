@@ -3,7 +3,7 @@
   "name": "Chromo Design",
   "version": "0.2.0",
   "description": "Visual webpage editor — edit any page like Figma",
-  "permissions": ["activeTab", "storage", "scripting", "sidePanel", "tabs", "contextMenus", "webNavigation"],
+  "permissions": ["activeTab", "storage", "scripting", "sidePanel", "tabs", "contextMenus", "webNavigation", "tabGroups", "alarms", "unlimitedStorage"],
   "host_permissions": ["<all_urls>"],
   "action": {
     "default_icon": {

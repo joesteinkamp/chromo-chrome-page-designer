@@ -75,6 +75,8 @@ export interface ElementData {
     componentHierarchy: string[];
     sourceFile: string | null;
     sourceLine: number | null;
+    /** Compiled location still to be mapped to source (React 19) */
+    sourceFrame?: { url: string; line: number; column: number };
     props?: Array<{
       name: string;
       value: string | number | boolean | null;

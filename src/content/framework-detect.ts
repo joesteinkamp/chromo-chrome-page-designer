@@ -11,6 +11,8 @@
  * immediately after dispatch.
  */
 
+import { firstAppFrame, pathFromModuleUrl } from "../shared/sourcemap";
+
 export interface ComponentProp {
   name: string;
   value: string | number | boolean | null;
@@ -28,6 +30,8 @@ export interface ComponentInfo {
   sourceFile: string | null;
   /** Source line number if available */
   sourceLine: number | null;
+  /** Compiled location still to be mapped to source (React 19) */
+  sourceFrame?: { url: string; line: number; column: number };
   /** Editable primitive props from the nearest component */
   props?: ComponentProp[];
   /** Possible enum values for string props */
@@ -65,12 +69,15 @@ export function extractComponentInfo(element: Element): ComponentInfo {
     if (!resultJson) return empty;
 
     const result = JSON.parse(resultJson);
+    const frame = !result.sourceFile && result.sourceStack ? firstAppFrame(result.sourceStack) : null;
     return {
       framework: result.framework || null,
       componentName: result.componentName || null,
       componentHierarchy: result.componentHierarchy || [],
-      sourceFile: result.sourceFile || null,
+      sourceFile: result.sourceFile || (frame ? pathFromModuleUrl(frame.url) : null),
+      // The compiled line is misleading, so leave it out until it is mapped.
       sourceLine: result.sourceLine || null,
+      sourceFrame: frame ?? undefined,
       props: result.props && result.props.length > 0 ? result.props : undefined,
       enumValues: result.enumValues && Object.keys(result.enumValues).length > 0 ? result.enumValues : undefined,
     };

@@ -192,6 +192,7 @@
       componentHierarchy: [] as string[],
       sourceFile: null as string | null,
       sourceLine: null as number | null,
+      sourceStack: null as string | null,
       props: [] as Array<{
         name: string;
         value: string | number | boolean | null;
@@ -221,6 +222,12 @@
       });
       if (fiberKey) {
         var fiber = (el as any)[fiberKey];
+        // React 19: `_debugSource` is gone. Each fiber instead keeps the stack
+        // captured where its JSX was written; the host fiber's own stack is
+        // the most exact location for this element.
+        if (fiber && fiber._debugStack) {
+          result.sourceStack = String(fiber._debugStack.stack || fiber._debugStack);
+        }
         var current = fiber ? fiber.return : null;
         var foundFirst = false;
         while (current) {
@@ -242,6 +249,17 @@
             }
           }
           current = current.return;
+        }
+        // Server Components have no client fiber, but React 19 dev builds
+        // record them as owners: { name, owner, ... }.
+        var owner = fiber && fiber._debugOwner;
+        while (owner) {
+          var ownerName = typeof owner.name === "string" ? owner.name : getComponentName(owner);
+          if (ownerName && result.componentHierarchy.indexOf(ownerName) === -1 && !INTERNAL_RE.test(ownerName)) {
+            result.componentHierarchy.push(ownerName);
+            if (!result.componentName) result.componentName = ownerName;
+          }
+          owner = owner._debugOwner || owner.owner;
         }
       }
     } else if (isVue3) {
@@ -353,6 +371,11 @@
             result.componentName = m[1];
             result.componentHierarchy = [m[1]];
           }
+        }
+        // Svelte 5 dev builds chain the enclosing components and blocks.
+        for (var p5 = meta && meta.parent; p5; p5 = p5.parent) {
+          var pm = p5.file && String(p5.file).match(/([^\\/]+)\.svelte$/);
+          if (pm && result.componentHierarchy.indexOf(pm[1]) === -1) result.componentHierarchy.push(pm[1]);
         }
         var svelteComp = (el as any).__svelte_component || (el as any).__s;
         if (svelteComp && svelteComp.$$) {

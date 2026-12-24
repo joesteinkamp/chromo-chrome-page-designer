@@ -4,11 +4,26 @@ import { getOrCreateUser, getUser, touchUser, broadcastToSSE } from "./store.js"
 import { handleMcpRequest, getOrCreateSession, getSessionUserId } from "./mcp-handler.js";
 
 const PORT = parseInt(process.env.PORT || "3847", 10);
+// Loopback by default. A hosted deployment must opt in with HOST=0.0.0.0.
+const HOST = process.env.HOST || "127.0.0.1";
+// The ID in the URL is the only credential, so refuse guessable ones.
+const ID_PATTERN = /^[a-zA-Z0-9_-]{24,64}$/;
+/** Comma-separated browser origins allowed to call the MCP endpoint */
+const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || "").split(",").filter(Boolean));
+
+/** MCP clients are not browsers and send no Origin. Web pages always do. */
+function originAllowed(req: IncomingMessage): boolean {
+  const origin = req.headers.origin;
+  return !origin || ALLOWED_ORIGINS.has(origin);
+}
 
 // ── CORS helpers ───────────────────────────────────────────────────────────
 
 function setCorsHeaders(res: ServerResponse): void {
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  const origin = res.req?.headers.origin;
+  if (!origin || !ALLOWED_ORIGINS.has(origin)) return;
+  res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
   res.setHeader(
     "Access-Control-Allow-Headers",
@@ -33,6 +48,11 @@ const server = createServer((req: IncomingMessage, res: ServerResponse) => {
   const pathname = url.pathname;
   const method = req.method || "GET";
 
+  if (!originAllowed(req)) {
+    sendJson(res, 403, { error: "Origin not allowed" });
+    return;
+  }
+
   // CORS preflight
   if (method === "OPTIONS") {
     setCorsHeaders(res);
@@ -51,6 +71,10 @@ const server = createServer((req: IncomingMessage, res: ServerResponse) => {
   const mcpMatch = pathname.match(/^\/mcp\/([a-zA-Z0-9_-]+)$/);
   if (mcpMatch) {
     const userId = mcpMatch[1];
+    if (!ID_PATTERN.test(userId)) {
+      sendJson(res, 401, { error: "Invalid ID. Copy a new MCP config from the extension." });
+      return;
+    }
 
     if (method === "GET") {
       handleMcpSSE(userId, req, res);
@@ -206,7 +230,8 @@ server.on("upgrade", (req: IncomingMessage, socket, head) => {
   }
 
   const userId = url.searchParams.get("id");
-  if (!userId) {
+  const origin = req.headers.origin;
+  if (!userId || !ID_PATTERN.test(userId) || (origin && !origin.startsWith("chrome-extension://"))) {
     socket.destroy();
     return;
   }
@@ -255,6 +280,20 @@ wss.on("connection", (ws: WebSocket, _req: IncomingMessage, userId: string) => {
   });
 });
 
+// The extension's change records use from/to; tools here read fromValue/toValue.
+// Keep the resolved flag across updates — the extension does not track it.
+export function normalizeChanges(incoming: any[], previous: any[]): any[] {
+  const resolved = new Set(previous.filter((c) => c.resolved).map((c) => c.id));
+  const text = (v: unknown) => (v === undefined || v === null ? "" : typeof v === "string" ? v : JSON.stringify(v));
+  return incoming.map((c) => ({
+    ...c,
+    property: c.property ?? c.propName ?? c.name ?? c.type,
+    fromValue: c.fromValue ?? text(c.from),
+    toValue: c.toValue ?? text(c.to ?? c.text),
+    resolved: resolved.has(c.id),
+  }));
+}
+
 // ── Extension message handling ─────────────────────────────────────────────
 
 function handleExtensionMessage(
@@ -270,7 +309,7 @@ function handleExtensionMessage(
       if (data.pageTitle !== undefined) state.pageTitle = data.pageTitle;
       if (data.selectedElement !== undefined)
         state.selectedElement = data.selectedElement;
-      if (data.changes !== undefined) state.changes = data.changes;
+      if (data.changes !== undefined) state.changes = normalizeChanges(data.changes, state.changes);
       if (data.componentMap !== undefined)
         state.componentMap = data.componentMap;
 
@@ -315,7 +354,7 @@ import type { UserState } from "./store.js";
 
 // ── Start ──────────────────────────────────────────────────────────────────
 
-server.listen(PORT, () => {
+server.listen(PORT, HOST, () => {
   console.log(`[relay] Page Designer relay server listening on port ${PORT}`);
   console.log(`[relay]   WebSocket: ws://localhost:${PORT}/ws?id={userId}`);
   console.log(`[relay]   MCP:       http://localhost:${PORT}/mcp/{userId}`);

@@ -186,6 +186,9 @@ If you are developing Page Designer or want to self-host the relay server:
    This starts the server on port `3847`.
 
 2. **Configure the Extension to use the Local Relay**:
+   The relay listens on `127.0.0.1` only. A hosted deployment must set `HOST=0.0.0.0`, and only extension
+   versions from 0.3.0 can connect to it (older ones used short IDs, which are now refused).
+
    Since the extension defaults to the production relay, you need to set a local override. Open the extension's Options/Popup page developer console and run:
    ```javascript
    chrome.storage.sync.set({ relayUrlOverride: "ws://localhost:3847" });

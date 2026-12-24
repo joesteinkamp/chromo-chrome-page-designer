@@ -36,7 +36,11 @@ export function App() {
   const [changes, setChanges] = useState<Change[]>([]);
   const [archivedSends, setArchivedSends] = useState<ArchivedSend[]>([]);
   const [canRedo, setCanRedo] = useState(false);
+  const changesRef = useRef<Change[]>([]);
+  changesRef.current = changes;
   const [pageUrl, setPageUrl] = useState("");
+  const pageUrlRef = useRef("");
+  pageUrlRef.current = pageUrl;
   const [editMode, setEditMode] = useState(true);
   const editModeRef = useRef(true);
   const [multiEdit, setMultiEdit] = useState(false);
@@ -178,39 +182,64 @@ export function App() {
       }
     }).catch(() => {});
 
-    // When the user switches tabs, reset to inactive
+    // Edits live in each tab's content script. Switching tabs shows that tab's
+    // own state instead of discarding it.
+    const syncFromTab = async () => {
+      const [state, resp]: any[] = await Promise.all([
+        chrome.runtime.sendMessage({ type: "GET_STATE" } satisfies Message).catch(() => null),
+        chrome.runtime.sendMessage({ type: "GET_CHANGES" } satisfies Message).catch(() => null),
+      ]);
+      const active = Boolean(state?.isActive);
+      setEditMode(active);
+      editModeRef.current = active;
+      setChanges(resp?.changes ?? []);
+      changesRef.current = resp?.changes ?? [];
+      setCanRedo(Boolean(resp?.canRedo));
+    };
+
     const onTabActivated = () => {
-      setEditMode(false);
-      editModeRef.current = false;
       setMultiEdit(false);
       setElementData(null);
-      setChanges([]);
-      setCanRedo(false);
-
-      // Update URL for the new tab
       chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        if (tabs[0]?.url) setPageUrl(tabs[0].url);
+        setPageUrl(tabs[0]?.url ?? "");
       });
+      void syncFromTab();
     };
 
     chrome.tabs.onActivated.addListener(onTabActivated);
 
-    // When the active tab navigates/reloads, clear changes and re-activate
+    // A reload replaces the content script, and with it the page's drafts.
+    // Hold them across the reload and replay once the page is back. A real
+    // navigation starts clean.
+    let held: { url: string; changes: Change[] } | null = null;
     const onTabUpdated = (tabId: number, changeInfo: chrome.tabs.TabChangeInfo) => {
       chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        if (tabs[0]?.id !== tabId) return;
+        const tab = tabs[0];
+        if (tab?.id !== tabId) return;
 
         if (changeInfo.status === "loading") {
-          // Page is reloading — clear changes and selection
-          setChanges([]);
-          setCanRedo(false);
+          const url = (tab.url ?? "").replace(/#.*$/, "");
+          const sameUrl = !changeInfo.url || changeInfo.url.replace(/#.*$/, "") === pageUrlRef.current.replace(/#.*$/, "");
+          if (sameUrl && changesRef.current.length > 0) {
+            held = { url, changes: changesRef.current };
+          } else if (!sameUrl) {
+            held = null;
+            setChanges([]);
+            setCanRedo(false);
+          }
           setElementData(null);
-          if (tabs[0].url) setPageUrl(tabs[0].url);
+          if (tab.url) setPageUrl(tab.url);
         }
 
         if (changeInfo.status === "complete" && editModeRef.current) {
-          // Page finished loading — re-activate if edit mode is on
+          const replay = held;
+          held = null;
           chrome.runtime.sendMessage({ type: "ACTIVATE" } satisfies Message).catch(() => {});
+          if (replay && replay.url === (tab.url ?? "").replace(/#.*$/, "")) {
+            chrome.runtime
+              .sendMessage({ type: "REPLAY_CHANGES", changes: replay.changes } satisfies Message)
+              .catch(() => {});
+          }
         }
       });
     };

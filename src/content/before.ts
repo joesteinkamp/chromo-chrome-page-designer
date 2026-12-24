@@ -53,7 +53,7 @@ async function show(): Promise<void> {
   }
   const tag = document.createElement("div");
   tag.textContent = r.status === "ready" ? "Before" : r.status === "updating" ? "Updating Before…" : r.error ?? "No Before for this page";
-  tag.style.cssText = "position:absolute;top:12px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:6px;background:#1e1e1e;color:#fff;font:500 12px system-ui,sans-serif;box-shadow:0 4px 12px #0006;max-width:80vw";
+  tag.style.cssText = "position:absolute;top:12px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:var(--__pd-radius);background:var(--__pd-bg-popover);color:var(--__pd-text);font:500 12px var(--__pd-font);box-shadow:var(--__pd-shadow);max-width:80vw";
   root.append(tag);
   document.documentElement.append(box);
   cover = box;

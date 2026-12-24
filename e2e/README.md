@@ -20,4 +20,4 @@ node e2e/canvas-pages.mjs
 | `foundations` | Needs `CHROMO_APPS`: a folder with Vite apps `react` and `svelte` |
 | `adapters` | Needs `CHROMO_ADAPTERS`: a folder with apps `astro` and `ng` |
 
-Set `SHOTS=<folder>` to save screenshots.
+Set `SHOTS=<folder>` to save screenshots. `npm run docs:check` does the same kind of check for every story in the design system site.

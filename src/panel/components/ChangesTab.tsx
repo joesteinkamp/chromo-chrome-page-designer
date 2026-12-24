@@ -1,9 +1,9 @@
-import React, { useState, useCallback, useEffect, useRef, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Change } from "../../shared/types";
 import { collapseBatches } from "../../shared/export";
-import type { Message } from "../../shared/messages";
 import type { ArchivedSend } from "../App";
 import { PaletteIcon, TextIcon, MoveIcon, ResizeIcon, ImageIcon, DeleteIcon, HideIcon, WrapIcon, DuplicateIcon, CommentIcon, DiamondIcon } from "../icons";
+import { Badge, Button, EmptyState } from "../../ds";
 import "./changes.css";
 
 interface Props {
@@ -11,7 +11,6 @@ interface Props {
   archivedSends: ArchivedSend[];
   onUndo: (changeId: string) => void;
   onUndoAll: () => void;
-  url: string;
 }
 
 const TYPE_ICONS: Record<Change["type"], ReactNode> = {
@@ -61,144 +60,56 @@ function groupChanges(changes: Change[]): ChangeGroup[] {
   }));
 }
 
-export function ChangesTab({
-  changes,
-  archivedSends,
-  onUndo,
-  onUndoAll,
-  url,
-}: Props) {
-  const [toast, setToast] = useState<string | null>(null);
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+function ChangeRow({ change, detail, onUndo }: { change: Change; detail: string; onUndo?: () => void }) {
+  return (
+    <li className={`pd-changes__item ${onUndo ? "" : "pd-changes__item--sent"}`}>
+      <span className="pd-changes__icon">{TYPE_ICONS[change.type]}</span>
+      <span className="pd-changes__what">
+        <span className="pd-changes__desc">{change.description}</span>
+        <span className="pd-changes__detail">{detail}</span>
+      </span>
+      {onUndo && <Button size="sm" variant="ghost" label="Undo" onClick={onUndo} />}
+    </li>
+  );
+}
+
+export function ChangesTab({ changes, archivedSends, onUndo, onUndoAll }: Props) {
   const [showArchive, setShowArchive] = useState(false);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const showToast = useCallback((msg: string) => {
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    setToast(msg);
-    toastTimer.current = setTimeout(() => setToast(null), 2000);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimer.current) clearTimeout(toastTimer.current);
-    };
-  }, []);
-
-  const hasChanges = changes.length > 0;
   const groups = groupChanges(changes);
-
-  const hasArchive = archivedSends.length > 0;
-  const totalArchivedChanges = archivedSends.reduce((sum, s) => sum + s.changes.length, 0);
+  const sent = archivedSends.reduce((sum, s) => sum + s.changes.length, 0);
 
   return (
     <div className="pd-changes">
-      {toast && <div className="pd-changes__toast">{toast}</div>}
-
-      {hasArchive && (
-        <div className="pd-changes__archive-banner">
-          <button
-            type="button"
-            className="pd-changes__archive-toggle"
-            onClick={() => setShowArchive((v) => !v)}
-            aria-pressed={showArchive}
-          >
-            {showArchive
-              ? "Hide previously sent changes"
-              : `View previously sent changes (${archivedSends.length} send${archivedSends.length === 1 ? "" : "s"}, ${totalArchivedChanges} change${totalArchivedChanges === 1 ? "" : "s"})`}
-          </button>
-        </div>
-      )}
-
       <div className="pd-changes__toolbar">
-        <span className="pd-changes__badge">
-          {changes.length} {changes.length === 1 ? "change" : "changes"}
-        </span>
-        <div className="pd-changes__toolbar-spacer" />
-        {hasChanges && !showArchive && (
-          <button
-            type="button"
-            className="pd-changes__btn pd-changes__btn--danger"
-            onClick={onUndoAll}
-          >
-            Undo All
-          </button>
-        )}
+        <Badge label={count(changes.length, "change")} />
+        {changes.length > 0 && !showArchive && <Button size="sm" variant="destructive" label="Undo All" onClick={onUndoAll} />}
       </div>
-
-      {showArchive ? (
-        <div className="pd-changes__list">
-          {archivedSends.map((send, i) => (
-            <div key={send.id} className="pd-changes__archive-send">
-              <div className="pd-changes__archive-send-header">
-                <span className="pd-changes__archive-send-label">
-                  Send #{archivedSends.length - i}
-                </span>
-                <span className="pd-changes__archive-send-time">
-                  {relativeTime(send.timestamp)} · {send.changes.length}{" "}
-                  {send.changes.length === 1 ? "change" : "changes"}
-                </span>
-              </div>
-              {send.changes.map((change) => (
-                <div
-                  key={change.id}
-                  className="pd-changes__item pd-changes__item--archived"
-                >
-                  <span className="pd-changes__item-icon">
-                    {TYPE_ICONS[change.type]}
-                  </span>
-                  <div className="pd-changes__item-body">
-                    <div className="pd-changes__item-desc">
-                      {change.description}
-                    </div>
-                    <div className="pd-changes__item-time">
-                      {change.selector}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      ) : !hasChanges ? (
-        <div className="pd-changes__empty">
-          No changes yet — start editing to track changes
-        </div>
-      ) : (
-        <div className="pd-changes__list">
-          {groups.map((group) => (
-            <div key={group.selector} className="pd-changes__group">
-              <div className="pd-changes__group-header">
-                <span className="pd-changes__group-selector">{group.selector}</span>
-                <span className="pd-changes__group-count">
-                  {group.changes.length}
-                </span>
-              </div>
-              {group.changes.map((change) => (
-                <div key={change.id} className="pd-changes__item">
-                  <span className="pd-changes__item-icon">
-                    {TYPE_ICONS[change.type]}
-                  </span>
-                  <div className="pd-changes__item-body">
-                    <div className="pd-changes__item-desc">
-                      {change.description}
-                    </div>
-                    <div className="pd-changes__item-time">
-                      {relativeTime(change.timestamp)}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="pd-changes__item-undo"
-                    onClick={() => onUndo(change.id)}
-                  >
-                    Undo
-                  </button>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
+      {archivedSends.length > 0 && (
+        <Button size="sm" variant="ghost"
+          label={showArchive ? "Hide previously sent changes" : `View previously sent changes (${count(archivedSends.length, "send")}, ${count(sent, "change")})`}
+          onClick={() => setShowArchive((v) => !v)} />
       )}
+
+      {showArchive
+        ? archivedSends.map((send, i) => (
+            <section key={send.id} className="pd-changes__group">
+              <h3 className="pd-changes__group-title">
+                <span>Send #{archivedSends.length - i}</span>
+                <span className="pd-changes__detail">{relativeTime(send.timestamp)} · {count(send.changes.length, "change")}</span>
+              </h3>
+              <ul>{send.changes.map((c) => <ChangeRow key={c.id} change={c} detail={c.selector} />)}</ul>
+            </section>
+          ))
+        : changes.length === 0
+          ? <EmptyState isCompact title="No changes yet" description="Start editing to track changes." />
+          : groups.map((group) => (
+              <section key={group.selector} className="pd-changes__group">
+                <h3 className="pd-changes__group-title"><code>{group.selector}</code><Badge label={String(group.changes.length)} /></h3>
+                <ul>{group.changes.map((c) => <ChangeRow key={c.id} change={c} detail={relativeTime(c.timestamp)} onUndo={() => onUndo(c.id)} />)}</ul>
+              </section>
+            ))}
     </div>
   );
 }

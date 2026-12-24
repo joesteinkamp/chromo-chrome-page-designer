@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import type { Message } from "../../shared/messages";
+import { Button, StatusDot, Switch } from "../../ds";
 import "./agent-sync.css";
 
 export interface AgentSyncStatus {
@@ -30,61 +31,27 @@ export function AgentSyncSection({ syncStatus }: AgentSyncSectionProps) {
     setTimeout(() => setCopied(false), 2000);
   }, [syncStatus.endpoint]);
 
-  const statusDotClass =
-    syncStatus.status === "connected"
-      ? "pd-agent-sync__status-dot--connected"
-      : syncStatus.status === "connecting"
-        ? "pd-agent-sync__status-dot--connecting"
-        : "pd-agent-sync__status-dot--disconnected";
+  const status = {
+    connected: { variant: "success", label: "Connected" },
+    connecting: { variant: "warning", label: "Connecting…" },
+    disconnected: { variant: "neutral", label: "Disconnected" },
+  } as const;
+  const { variant, label } = status[syncStatus.status];
 
   return (
-    <div className="pd-agent-sync">
-      <div className="pd-agent-sync__header">
-        <span className="pd-agent-sync__label">Agent Sync</span>
-        <button
-          className={`pd-agent-sync__toggle ${syncStatus.enabled ? "pd-agent-sync__toggle--on" : ""}`}
-          onClick={handleToggle}
-          title={syncStatus.enabled ? "Disable agent sync" : "Enable agent sync"}
-        >
-          <span className="pd-agent-sync__toggle-track">
-            <span className="pd-agent-sync__toggle-thumb" />
-          </span>
-        </button>
-      </div>
-
-      {syncStatus.enabled ? (
-        <div className="pd-agent-sync__details">
+    <section className="pd-agent-sync">
+      <Switch size="sm" label="Agent Sync" labelPosition="start" labelSpacing="spread" description="Connect to AI coding agents via MCP" value={syncStatus.enabled} onChange={handleToggle} />
+      {syncStatus.enabled && (
+        <>
           <div className="pd-agent-sync__status">
-            <span className={`pd-agent-sync__status-dot ${statusDotClass}`} />
-            <span className="pd-agent-sync__status-text">
-              {syncStatus.status === "connected"
-                ? "Connected"
-                : syncStatus.status === "connecting"
-                  ? "Connecting..."
-                  : "Disconnected"}
-            </span>
+            <StatusDot variant={variant} label={label} isPulsing={syncStatus.status === "connecting"} />
+            <span>{label}</span>
+            <code className="pd-agent-sync__endpoint">{syncStatus.endpoint}</code>
           </div>
-
-          <div className="pd-agent-sync__endpoint">
-            {syncStatus.endpoint}
-          </div>
-
-          <button
-            className="pd-agent-sync__copy-btn"
-            onClick={handleCopyConfig}
-          >
-            {copied ? "Copied!" : "Copy MCP Config"}
-          </button>
-
-          <div className="pd-agent-sync__note">
-            Run this command once in your terminal to connect Claude Code
-          </div>
-        </div>
-      ) : (
-        <div className="pd-agent-sync__description">
-          Connect to AI coding agents via MCP
-        </div>
+          <Button size="sm" label={copied ? "Copied!" : "Copy MCP Config"} onClick={handleCopyConfig} />
+          <p className="pd-agent-sync__note">Run this command once in your terminal to connect Claude Code.</p>
+        </>
       )}
-    </div>
+    </section>
   );
 }

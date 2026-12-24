@@ -2,6 +2,7 @@ import React, { useState, useCallback } from "react";
 import { NumberInput } from "./NumberInput";
 import { LinkIcon, UnlinkIcon } from "../icons";
 import { parseNumericValue } from "./mixed";
+import { ToggleButton } from "../../ds";
 import "./controls.css";
 
 interface CornerRadiusInputProps {
@@ -43,21 +44,10 @@ export const CornerRadiusInput: React.FC<CornerRadiusInputProps> = ({
     [values, onChange]
   );
 
-  const toggleLinked = useCallback(() => {
-    setLinked((prev) => !prev);
-  }, []);
-
   return (
     <div className={`pd-corner-radius ${className || ""}`}>
       <div className="pd-corner-radius__linked-row">
-        <button
-          className={`pd-corner-radius__link-btn${linked ? " pd-corner-radius__link-btn--active" : ""}`}
-          onClick={toggleLinked}
-          type="button"
-          title={linked ? "Unlink corners" : "Link corners"}
-        >
-          {linked ? <LinkIcon size={14} /> : <UnlinkIcon size={14} />}
-        </button>
+        <ToggleButton size="sm" isIconOnly label="Link corners" tooltip={linked ? "Unlink corners" : "Link corners"} isPressed={linked} onPressedChange={setLinked} icon={linked ? <LinkIcon size={14} /> : <UnlinkIcon size={14} />} />
         {linked && (
           <NumberInput
             value={parseRadius(values[0])}

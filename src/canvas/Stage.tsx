@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Button, Notice, Pin, TextArea } from "../ds";
 import { newId, type CanvasNode, type CanvasOp } from "../../companion/src/canvas-model";
 import type { CommentAnchor, CommentThread } from "../../companion/src/comments-model";
 import { fingerprint, locate } from "../shared/fingerprint";
@@ -103,7 +104,7 @@ export function Stage({ threads, onComment, onPin }: { threads: CommentThread[];
   useEffect(() => {
     const typing = (e: Event) => !!(e.target as HTMLElement).closest?.("input,textarea,select,[contenteditable]");
     const down = (e: KeyboardEvent) => {
-      if (typing(e) || document.querySelector(".cv-modal")) return;
+      if (typing(e) || document.querySelector("dialog[open]")) return;
       // Buttons and links keep their own keys.
       if ((e.key === " " || e.key === "Enter") && (e.target as HTMLElement).closest?.("button, a, summary")) return;
       const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
@@ -459,7 +460,7 @@ function Pins({ threads, onPin }: { threads: CommentThread[]; onPin: (id: string
     run(); const t = setTimeout(run, 400);
     return () => clearTimeout(t);
   }, [threads, doc, shots, expanded]);
-  return <>{at.map((p) => <button key={p.id} data-ui className="cv-pin" aria-label={`Comment ${p.n}`} style={{ left: p.x * view.z + view.x, top: p.y * view.z + view.y }} onClick={() => onPin(p.id)}>{p.n}</button>)}</>;
+  return <>{at.map((p) => <Pin key={p.id} n={p.n} data-ui className="cv-pin" style={{ left: p.x * view.z + view.x, top: p.y * view.z + view.y }} onClick={() => onPin(p.id)} />)}</>;
 }
 
 function TextEditor({ id, onDone }: { id: string; onDone: () => void }) {
@@ -484,9 +485,9 @@ function Composer({ c, onDone, onSend }: { c: Compose; onDone: () => void; onSen
   const r = stage.el!.getBoundingClientRect();
   return (
     <form data-ui className="cv-compose" style={{ left: Math.min(c.x - r.left, r.width - 280), top: Math.min(c.y - r.top + 8, r.height - 170) }} onSubmit={(e) => { e.preventDefault(); if (text.trim()) onSend(text.trim(), c.anchor).then(onDone, (x) => setError(x.message)); }}>
-      <textarea className="ag-input" autoFocus rows={3} aria-label="Comment" placeholder="Write a comment" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") onDone(); if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form!.requestSubmit(); } }} />
-      {error && <div className="ag-error" role="alert">{error}</div>}
-      <div className="ag-row"><button className="ag-btn ag-btn--main" disabled={!text.trim()}>Comment</button><button type="button" className="ag-btn" onClick={onDone}>Cancel</button></div>
+      <TextArea size="sm" width="100%" isLabelHidden hasAutoFocus rows={3} label="Comment" placeholder="Write a comment" value={text} onChange={setText} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") onDone(); if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); (e.currentTarget as HTMLTextAreaElement).form!.requestSubmit(); } }} />
+      {error && <Notice tone="error">{error}</Notice>}
+      <div className="ag-row"><Button type="submit" size="sm" variant="primary" label="Comment" isDisabled={!text.trim()} /><Button size="sm" label="Cancel" onClick={onDone} /></div>
     </form>
   );
 }

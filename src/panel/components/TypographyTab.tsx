@@ -1,11 +1,8 @@
-import React, { useCallback, useMemo, useState, useRef, useEffect } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { NumberInput, SelectDropdown, ColorPicker, FontPicker } from "../controls";
 import { ALL_FONTS } from "../../shared/google-fonts";
 import { isMixedValue, parseNumericValue } from "../controls/mixed";
 import {
-  GearIcon,
-  CloseIcon,
-  ChevronDown,
   AlignLeftIcon,
   AlignCenterIcon,
   AlignRightIcon,
@@ -14,7 +11,7 @@ import {
   AlignMiddleIcon,
   AlignBottomIcon,
 } from "../icons";
-import "./typography.css";
+import { PropertySection, SettingsPopover, ToggleButton, ToggleGroup, type ToggleOption } from "../../ds";
 
 interface Props {
   computedStyles: Record<string, string>;
@@ -33,29 +30,21 @@ const FONT_WEIGHT_OPTIONS = [
   { value: "900", label: "Black" },
 ];
 
-type AlignOption = {
-  value: string;
-  title: string;
-  icon: React.ComponentType<{ size?: number; className?: string }>;
-};
-
-const ALIGNMENT_OPTIONS: readonly AlignOption[] = [
-  { value: "left", title: "Align left", icon: AlignLeftIcon },
-  { value: "center", title: "Align center", icon: AlignCenterIcon },
-  { value: "right", title: "Align right", icon: AlignRightIcon },
+const ALIGNMENT_OPTIONS: readonly ToggleOption[] = [
+  { value: "left", label: "Align left", icon: <AlignLeftIcon size={14} /> },
+  { value: "center", label: "Align center", icon: <AlignCenterIcon size={14} /> },
+  { value: "right", label: "Align right", icon: <AlignRightIcon size={14} /> },
 ];
 
-const ALIGNMENT_OPTIONS_ADVANCED: readonly AlignOption[] = [
-  { value: "left", title: "Align left", icon: AlignLeftIcon },
-  { value: "center", title: "Align center", icon: AlignCenterIcon },
-  { value: "right", title: "Align right", icon: AlignRightIcon },
-  { value: "justify", title: "Justify", icon: AlignJustifyIcon },
+const ALIGNMENT_OPTIONS_ADVANCED: readonly ToggleOption[] = [
+  ...ALIGNMENT_OPTIONS,
+  { value: "justify", label: "Justify", icon: <AlignJustifyIcon size={14} /> },
 ];
 
-const VERTICAL_ALIGN_OPTIONS: readonly AlignOption[] = [
-  { value: "flex-start", title: "Align top", icon: AlignTopIcon },
-  { value: "center", title: "Align middle", icon: AlignMiddleIcon },
-  { value: "flex-end", title: "Align bottom", icon: AlignBottomIcon },
+const VERTICAL_ALIGN_OPTIONS: readonly ToggleOption[] = [
+  { value: "flex-start", label: "Align top", icon: <AlignTopIcon size={14} /> },
+  { value: "center", label: "Align middle", icon: <AlignMiddleIcon size={14} /> },
+  { value: "flex-end", label: "Align bottom", icon: <AlignBottomIcon size={14} /> },
 ];
 
 function normalizeAlignItems(raw: string | undefined): string {
@@ -66,23 +55,23 @@ function normalizeAlignItems(raw: string | undefined): string {
   return raw;
 }
 
-const TRANSFORM_OPTIONS = [
-  { value: "none", label: "\u2014" },
-  { value: "uppercase", label: "AA" },
-  { value: "lowercase", label: "aa" },
-  { value: "capitalize", label: "Aa" },
-] as const;
+const TRANSFORM_OPTIONS: readonly ToggleOption[] = [
+  { value: "none", label: "As typed", icon: "—" },
+  { value: "uppercase", label: "Uppercase", icon: "AA" },
+  { value: "lowercase", label: "Lowercase", icon: "aa" },
+  { value: "capitalize", label: "Capitalize", icon: "Aa" },
+];
 
-const TRUNCATE_OPTIONS = [
-  { value: "off", label: "—", title: "No truncation" },
-  { value: "on", label: "A…", title: "Truncate with ellipsis" },
-] as const;
+const TRUNCATE_OPTIONS: readonly ToggleOption[] = [
+  { value: "off", label: "No truncation", icon: "—" },
+  { value: "on", label: "Truncate with ellipsis", icon: "A…" },
+];
 
-const DECORATION_OPTIONS = [
-  { value: "none", label: "\u2014" },
-  { value: "underline", label: "U\u0332" },
-  { value: "line-through", label: "S\u0336" },
-] as const;
+const DECORATION_OPTIONS: readonly ToggleOption[] = [
+  { value: "none", label: "No decoration", icon: "—" },
+  { value: "underline", label: "Underline", icon: <u>U</u> },
+  { value: "line-through", label: "Strikethrough", icon: <s>S</s> },
+];
 
 function parsePx(val: string | undefined): number {
   // NaN → NumberInput renders the multi-selection "Mixed" placeholder
@@ -114,26 +103,6 @@ function resolveWeight(val: string | undefined): string {
 
 export function TypographyTab({ computedStyles, onStyleChange }: Props) {
   const [collapsed, setCollapsed] = useState(false);
-  const [popoverOpen, setPopoverOpen] = useState(false);
-  const popoverRef = useRef<HTMLDivElement>(null);
-  const detailsBtnRef = useRef<HTMLButtonElement>(null);
-
-  // Close popover on outside click
-  useEffect(() => {
-    if (!popoverOpen) return;
-    function handleClick(e: MouseEvent) {
-      if (
-        popoverRef.current &&
-        !popoverRef.current.contains(e.target as Node) &&
-        detailsBtnRef.current &&
-        !detailsBtnRef.current.contains(e.target as Node)
-      ) {
-        setPopoverOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [popoverOpen]);
 
   const fontFamily = useMemo(
     () => resolveFamily(computedStyles["font-family"]),
@@ -209,245 +178,40 @@ export function TypographyTab({ computedStyles, onStyleChange }: Props) {
     [onStyleChange]
   );
 
+  const details = [
+    { label: "Alignment", options: ALIGNMENT_OPTIONS_ADVANCED, value: textAlign, onChange: handleTextAlign },
+    { label: "Vertical", options: VERTICAL_ALIGN_OPTIONS, value: verticalAlign, onChange: handleVerticalAlign },
+    { label: "Decoration", options: DECORATION_OPTIONS, value: textDecoration, onChange: handleTextDecoration },
+    { label: "Case", options: TRANSFORM_OPTIONS, value: textTransform, onChange: handleTextTransform },
+    { label: "Truncate text", options: TRUNCATE_OPTIONS, value: truncate, onChange: handleTruncate },
+  ];
+
   return (
-    <div className="pd-section">
-      {/* Section header */}
-      <div className="pd-section__header" onClick={() => setCollapsed((c) => !c)}>
-        <span className="pd-section__title">Typography</span>
-        <div className="pd-typography__header-actions" onClick={(e) => e.stopPropagation()}>
-          <div className="pd-typography__details-wrap">
-            <button
-              ref={detailsBtnRef}
-              className={`pd-section__icon-btn${popoverOpen ? " pd-section__icon-btn--active" : ""}`}
-              type="button"
-              title="Type details"
-              onClick={() => setPopoverOpen((o) => !o)}
-            >
-              <GearIcon size={14} />
-            </button>
-            {popoverOpen && (
-              <div className="pd-typography__popover" ref={popoverRef}>
-                <div className="pd-typography__popover-header">
-                  <span className="pd-typography__popover-title">Type details</span>
-                  <button
-                    className="pd-typography__popover-close"
-                    type="button"
-                    onClick={() => setPopoverOpen(false)}
-                  >
-                    <CloseIcon size={12} />
-                  </button>
-                </div>
-
-                {/* Alignment (horizontal, incl. Justify) */}
-                <div className="pd-typography__popover-row">
-                  <span className="pd-typography__popover-label">Alignment</span>
-                  <div className="pd-typography__btn-group pd-typography__btn-group--sm">
-                    {ALIGNMENT_OPTIONS_ADVANCED.map((opt) => {
-                      const Icon = opt.icon;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          className={`pd-typography__btn pd-typography__btn--sm${textAlign === opt.value ? " pd-typography__btn--active" : ""}`}
-                          title={opt.title}
-                          onClick={() => handleTextAlign(opt.value)}
-                        >
-                          <Icon size={12} />
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Vertical alignment */}
-                <div className="pd-typography__popover-row">
-                  <span className="pd-typography__popover-label">Vertical</span>
-                  <div className="pd-typography__btn-group pd-typography__btn-group--sm">
-                    {VERTICAL_ALIGN_OPTIONS.map((opt) => {
-                      const Icon = opt.icon;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          className={`pd-typography__btn pd-typography__btn--sm${verticalAlign === opt.value ? " pd-typography__btn--active" : ""}`}
-                          title={opt.title}
-                          onClick={() => handleVerticalAlign(opt.value)}
-                        >
-                          <Icon size={12} />
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Decoration */}
-                <div className="pd-typography__popover-row">
-                  <span className="pd-typography__popover-label">Decoration</span>
-                  <div className="pd-typography__btn-group pd-typography__btn-group--sm">
-                    {DECORATION_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        className={`pd-typography__btn pd-typography__btn--sm${textDecoration === opt.value ? " pd-typography__btn--active" : ""}`}
-                        title={opt.value}
-                        onClick={() => handleTextDecoration(opt.value)}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Case / Transform */}
-                <div className="pd-typography__popover-row">
-                  <span className="pd-typography__popover-label">Case</span>
-                  <div className="pd-typography__btn-group pd-typography__btn-group--sm">
-                    {TRANSFORM_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        className={`pd-typography__btn pd-typography__btn--sm${textTransform === opt.value ? " pd-typography__btn--active" : ""}`}
-                        title={opt.value}
-                        onClick={() => handleTextTransform(opt.value)}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Truncate text */}
-                <div className="pd-typography__popover-row">
-                  <span className="pd-typography__popover-label">Truncate text</span>
-                  <div className="pd-typography__btn-group pd-typography__btn-group--sm">
-                    {TRUNCATE_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        className={`pd-typography__btn pd-typography__btn--sm${truncate === opt.value ? " pd-typography__btn--active" : ""}`}
-                        title={opt.title}
-                        onClick={() => handleTruncate(opt.value)}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
+    <PropertySection title="Typography" isOpen={!collapsed} onToggle={() => setCollapsed((c) => !c)} actions={
+      <SettingsPopover label="Type details">
+        {details.map((d) => (
+          <div key={d.label} className="pd-section__row">
+            <span className="pd-section__label">{d.label}</span>
+            <ToggleGroup {...d} />
           </div>
-          <span
-            className={`pd-section__arrow${collapsed ? " pd-section__arrow--collapsed" : ""}`}
-            onClick={() => setCollapsed((c) => !c)}
-          >
-            <ChevronDown size={12} />
-          </span>
-        </div>
+        ))}
+      </SettingsPopover>
+    }>
+      <FontPicker value={fontFamily} onChange={handleFontFamily} />
+      <div className="pd-section__row pd-section__row--half">
+        <SelectDropdown label="Weight" isLabelHidden value={fontWeight} options={FONT_WEIGHT_OPTIONS} onChange={handleFontWeight} />
+        <NumberInput name="Font size" value={fontSize} onChange={handleFontSize} min={1} max={999} suffix="px" />
       </div>
-
-      {/* Main compact section */}
-      {!collapsed && (
-        <div className="pd-section__content">
-          {/* Font family — full width */}
-          <div className="pd-section__row">
-            <FontPicker
-              value={fontFamily}
-              onChange={handleFontFamily}
-            />
-          </div>
-
-          {/* Weight + Size */}
-          <div className="pd-section__row pd-section__row--half">
-            <SelectDropdown
-              value={fontWeight}
-              options={FONT_WEIGHT_OPTIONS}
-              onChange={handleFontWeight}
-            />
-            <NumberInput
-              value={fontSize}
-              onChange={handleFontSize}
-              min={1}
-              max={999}
-              suffix="px"
-            />
-          </div>
-
-          {/* Line height + Letter spacing */}
-          <div className="pd-section__row pd-section__row--half">
-            <NumberInput
-              label="&#x2195;"
-              value={lineHeight}
-              onChange={handleLineHeight}
-              min={0}
-              step={0.1}
-              suffix="px"
-            />
-            <NumberInput
-              label="|A|"
-              value={letterSpacing}
-              onChange={handleLetterSpacing}
-              step={0.1}
-              suffix="px"
-            />
-          </div>
-
-          {/* Italic — its own group so it doesn't read as a fourth alignment */}
-          <div className="pd-section__row">
-            <div className="pd-typography__btn-group">
-              <button
-                type="button"
-                className={`pd-typography__btn${isItalic ? " pd-typography__btn--active" : ""}`}
-                title="Italic"
-                onClick={handleItalicToggle}
-              >
-                <span style={{ fontStyle: "italic", fontSize: 12 }}>I</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Alignment buttons — horizontal + vertical */}
-          <div className="pd-section__row pd-section__row--half">
-            <div className="pd-typography__btn-group">
-              {ALIGNMENT_OPTIONS.map((opt) => {
-                const Icon = opt.icon;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    className={`pd-typography__btn${textAlign === opt.value ? " pd-typography__btn--active" : ""}`}
-                    title={opt.title}
-                    onClick={() => handleTextAlign(opt.value)}
-                  >
-                    <Icon size={14} />
-                  </button>
-                );
-              })}
-            </div>
-            <div className="pd-typography__btn-group">
-              {VERTICAL_ALIGN_OPTIONS.map((opt) => {
-                const Icon = opt.icon;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    className={`pd-typography__btn${verticalAlign === opt.value ? " pd-typography__btn--active" : ""}`}
-                    title={opt.title}
-                    onClick={() => handleVerticalAlign(opt.value)}
-                  >
-                    <Icon size={14} />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Text Color */}
-          <div className="pd-section__row">
-            <ColorPicker value={textColor} onChange={handleTextColor} />
-          </div>
-        </div>
-      )}
-
-    </div>
+      <div className="pd-section__row pd-section__row--half">
+        <NumberInput name="Line height" label="&#x2195;" value={lineHeight} onChange={handleLineHeight} min={0} step={0.1} suffix="px" />
+        <NumberInput name="Letter spacing" label="|A|" value={letterSpacing} onChange={handleLetterSpacing} step={0.1} suffix="px" />
+      </div>
+      <div className="pd-section__row">
+        <ToggleGroup label="Horizontal alignment" options={ALIGNMENT_OPTIONS} value={textAlign} onChange={handleTextAlign} />
+        <ToggleGroup label="Vertical alignment" options={VERTICAL_ALIGN_OPTIONS} value={verticalAlign} onChange={handleVerticalAlign} />
+        <ToggleButton size="sm" isIconOnly label="Italic" tooltip="Italic" icon={<em>I</em>} isPressed={isItalic} onPressedChange={handleItalicToggle} />
+      </div>
+      <ColorPicker value={textColor} onChange={handleTextColor} />
+    </PropertySection>
   );
 }

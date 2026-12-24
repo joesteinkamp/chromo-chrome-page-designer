@@ -199,6 +199,7 @@ export const UnitInput: React.FC<UnitInputProps> = ({
       )}
       <input
         ref={inputRef}
+        aria-label={label}
         className={`pd-unit-input__input${isAuto && !isFocused ? " pd-unit-input__input--auto" : ""}`}
         type="text"
         value={localValue}

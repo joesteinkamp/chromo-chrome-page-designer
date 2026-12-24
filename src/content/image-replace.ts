@@ -29,12 +29,12 @@ export function showImageToolbar(element: Element): void {
     display: flex !important;
     flex-direction: column !important;
     gap: 4px !important;
-    background: #2c2c2c !important;
-    border: 1px solid #3e3e3e !important;
-    border-radius: 6px !important;
+    background: var(--__pd-bg-popover) !important;
+    border: 1px solid var(--__pd-border-strong) !important;
+    border-radius: var(--__pd-radius-lg) !important;
     padding: 6px !important;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.4) !important;
-    font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
+    box-shadow: var(--__pd-shadow) !important;
+    font-family: var(--__pd-font) !important;
   `;
 
   // Dimensions info
@@ -42,7 +42,7 @@ export function showImageToolbar(element: Element): void {
   const img = currentImage;
   dimInfo.style.cssText = `
     font-size: 10px !important;
-    color: #999 !important;
+    color: var(--__pd-text-dim) !important;
     padding: 0 2px !important;
     white-space: nowrap !important;
   `;
@@ -95,21 +95,17 @@ function createButton(text: string, onClick: () => void): HTMLButtonElement {
   btn.textContent = text;
   btn.style.cssText = `
     border: none !important;
-    background: #4f9eff !important;
-    color: #fff !important;
+    background: var(--__pd-accent) !important;
+    color: var(--__pd-on-accent) !important;
     padding: 4px 10px !important;
-    border-radius: 4px !important;
+    border-radius: var(--__pd-radius) !important;
     font-size: 11px !important;
     font-weight: 500 !important;
     cursor: pointer !important;
     font-family: inherit !important;
   `;
-  btn.addEventListener("mouseenter", () => {
-    btn.style.background = "#3a8fee !important";
-  });
-  btn.addEventListener("mouseleave", () => {
-    btn.style.background = "#4f9eff !important";
-  });
+  btn.addEventListener("mouseenter", () => btn.style.setProperty("opacity", "0.9", "important"));
+  btn.addEventListener("mouseleave", () => btn.style.removeProperty("opacity"));
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
     e.preventDefault();
@@ -143,11 +139,11 @@ function promptUrl(): void {
   input.type = "text";
   input.placeholder = "Paste image URL...";
   input.style.cssText = `
-    border: 1px solid #3e3e3e !important;
-    background: #1e1e1e !important;
-    color: #e0e0e0 !important;
+    border: 1px solid var(--__pd-border-strong) !important;
+    background: var(--__pd-bg-input) !important;
+    color: var(--__pd-text) !important;
     padding: 4px 8px !important;
-    border-radius: 4px !important;
+    border-radius: var(--__pd-radius) !important;
     font-size: 11px !important;
     font-family: inherit !important;
     width: 200px !important;

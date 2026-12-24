@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
+import { DesignSystem } from "../ds";
 import { Popup } from "./Popup";
 import "./popup.css";
 
-const root = document.getElementById("root")!;
-createRoot(root).render(<Popup />);
+createRoot(document.getElementById("root")!).render(<DesignSystem><Popup /></DesignSystem>);

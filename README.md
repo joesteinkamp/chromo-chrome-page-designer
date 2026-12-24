@@ -44,6 +44,7 @@ The `Release` GitHub Action builds `dist/`, zips it, and attaches the zip to a n
 npm run dev        # Build in watch mode — rebuilds on file changes
 npm run build      # Production build to dist/
 npm run typecheck  # TypeScript type checking
+npm run docs       # Design system site: every component and state, including the canvas
 ```
 
 After making changes, go to `chrome://extensions` and click the refresh icon on the Page Designer card to reload.

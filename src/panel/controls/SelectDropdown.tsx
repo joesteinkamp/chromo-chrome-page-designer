@@ -1,48 +1,26 @@
-import React, { useCallback } from "react";
 import { MIXED_VALUE } from "../../shared/constants";
-import "./controls.css";
+import { Selector } from "../../ds";
 
 interface SelectDropdownProps {
   value: string;
   options: Array<{ value: string; label: string }>;
   onChange: (v: string) => void;
-  label?: string;
-  className?: string;
+  label: string;
+  isLabelHidden?: boolean;
 }
 
-export const SelectDropdown: React.FC<SelectDropdownProps> = ({
-  value,
-  options,
-  onChange,
-  label,
-  className,
-}) => {
-  const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      onChange(e.target.value);
-    },
-    [onChange]
-  );
-
+/** Selector for one property. Shows "Mixed" when the selected elements disagree. */
+export function SelectDropdown({ value, options, onChange, label, isLabelHidden }: SelectDropdownProps) {
+  const isMixed = value === MIXED_VALUE;
+  const known = isMixed || options.some((o) => o.value === value);
   return (
-    <div className={`pd-select ${className || ""}`}>
-      {label && <label className="pd-select__label">{label}</label>}
-      <select
-        className="pd-select__control"
-        value={value}
-        onChange={handleChange}
-      >
-        {value === MIXED_VALUE && (
-          <option value={MIXED_VALUE} disabled>
-            Mixed
-          </option>
-        )}
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
+    <div className="pd-select">
+      <Selector
+        size="sm" width="100%" label={label} isLabelHidden={isLabelHidden}
+        options={known ? options : [{ value, label: value }, ...options]}
+        value={isMixed ? "" : value} placeholder={isMixed ? "Mixed" : undefined}
+        onChange={onChange}
+      />
     </div>
   );
-};
+}

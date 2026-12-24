@@ -6,6 +6,8 @@ interface NumberInputProps {
   value: number;
   onChange: (v: number) => void;
   label?: string;
+  /** Names the field for screen readers when there is no label, or it is a symbol */
+  name?: string;
   min?: number;
   max?: number;
   step?: number;
@@ -19,6 +21,7 @@ export const NumberInput: React.FC<NumberInputProps> = ({
   value,
   onChange,
   label,
+  name,
   min,
   max,
   step = 1,
@@ -209,6 +212,7 @@ export const NumberInput: React.FC<NumberInputProps> = ({
       <input
         ref={inputRef}
         className="pd-number-input__input"
+        aria-label={name ?? label}
         type="text"
         value={localValue}
         placeholder={isMixed ? "Mixed" : undefined}

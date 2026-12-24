@@ -1,0 +1,18 @@
+/* Around the specimens, never part of the extension. */
+.fr-specimen { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--spacing-6) var(--spacing-8); padding: var(--spacing-5); }
+.fr-state { display: flex; flex-direction: column; align-items: stretch; gap: var(--spacing-2); min-width: 0; max-width: 100%; }
+.fr-state > header { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.fr-state > header b { display: block; color: var(--color-text-primary); font-weight: var(--font-weight-semibold); }
+.fr-state.is-panel > .fr-box { border: 1px solid var(--color-border); border-radius: var(--radius-container); overflow: hidden; }
+.fr-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-3); }
+.fr-wide { flex-basis: 100%; }
+.fr-gone { padding: var(--spacing-5); }
+.fr-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--spacing-3); margin: 0; padding: 0; list-style: none; }
+.fr-swatches li { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: var(--spacing-2); }
+.fr-swatches i { width: 40px; height: 40px; border: 1px solid var(--color-border); border-radius: var(--radius-element); }
+.fr-swatches b, .fr-swatches code { display: block; overflow-wrap: anywhere; }
+.fr-swatches b { font-weight: var(--font-weight-medium); }
+.fr-swatches code { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.fr-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--spacing-3); margin: 0; padding: 0; list-style: none; }
+.fr-icons li { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-1-5); font-size: var(--font-size-xs); color: var(--color-text-secondary); text-align: center; }
+.fr-icons svg { color: var(--color-icon-primary); }

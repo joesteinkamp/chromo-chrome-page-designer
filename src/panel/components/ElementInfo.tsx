@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 import type { ElementData } from "../../shared/types";
 import type { Message } from "../../shared/messages";
+import { Badge, Button, CheckboxInput, Notice, ToggleButton, Token } from "../../ds";
 
 const PSEUDO_STATES = [":hover", ":active", ":focus"] as const;
 
@@ -69,30 +70,21 @@ export function ElementInfo({ data, multiEdit, onToggleMultiEdit, multiSelectCou
       <div className="pd-element-info__header">
         <span className="pd-element-info__tag">{data.tag}</span>
         {data.id && <span className="pd-element-info__id">#{data.id}</span>}
-        <button
-          className="pd-element-info__wrap-btn"
-          onClick={handleWrap}
-          title="Wrap in container (⌘G)"
-          type="button"
-        >
-          Add container
-        </button>
         <span className="pd-element-info__dims">{dimensions}</span>
+        <Button size="sm" variant="ghost" label="Add container" tooltip="Wrap in container (⌘G)" onClick={handleWrap} />
       </div>
 
       {multiSelectCount ? (
-        <div className="pd-element-info__multi-badge">
-          {multiSelectCount} elements selected (Shift+Click to add)
-        </div>
+        <Notice tone="neutral">{multiSelectCount} elements selected (Shift+Click to add)</Notice>
       ) : null}
 
       {data.classes.length > 0 && (
         <div className="pd-element-info__classes">
           {data.classes.slice(0, 4).map((cls) => (
-            <span key={cls} className="pd-element-info__class">.{cls}</span>
+            <Token key={cls} size="sm" label={`.${cls}`} />
           ))}
           {data.classes.length > 4 && (
-            <span className="pd-element-info__more">+{data.classes.length - 4}</span>
+            <Token size="sm" label={`+${data.classes.length - 4}`} />
           )}
         </div>
       )}
@@ -123,57 +115,25 @@ export function ElementInfo({ data, multiEdit, onToggleMultiEdit, multiSelectCou
 
       <div className="pd-element-info__badges">
         <div className="pd-element-info__badges-left">
-          {data.isFlex && (
-            <span className="pd-element-info__badge pd-element-info__badge--flex">
-              Auto layout
-            </span>
-          )}
-          {data.isGrid && (
-            <span className="pd-element-info__badge pd-element-info__badge--grid">
-              Grid
-            </span>
-          )}
-          {data.isImage && (
-            <span className="pd-element-info__badge pd-element-info__badge--img">
-              Image
-            </span>
-          )}
-          {data.hasTextContent && (
-            <span className="pd-element-info__badge pd-element-info__badge--text">
-              Text
-            </span>
-          )}
+          {data.isFlex && <Badge variant="purple" label="Auto layout" />}
+          {data.isGrid && <Badge variant="orange" label="Grid" />}
+          {data.isImage && <Badge variant="teal" label="Image" />}
+          {data.hasTextContent && <Badge variant="blue" label="Text" />}
         </div>
-        <button
-          className={`pd-element-info__hov-btn${hovOpen || forcedStates.length > 0 ? " pd-element-info__hov-btn--active" : ""}`}
-          onClick={() => setHovOpen((o) => !o)}
-          type="button"
-          title="Force element state"
-        >
-          :hov
-        </button>
+        <ToggleButton size="sm" label=":hov" tooltip="Force element state" isPressed={hovOpen || forcedStates.length > 0} onPressedChange={() => setHovOpen((o) => !o)} />
       </div>
 
       {hovOpen && (
         <div className="pd-element-info__pseudo-states">
           {PSEUDO_STATES.map((state) => (
-            <label key={state} className="pd-element-info__pseudo-check">
-              <input
-                type="checkbox"
-                checked={forcedStates.includes(state)}
-                onChange={() => handleTogglePseudoState(state)}
-              />
-              {state}
-            </label>
+            <CheckboxInput key={state} size="sm" label={state} value={forcedStates.includes(state)} onChange={() => handleTogglePseudoState(state)} />
           ))}
         </div>
       )}
 
       {data.componentInfo?.componentName && (
         <div className="pd-element-info__component">
-          <span className="pd-element-info__component-badge">
-            {{ react: "React", vue: "Vue", svelte: "Svelte", angular: "Angular", astro: "Astro" }[data.componentInfo.framework ?? "react"]}
-          </span>
+          <Badge variant="cyan" label={{ react: "React", vue: "Vue", svelte: "Svelte", angular: "Angular", astro: "Astro" }[data.componentInfo.framework ?? "react"]} />
           <span className="pd-element-info__component-name">
             {"<"}{data.componentInfo.componentName}{">"}
           </span>
@@ -186,14 +146,7 @@ export function ElementInfo({ data, multiEdit, onToggleMultiEdit, multiSelectCou
       )}
 
       {hasMatches && (
-        <button
-          className={`pd-element-info__multi-btn ${multiEdit ? "pd-element-info__multi-btn--active" : ""}`}
-          onClick={onToggleMultiEdit}
-        >
-          {multiEdit
-            ? `Editing all ${data.matchCount + 1} instances`
-            : `Edit all ${data.matchCount + 1} matching`}
-        </button>
+        <ToggleButton size="sm" label={multiEdit ? `Editing all ${data.matchCount + 1} instances` : `Edit all ${data.matchCount + 1} matching`} isPressed={multiEdit} onPressedChange={onToggleMultiEdit} />
       )}
     </div>
   );

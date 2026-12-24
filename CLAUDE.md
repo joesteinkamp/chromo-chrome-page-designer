@@ -12,6 +12,9 @@ A Chrome extension (Manifest V3) called **Page Designer** that lets non-technica
 npm run build      # Build extension to dist/
 npm run dev        # Build in watch mode
 npm run typecheck  # TypeScript type checking (no emit)
+npm run theme      # Rebuild the theme files after editing src/ds/theme/chromo.ts
+npm run docs       # Design system site (docs:build writes docs-dist/)
+npm run docs:check # Opens every story in light and dark; needs CHROMO_CHROME
 cd companion && npm test   # Build and test the companion
 node e2e/<name>.mjs        # Browser tests; build both first, see e2e/README.md
 ```
@@ -51,6 +54,13 @@ All cross-context messages use the discriminated union type in `src/shared/messa
 - Snapshots of deployed sites are never stored, and form values there are always masked (`serializer.ts`).
 - `data-pd-id` values are only valid for one page load (`session`). Otherwise find elements again with `shared/fingerprint.ts`.
 
+### Design system
+
+- `src/ds` is Astryx (`@astryxdesign/core`) with a dense Chromo theme, plus our own components. Extension pages import controls from `src/ds`, not from Astryx, and use its tokens for color, space and type.
+- Edit only `src/ds/theme/chromo.ts`, then run `npm run theme`. It writes the other theme files and `src/content/overlay-tokens.css`, which gives on-page overlays the same colors without loading the theme into the page.
+- Astryx CSS is in layers, so any unlayered rule of ours beats it. Watch for old rules that style a wrapper as if it were the control.
+- `docs-site/` shows the real components, panel, canvas and page script with a mocked `chrome`. A new component or state needs a story there and an entry in `catalog.ts`; `npm run docs:check` fails for components without a page. `scripts/docs-fixtures.mjs` records the sample data again.
+
 ### Key Design Decisions
 
 - **Chrome Side Panel API** (not Shadow DOM sidebar) — native, resizable, persists across navigation
@@ -83,4 +93,6 @@ src/agent/           # Agent, setup and comment panels, shared by side panel and
 src/canvas/          # Canvas page
 companion/           # The `chromo` command
 e2e/                 # Browser tests
+src/ds/              # Design system: theme and components
+docs-site/           # Design system site
 ```

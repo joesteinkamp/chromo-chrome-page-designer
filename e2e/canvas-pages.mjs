@@ -54,13 +54,13 @@ check("a design comment gets a pin", await ui.eval(() => wait(async () => docume
 await ui.eval(() => press("Comment 2"));
 check("a pin opens its comment", await ui.eval(() => wait(async () => btn("Fix this") && document.querySelector(".ag-comment.is-open")?.innerText.includes("Add a price")))); await c.shot("c5-comments");
 await ui.eval(async () => { await press("Fix this"); await press("Use as prompt"); });
-check("Fix this fills the prompt with that design selected", await ui.eval(() => wait(async () => document.querySelector("[aria-label=Prompt]").value === "Add a price" && document.querySelector(".ag-composer .ag-tag")?.textContent === "Pricing card")));
+check("Fix this fills the prompt with that design selected", await ui.eval(() => wait(async () => field("Prompt")?.value === "Add a price" && document.querySelector(".ag-composer")?.innerText.includes("Pricing card"))));
 
 // Build this.
 await ui.eval(() => press("design".replace("d", "D")));
 await ui.eval(() => press("Build this"));
-await ui.eval(async () => { await fill("[aria-label=Prompt]", document.querySelector("[aria-label=Prompt]").value + " set Second to Built in two.html"); });
-await ui.eval(async () => { const x = await wait(async () => document.querySelector(".ag-composer .ag-btn--main:not(:disabled)")); x.click(); });
+await ui.eval(async () => { await fill("Prompt", field("Prompt")?.value + " set Second to Built in two.html"); });
+await ui.eval(async () => { const x = await wait(async () => document.querySelector(".ag-composer button[type=submit]:not(:disabled)")); x.click(); });
 const built = await ui.eval(() => wait(async () => { const l = (await rpc("chat.threads")).at(-1)?.turns.at(-1); return l && l.status !== "running" && /Pricing card/.test(l.prompt) && l; }, 12000));
 check("Build this sends the design to the agent", built?.files[0]?.path === "two.html", built);
 check("the design is marked as building", JSON.parse(await p.read("design/home.canvas.json")).nodes.find((n) => n.id === "idea").status === "building");
@@ -69,7 +69,7 @@ await ui.eval(async () => { const f = "design/home.canvas.json"; await rpc("canv
 check("a built design gets its real page beside it", !!(await until(async () => JSON.parse(await p.read("design/home.canvas.json")).nodes.find((n) => n.type === "page" && n.route === "/three"))));
 
 // Add pages from the project's links.
-await ui.eval(() => press("Add pages ▸"));
+await ui.eval(() => press("Add pages"));
 check("no page errors", !c.errs.length, c.errs);
 await c.shot("c6-end");
 await b.close(); await p.stop(); finish();

@@ -1,9 +1,10 @@
 import React, { useState, useCallback, useRef, useEffect } from "react";
 import { ColorPicker, GradientEditor } from "../controls";
 import { VarLabel } from "./VarLabel";
-import { ChevronDown, PlusIcon, EyeIcon, EyeOffIcon } from "../icons";
+import { EyeIcon, EyeOffIcon } from "../icons";
 import { isGradient, parseGradient, buildGradient, defaultGradient } from "../../shared/gradient";
 import { isMixedValue } from "../controls/mixed";
+import { IconButton, PropertySection, SegmentedControl, SegmentedControlItem } from "../../ds";
 import "./sections.css";
 
 interface FillSectionProps {
@@ -97,102 +98,51 @@ export const FillSection: React.FC<FillSectionProps> = ({
     }
   }, [disabled, bgColor, bgImage, hasGradient, onStyleChange, colorProp, emptyValue]);
 
-  return (
-    <div className={`pd-section${sectionDisabled ? " pd-section--disabled" : ""}`}>
-      <div className="pd-section__header" onClick={() => setCollapsed((c) => !c)}>
-        <span className="pd-section__title">Fill{sectionDisabled ? " (N/A)" : ""}</span>
-        {collapsed && !hasValue ? (
-          <button
-            className="pd-section__plus-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              setCollapsed(false);
-            }}
-            type="button"
-          >
-            <PlusIcon size={12} />
-          </button>
-        ) : (
-          <span className={`pd-section__arrow${collapsed ? " pd-section__arrow--collapsed" : ""}`}>
-            <ChevronDown size={12} />
-          </span>
-        )}
-      </div>
-      {!collapsed && (
-        <div className="pd-section__content">
-          {/* Solid / Gradient toggle (HTML only) */}
-          {supportsGradient && (
-            <div className="pd-fill__type-toggle">
-              <button
-                type="button"
-                className={`pd-fill__type-btn${!hasGradient ? " pd-fill__type-btn--active" : ""}`}
-                onClick={() => {
-                  if (hasGradient) switchToSolid();
-                }}
-              >
-                Solid
-              </button>
-              <button
-                type="button"
-                className={`pd-fill__type-btn${hasGradient ? " pd-fill__type-btn--active" : ""}`}
-                onClick={() => {
-                  if (!hasGradient) switchToGradient();
-                }}
-              >
-                Gradient
-              </button>
-            </div>
-          )}
+  const visibility = <IconButton size="sm" variant="ghost" label={disabled ? "Show fill" : "Hide fill"} tooltip={disabled ? "Show fill" : "Hide fill"} icon={disabled ? <EyeOffIcon size={14} /> : <EyeIcon size={14} />} onClick={handleToggleVisibility} />;
 
-          {hasGradient ? (
-            <>
-              <div className="pd-section__row">
-                <div
-                  className="pd-fill__gradient-swatch"
-                  style={{ background: bgImage }}
-                  title={bgImage}
-                />
-                <button
-                  className={`pd-section__icon-btn${disabled ? " pd-section__icon-btn--disabled" : ""}`}
-                  onClick={handleToggleVisibility}
-                  type="button"
-                  title={disabled ? "Show fill" : "Hide fill"}
-                >
-                  {disabled ? <EyeOffIcon size={14} /> : <EyeIcon size={14} />}
-                </button>
-              </div>
-              {!disabled && (
-                <GradientEditor
-                  value={bgImage}
-                  onChange={handleGradientChange}
-                  designTokens={designTokens}
-                  pageColors={pageColors}
-                />
-              )}
-            </>
-          ) : (
-            <>
-              <div className="pd-section__row">
-                <ColorPicker
-                  value={bgColor}
-                  onChange={handleColorChange}
-                  designTokens={designTokens}
-                  pageColors={pageColors}
-                />
-                <button
-                  className={`pd-section__icon-btn${disabled ? " pd-section__icon-btn--disabled" : ""}`}
-                  onClick={handleToggleVisibility}
-                  type="button"
-                  title={disabled ? "Show fill" : "Hide fill"}
-                >
-                  {disabled ? <EyeOffIcon size={14} /> : <EyeIcon size={14} />}
-                </button>
-              </div>
-              <VarLabel authoredStyles={authoredStyles} property={colorProp} />
-            </>
-          )}
-        </div>
+  return (
+    <PropertySection title="Fill" isOpen={!collapsed} onToggle={() => setCollapsed((c) => !c)} onAdd={collapsed && !hasValue ? () => setCollapsed(false) : undefined} isUnavailable={sectionDisabled}>
+      {/* Solid / Gradient toggle (HTML only) */}
+      {supportsGradient && (
+        <SegmentedControl size="sm" layout="fill" label="Fill type" value={hasGradient ? "gradient" : "solid"} onChange={(v: string) => (v === "gradient" ? switchToGradient : switchToSolid)()}>
+          <SegmentedControlItem value="solid" label="Solid" />
+          <SegmentedControlItem value="gradient" label="Gradient" />
+        </SegmentedControl>
       )}
-    </div>
+
+      {hasGradient ? (
+        <>
+          <div className="pd-section__row">
+            <div
+              className="pd-fill__gradient-swatch"
+              style={{ background: bgImage }}
+              title={bgImage}
+            />
+            {visibility}
+          </div>
+          {!disabled && (
+            <GradientEditor
+              value={bgImage}
+              onChange={handleGradientChange}
+              designTokens={designTokens}
+              pageColors={pageColors}
+            />
+          )}
+        </>
+      ) : (
+        <>
+          <div className="pd-section__row">
+            <ColorPicker
+              value={bgColor}
+              onChange={handleColorChange}
+              designTokens={designTokens}
+              pageColors={pageColors}
+            />
+            {visibility}
+          </div>
+          <VarLabel authoredStyles={authoredStyles} property={colorProp} />
+        </>
+      )}
+    </PropertySection>
   );
 };

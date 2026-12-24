@@ -1,15 +1,8 @@
 import React, { useState, useCallback } from "react";
 import { NumberInput } from "../controls";
-import {
-  ChevronDown,
-  PositionLeftIcon,
-  PositionCenterHIcon,
-  PositionRightIcon,
-  PositionTopIcon,
-  PositionCenterVIcon,
-  PositionBottomIcon,
-} from "../icons";
+import { PositionLeftIcon, PositionCenterHIcon, PositionRightIcon, PositionTopIcon, PositionCenterVIcon, PositionBottomIcon } from "../icons";
 import { parseNumericValue } from "../controls/mixed";
+import { PropertySection, ToggleGroup } from "../../ds";
 import "./sections.css";
 
 interface PositionSectionProps {
@@ -18,6 +11,17 @@ interface PositionSectionProps {
   rect: { x: number; y: number; width: number; height: number };
   parentRect: { x: number; y: number; width: number; height: number };
 }
+
+const H_ALIGN = [
+  { value: "left", label: "Align left", icon: <PositionLeftIcon size={14} /> },
+  { value: "center", label: "Center horizontally", icon: <PositionCenterHIcon size={14} /> },
+  { value: "right", label: "Align right", icon: <PositionRightIcon size={14} /> },
+];
+const V_ALIGN = [
+  { value: "top", label: "Align top", icon: <PositionTopIcon size={14} /> },
+  { value: "middle", label: "Center vertically", icon: <PositionCenterVIcon size={14} /> },
+  { value: "bottom", label: "Align bottom", icon: <PositionBottomIcon size={14} /> },
+];
 
 type HAlign = "left" | "center" | "right" | null;
 type VAlign = "top" | "middle" | "bottom" | null;
@@ -150,80 +154,15 @@ export const PositionSection: React.FC<PositionSectionProps> = ({
   );
 
   return (
-    <div className="pd-section">
-      <div
-        className="pd-section__header"
-        onClick={() => setCollapsed((c) => !c)}
-      >
-        <span className="pd-section__title">Position</span>
-        <span
-          className={`pd-section__arrow${collapsed ? " pd-section__arrow--collapsed" : ""}`}
-        >
-          <ChevronDown size={12} />
-        </span>
+    <PropertySection title="Position" isOpen={!collapsed} onToggle={() => setCollapsed((c) => !c)}>
+      <div className="pd-section__row pd-section__row--half">
+        <ToggleGroup label="Horizontal alignment" value={hAlign} options={H_ALIGN} onChange={(v) => ({ left: alignLeft, center: alignCenterH, right: alignRight })[v as "left"]?.()} />
+        <ToggleGroup label="Vertical alignment" value={vAlign} options={V_ALIGN} onChange={(v) => ({ top: alignTop, middle: alignCenterV, bottom: alignBottom })[v as "top"]?.()} />
       </div>
-      {!collapsed && (
-        <div className="pd-section__content">
-          <div className="pd-section__row pd-section__row--half">
-            <div className="pd-position__align-group" role="group" aria-label="Horizontal alignment">
-              <button
-                className={`pd-position__align-btn${hAlign === "left" ? " pd-position__align-btn--active" : ""}`}
-                onClick={alignLeft}
-                type="button"
-                title="Align left"
-              >
-                <PositionLeftIcon size={14} />
-              </button>
-              <button
-                className={`pd-position__align-btn${hAlign === "center" ? " pd-position__align-btn--active" : ""}`}
-                onClick={alignCenterH}
-                type="button"
-                title="Center horizontally"
-              >
-                <PositionCenterHIcon size={14} />
-              </button>
-              <button
-                className={`pd-position__align-btn${hAlign === "right" ? " pd-position__align-btn--active" : ""}`}
-                onClick={alignRight}
-                type="button"
-                title="Align right"
-              >
-                <PositionRightIcon size={14} />
-              </button>
-            </div>
-            <div className="pd-position__align-group" role="group" aria-label="Vertical alignment">
-              <button
-                className={`pd-position__align-btn${vAlign === "top" ? " pd-position__align-btn--active" : ""}`}
-                onClick={alignTop}
-                type="button"
-                title="Align top"
-              >
-                <PositionTopIcon size={14} />
-              </button>
-              <button
-                className={`pd-position__align-btn${vAlign === "middle" ? " pd-position__align-btn--active" : ""}`}
-                onClick={alignCenterV}
-                type="button"
-                title="Center vertically"
-              >
-                <PositionCenterVIcon size={14} />
-              </button>
-              <button
-                className={`pd-position__align-btn${vAlign === "bottom" ? " pd-position__align-btn--active" : ""}`}
-                onClick={alignBottom}
-                type="button"
-                title="Align bottom"
-              >
-                <PositionBottomIcon size={14} />
-              </button>
-            </div>
-          </div>
-          <div className="pd-section__row pd-section__row--half">
-            <NumberInput value={offsetX} onChange={handleXChange} label="X" suffix="px" />
-            <NumberInput value={offsetY} onChange={handleYChange} label="Y" suffix="px" />
-          </div>
-        </div>
-      )}
-    </div>
+      <div className="pd-section__row pd-section__row--half">
+        <NumberInput value={offsetX} onChange={handleXChange} label="X" suffix="px" />
+        <NumberInput value={offsetY} onChange={handleYChange} label="Y" suffix="px" />
+      </div>
+    </PropertySection>
   );
 };

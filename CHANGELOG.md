@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Design system** based on Astryx, used by the panel, canvas, popup, options and on-page overlays, with light and dark modes. `npm run docs` opens a site with every component and state.
 - **One-time setup.** After one command, projects open from the side panel with no terminal and no pairing code. This adds a Chrome permission to talk to programs on your computer.
 - **Agents that change real code.** Prompt Claude Code, Codex, Cursor, Grok Build, Antigravity or any ACP agent about a project from the side panel, with file diffs and undo for each change.
 - **Before and After.** Agents work in a separate copy of the project with its own server. Hold B on the page to see it as it was, then Keep or Discard.

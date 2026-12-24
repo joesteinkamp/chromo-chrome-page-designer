@@ -10,6 +10,7 @@ import {
   buildPreview,
   defaultGradient,
 } from "../../shared/gradient";
+import { Button, IconButton, SegmentedControl, SegmentedControlItem } from "../../ds";
 import "./controls.css";
 
 interface GradientEditorProps {
@@ -146,23 +147,10 @@ export const GradientEditor: React.FC<GradientEditorProps> = ({
 
   return (
     <div className="pd-gradient">
-      {/* Type toggle */}
-      <div className="pd-gradient__types">
-        <button
-          type="button"
-          className={`pd-gradient__type-btn${gradient.type === "linear" ? " pd-gradient__type-btn--active" : ""}`}
-          onClick={() => setType("linear")}
-        >
-          Linear
-        </button>
-        <button
-          type="button"
-          className={`pd-gradient__type-btn${gradient.type === "radial" ? " pd-gradient__type-btn--active" : ""}`}
-          onClick={() => setType("radial")}
-        >
-          Radial
-        </button>
-      </div>
+      <SegmentedControl size="sm" layout="fill" label="Gradient type" value={gradient.type} onChange={(v: string) => setType(v as Gradient["type"])}>
+        <SegmentedControlItem value="linear" label="Linear" />
+        <SegmentedControlItem value="radial" label="Radial" />
+      </SegmentedControl>
 
       {/* Stop track */}
       <div
@@ -176,6 +164,8 @@ export const GradientEditor: React.FC<GradientEditorProps> = ({
           <button
             key={i}
             type="button"
+            aria-label={`Color stop at ${Math.round(s.position)}%`}
+            aria-pressed={i === selected}
             className={`pd-gradient__thumb${i === selected ? " pd-gradient__thumb--active" : ""}`}
             style={{ left: `${s.position}%`, background: s.color }}
             onMouseDown={handleThumbMouseDown(i)}
@@ -204,15 +194,7 @@ export const GradientEditor: React.FC<GradientEditorProps> = ({
             suffix="%"
             className="pd-gradient__pos-input"
           />
-          <button
-            type="button"
-            className="pd-gradient__stop-btn"
-            onClick={() => removeStop(selected)}
-            disabled={stops.length <= 2}
-            title={stops.length <= 2 ? "A gradient needs at least two stops" : "Remove stop"}
-          >
-            <DeleteIcon size={14} />
-          </button>
+          <IconButton size="sm" variant="ghost" label="Remove stop" tooltip={stops.length <= 2 ? "A gradient needs at least two stops" : "Remove stop"} isDisabled={stops.length <= 2} icon={<DeleteIcon size={14} />} onClick={() => removeStop(selected)} />
         </div>
       )}
 
@@ -226,28 +208,10 @@ export const GradientEditor: React.FC<GradientEditorProps> = ({
             suffix="°"
             className="pd-gradient__angle-input"
           />
-          <button
-            type="button"
-            className="pd-gradient__stop-btn"
-            onClick={() => addStopAt(50)}
-            title="Add color stop"
-          >
-            <PlusIcon size={12} />
-          </button>
+          <IconButton size="sm" variant="ghost" label="Add color stop" tooltip="Add color stop" icon={<PlusIcon size={12} />} onClick={() => addStopAt(50)} />
         </div>
       )}
-      {gradient.type === "radial" && (
-        <div className="pd-gradient__angle-row">
-          <button
-            type="button"
-            className="pd-gradient__stop-btn pd-gradient__stop-btn--wide"
-            onClick={() => addStopAt(50)}
-            title="Add color stop"
-          >
-            <PlusIcon size={12} /> Add stop
-          </button>
-        </div>
-      )}
+      {gradient.type === "radial" && <Button size="sm" label="Add stop" icon={<PlusIcon size={12} />} onClick={() => addStopAt(50)} />}
     </div>
   );
 };

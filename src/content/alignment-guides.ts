@@ -7,7 +7,7 @@
  */
 
 const SNAP_THRESHOLD = 5;
-const GUIDE_COLOR = "#ff3366";
+const GUIDE_COLOR = "var(--__pd-measure)";
 
 export interface SnapRect {
   left: number;

@@ -1,8 +1,8 @@
-import React, { useCallback, useState, useEffect } from "react";
+import React, { useCallback, useState } from "react";
 import { NumberInput, SelectDropdown } from "../controls";
-import { ChevronDown } from "../icons";
 import type { ElementData } from "../../shared/types";
 import type { Message } from "../../shared/messages";
+import { CheckboxInput, InlineField, PropertySection } from "../../ds";
 import "./sections.css";
 
 interface ComponentSectionProps {
@@ -45,41 +45,26 @@ export const ComponentSection: React.FC<ComponentSectionProps> = ({
   if (!framework || !componentName || props.length === 0) return null;
 
   return (
-    <div className="pd-section">
-      <div
-        className="pd-section__header"
-        onClick={() => setCollapsed((c) => !c)}
-      >
-        <span className="pd-section__title">
-          Component · {componentName}
-        </span>
-        <span className={`pd-section__arrow${collapsed ? " pd-section__arrow--collapsed" : ""}`}>
-          <ChevronDown size={12} />
-        </span>
-      </div>
-      {!collapsed && (
-        <div className="pd-section__content">
-          {componentInfo.sourceFile && (
-            <div className="pd-section__hint" title={componentInfo.sourceFile}>
-              {componentInfo.sourceFile}
-              {componentInfo.sourceLine ? `:${componentInfo.sourceLine}` : ""}
-            </div>
-          )}
-          {props.map((prop) => (
-            <div className="pd-section__row" key={prop.name}>
-              <span className="pd-section__label" title={prop.name}>
-                {prop.name}
-              </span>
-              <PropControl
-                prop={prop}
-                enumValues={componentInfo.enumValues?.[prop.name]}
-                onCommit={sendProp}
-              />
-            </div>
-          ))}
+    <PropertySection title={`Component · ${componentName}`} isOpen={!collapsed} onToggle={() => setCollapsed((c) => !c)}>
+      {componentInfo.sourceFile && (
+        <div className="pd-section__hint" title={componentInfo.sourceFile}>
+          {componentInfo.sourceFile}
+          {componentInfo.sourceLine ? `:${componentInfo.sourceLine}` : ""}
         </div>
       )}
-    </div>
+      {props.map((prop) => (
+        <div className="pd-section__row" key={prop.name}>
+          <span className="pd-section__label" title={prop.name}>
+            {prop.name}
+          </span>
+          <PropControl
+            prop={prop}
+            enumValues={componentInfo.enumValues?.[prop.name]}
+            onCommit={sendProp}
+          />
+        </div>
+      ))}
+    </PropertySection>
   );
 };
 
@@ -96,12 +81,7 @@ interface PropControlProps {
 const PropControl: React.FC<PropControlProps> = ({ prop, enumValues, onCommit }) => {
   if (prop.type === "boolean") {
     return (
-      <input
-        type="checkbox"
-        className="pd-section__checkbox"
-        checked={Boolean(prop.value)}
-        onChange={(e) => onCommit(prop.name, e.target.checked, "boolean")}
-      />
+      <CheckboxInput size="sm" isLabelHidden label={prop.name} value={Boolean(prop.value)} onChange={(v) => onCommit(prop.name, v, "boolean")} />
     );
   }
 
@@ -117,6 +97,8 @@ const PropControl: React.FC<PropControlProps> = ({ prop, enumValues, onCommit })
   if (prop.type === "string" && enumValues && enumValues.length > 0) {
     return (
       <SelectDropdown
+        label={prop.name}
+        isLabelHidden
         value={String(prop.value ?? "")}
         options={enumValues.map((v) => ({ value: v, label: v }))}
         onChange={(v) => onCommit(prop.name, v, "string")}
@@ -124,31 +106,5 @@ const PropControl: React.FC<PropControlProps> = ({ prop, enumValues, onCommit })
     );
   }
 
-  return <StringPropInput prop={prop} onCommit={onCommit} />;
-};
-
-const StringPropInput: React.FC<Omit<PropControlProps, "enumValues">> = ({ prop, onCommit }) => {
-  const [local, setLocal] = useState(String(prop.value ?? ""));
-  useEffect(() => {
-    setLocal(String(prop.value ?? ""));
-  }, [prop.value]);
-
-  const commit = () => {
-    if (local !== String(prop.value ?? "")) {
-      onCommit(prop.name, local, "string");
-    }
-  };
-
-  return (
-    <input
-      type="text"
-      className="pd-section__text-input"
-      value={local}
-      onChange={(e) => setLocal(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-      }}
-    />
-  );
+  return <InlineField label="" ariaLabel={prop.name} value={String(prop.value ?? "")} onSave={(v) => onCommit(prop.name, v, "string")} />;
 };

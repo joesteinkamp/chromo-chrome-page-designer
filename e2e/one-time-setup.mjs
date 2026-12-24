@@ -13,7 +13,7 @@ await b.sw.eval(async () => { await chrome.windows.create({ url: chrome.runtime.
 const ui = await b.attach((t) => t.type === "page" && t.url.includes("panel.html"));
 const shot = async (n) => { if (!process.env.SHOTS) return; mkdirSync(process.env.SHOTS, { recursive: true }); writeFileSync(`${process.env.SHOTS}/${n}.png`, Buffer.from((await ui.send("Page.captureScreenshot")).data, "base64")); };
 await ui.eval(() => {
-  window.btn = (t) => [...document.querySelectorAll("button")].find((x) => (x.textContent.trim() === t || x.getAttribute("aria-label") === t) && !x.disabled);
+  window.btn = (t) => [...document.querySelectorAll("button")].find((x) => (x.innerText.trim() === t || x.getAttribute("aria-label") === t) && !x.disabled);
   window.has = async (t, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (document.body.innerText.includes(t)) return true; await new Promise((r) => setTimeout(r, 60)); } return false; };
   window.press = async (t) => { const end = Date.now() + 8000; while (Date.now() < end) { const x = btn(t); if (x) { x.click(); return; } await new Promise((r) => setTimeout(r, 60)); } throw new Error(`no "${t}" in ${document.body.innerText.slice(0, 400)}`); };
 });

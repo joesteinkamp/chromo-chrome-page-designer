@@ -4,8 +4,8 @@ import {
   AlignmentGrid,
   NumberInput,
 } from "../controls";
-import { ChevronDown } from "../icons";
 import { isMixedValue, parseNumericValue } from "../controls/mixed";
+import { Button, PropertySection, ToggleButton } from "../../ds";
 import "./sections.css";
 
 interface AutoLayoutSectionProps {
@@ -130,138 +130,94 @@ export const AutoLayoutSection: React.FC<AutoLayoutSectionProps> = ({
   }, [computedStyles, onStyleChange]);
 
   return (
-    <div className="pd-section">
-      <div
-        className="pd-section__header"
-        onClick={() => setCollapsed((c) => !c)}
-      >
-        <span className="pd-section__title">Auto Layout</span>
-        <span
-          className={`pd-section__arrow${collapsed ? " pd-section__arrow--collapsed" : ""}`}
-        >
-          <ChevronDown size={12} />
-        </span>
-      </div>
-      {!collapsed && (
-        <div className="pd-section__content">
-          {!hasLayout ? (
-            <button
-              className="pd-section__add-btn"
-              onClick={handleAddAutoLayout}
-              type="button"
-            >
-              + Add auto layout
-            </button>
-          ) : (
-            <>
-            {isFlex ? (
-            <>
-              <div className="pd-section__row">
-                <DirectionToggle
-                  value={computedStyles["flex-direction"] || "row"}
-                  onChange={handleDirectionChange}
-                />
-              </div>
-              <div className="pd-section__row">
-                <AlignmentGrid
-                  justifyContent={computedStyles["justify-content"] || "flex-start"}
-                  alignItems={computedStyles["align-items"] || "flex-start"}
-                  onChange={handleAlignmentChange}
-                />
-              </div>
-              <div className="pd-section__row">
-                <NumberInput
-                  value={parseGap(computedStyles["gap"] || "0")}
-                  onChange={handleGapChange}
-                  label="Gap"
-                  min={0}
-                  suffix="px"
-                  suggestions={pageValues}
-                />
-                <button
-                  className={`pd-section__toggle-btn${(computedStyles["flex-wrap"] || "nowrap") === "wrap" ? " pd-section__toggle-btn--active" : ""}`}
-                  onClick={handleWrapToggle}
-                  type="button"
-                  title="Toggle flex-wrap"
-                >
-                  Wrap
-                </button>
-              </div>
-            </>
-          ) : (
-            /* Grid controls */
-            <>
-              <div className="pd-section__row pd-section__row--label">
-                <label className="pd-section__input-label">Columns</label>
-                <input
-                  ref={columnsRef}
-                  className="pd-section__text-input"
-                  type="text"
-                  value={columnsDraft}
-                  onChange={(e) => setColumnsDraft(e.target.value)}
-                  onBlur={commitColumns}
-                  onKeyDown={handleTrackKeyDown}
-                  spellCheck={false}
-                  placeholder="e.g. 1fr 1fr 1fr"
-                  title="grid-template-columns"
-                />
-              </div>
-              <div className="pd-section__row pd-section__row--label">
-                <label className="pd-section__input-label">Rows</label>
-                <input
-                  ref={rowsRef}
-                  className="pd-section__text-input"
-                  type="text"
-                  value={rowsDraft}
-                  onChange={(e) => setRowsDraft(e.target.value)}
-                  onBlur={commitRows}
-                  onKeyDown={handleTrackKeyDown}
-                  spellCheck={false}
-                  placeholder="e.g. auto 1fr"
-                  title="grid-template-rows"
-                />
-              </div>
-              <div className="pd-section__row">
-                <AlignmentGrid
-                  justifyContent={computedStyles["justify-content"] || "flex-start"}
-                  alignItems={computedStyles["align-items"] || "flex-start"}
-                  onChange={handleAlignmentChange}
-                />
-              </div>
-              <div className="pd-section__row">
-                <NumberInput
-                  value={parseGap(computedStyles["gap"] || "0")}
-                  onChange={handleGapChange}
-                  label="Gap"
-                  min={0}
-                  suffix="px"
-                  suggestions={pageValues}
-                />
-                <button
-                  className={`pd-section__toggle-btn${(computedStyles["grid-auto-flow"] || "row") === "column" ? " pd-section__toggle-btn--active" : ""}`}
-                  onClick={handleAutoFlowToggle}
-                  type="button"
-                  title="Toggle grid-auto-flow (row / column)"
-                >
-                  Column flow
-                </button>
-              </div>
-            </>
-            )}
-            <div className="pd-section__row">
-              <button
-                className="pd-section__remove-btn"
-                onClick={handleRemoveAutoLayout}
-                type="button"
-                title="Remove auto layout (flex / grid)"
-              >
-                Remove auto layout
-              </button>
-            </div>
-            </>
-          )}
-        </div>
+    <PropertySection title="Auto Layout" isOpen={!collapsed} onToggle={() => setCollapsed((c) => !c)}>
+      {!hasLayout ? (
+        <Button size="sm" label="Add auto layout" onClick={handleAddAutoLayout} />
+      ) : (
+        <>
+        {isFlex ? (
+        <>
+          <div className="pd-section__row">
+            <DirectionToggle
+              value={computedStyles["flex-direction"] || "row"}
+              onChange={handleDirectionChange}
+            />
+          </div>
+          <div className="pd-section__row">
+            <AlignmentGrid
+              justifyContent={computedStyles["justify-content"] || "flex-start"}
+              alignItems={computedStyles["align-items"] || "flex-start"}
+              onChange={handleAlignmentChange}
+            />
+          </div>
+          <div className="pd-section__row">
+            <NumberInput
+              value={parseGap(computedStyles["gap"] || "0")}
+              onChange={handleGapChange}
+              label="Gap"
+              min={0}
+              suffix="px"
+              suggestions={pageValues}
+            />
+            <ToggleButton size="sm" label="Wrap" tooltip="Toggle flex-wrap" isPressed={computedStyles["flex-wrap"] === "wrap"} onPressedChange={handleWrapToggle} />
+          </div>
+        </>
+      ) : (
+        /* Grid controls */
+        <>
+          <div className="pd-section__row pd-section__row--label">
+            <label className="pd-section__input-label">Columns</label>
+            <input
+              ref={columnsRef}
+              className="pd-section__text-input"
+              type="text"
+              value={columnsDraft}
+              onChange={(e) => setColumnsDraft(e.target.value)}
+              onBlur={commitColumns}
+              onKeyDown={handleTrackKeyDown}
+              spellCheck={false}
+              placeholder="e.g. 1fr 1fr 1fr"
+              title="grid-template-columns"
+            />
+          </div>
+          <div className="pd-section__row pd-section__row--label">
+            <label className="pd-section__input-label">Rows</label>
+            <input
+              ref={rowsRef}
+              className="pd-section__text-input"
+              type="text"
+              value={rowsDraft}
+              onChange={(e) => setRowsDraft(e.target.value)}
+              onBlur={commitRows}
+              onKeyDown={handleTrackKeyDown}
+              spellCheck={false}
+              placeholder="e.g. auto 1fr"
+              title="grid-template-rows"
+            />
+          </div>
+          <div className="pd-section__row">
+            <AlignmentGrid
+              justifyContent={computedStyles["justify-content"] || "flex-start"}
+              alignItems={computedStyles["align-items"] || "flex-start"}
+              onChange={handleAlignmentChange}
+            />
+          </div>
+          <div className="pd-section__row">
+            <NumberInput
+              value={parseGap(computedStyles["gap"] || "0")}
+              onChange={handleGapChange}
+              label="Gap"
+              min={0}
+              suffix="px"
+              suggestions={pageValues}
+            />
+            <ToggleButton size="sm" label="Column flow" tooltip="Toggle grid-auto-flow (row / column)" isPressed={computedStyles["grid-auto-flow"] === "column"} onPressedChange={handleAutoFlowToggle} />
+          </div>
+        </>
+        )}
+        <Button size="sm" variant="ghost" label="Remove auto layout" tooltip="Remove auto layout (flex / grid)" onClick={handleRemoveAutoLayout} />
+        </>
       )}
-    </div>
+    </PropertySection>
   );
 };

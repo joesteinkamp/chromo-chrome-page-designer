@@ -1,0 +1,87 @@
+/*
+ * Chromo tokens that Astryx does not have, and short names for the ones it does.
+ *
+ * The property inspector predates Astryx and uses `--pd-*`. Those names now
+ * point at Astryx tokens, so both kinds of component follow one theme. Use the
+ * Astryx names in new code.
+ */
+:root, [data-astryx-theme="chromo"] {
+
+  /* ── Colors ── */
+  --pd-bg: var(--color-background-body);
+  --pd-bg-raised: var(--color-background-card);
+  --pd-bg-popover: var(--color-background-popover);
+  --pd-bg-hover: var(--color-overlay-hover);
+  --pd-bg-input: var(--color-background-muted);
+  --pd-border: var(--color-border);
+  --pd-border-strong: var(--color-border-emphasized);
+  --pd-text: var(--color-text-primary);
+  --pd-text-dim: var(--color-text-secondary);
+  --pd-text-muted: var(--color-text-secondary);
+  --pd-accent: var(--color-text-accent);
+  --pd-accent-fill: var(--color-accent);
+  --pd-on-accent: var(--color-on-accent);
+  --pd-accent-dim: var(--color-accent-muted);
+  --pd-green: var(--color-icon-success);
+  --pd-danger: var(--color-text-error);
+  --pd-danger-dim: var(--color-error-muted);
+  --pd-warning: var(--color-icon-warning);
+  --pd-warning-dim: var(--color-warning-muted);
+  --pd-overlay-light: var(--color-background-muted);
+  --pd-overlay-medium: var(--color-overlay-hover);
+  --pd-checker: light-dark(#d9d9d9, #444444);
+
+  /* ── Spacing ── */
+  --pd-space-1: var(--spacing-0-5);
+  --pd-space-2: var(--spacing-1);
+  --pd-space-3: var(--spacing-1-5);
+  --pd-space-4: var(--spacing-2);
+  --pd-space-5: var(--spacing-3);
+  --pd-space-6: var(--spacing-4);
+  --pd-space-7: var(--spacing-5);
+  --pd-space-8: var(--spacing-6);
+  --pd-space-9: var(--spacing-8);
+
+  /* ── Type ── */
+  --pd-text-xs: var(--font-size-xs);
+  --pd-text-sm: var(--font-size-xs);
+  --pd-text-base: var(--font-size-sm);
+  --pd-text-md: var(--font-size-base);
+  --pd-text-lg: var(--font-size-lg);
+  --pd-text-xl: var(--font-size-xl);
+  --pd-font: var(--font-family-body);
+  --pd-mono: var(--font-family-code);
+
+  /* ── Shape, elevation, focus, motion ── */
+  --pd-radius: var(--radius-element);
+  --pd-radius-inner: var(--radius-inner);
+  --pd-radius-md: var(--radius-element);
+  --pd-radius-lg: var(--radius-container);
+  --pd-shadow-md: var(--shadow-med);
+  --pd-shadow-lg: var(--shadow-high);
+  --pd-shadow: var(--shadow-high);
+  --pd-focus-ring: 0 0 0 1px var(--focus-outline-color);
+  --pd-ease: var(--ease-standard);
+  --pd-duration-fast: var(--duration-fast);
+  --pd-duration-normal: var(--duration-medium);
+
+  /* ── Canvas ── */
+  --cv-stage: light-dark(#ececee, #161616);
+  --cv-stage-dot: light-dark(#00000024, #ffffff1c);
+  --cv-stage-text: light-dark(#3c3c40, #c9c9c9);
+  --cv-stage-text-dim: light-dark(#66666b, #9a9a9a);
+  --cv-placeholder: light-dark(#ffffff, #262626);
+  --cv-section: light-dark(#0000000a, #ffffff0d);
+  --cv-section-line: light-dark(#00000033, #ffffff2e);
+  --cv-chip: light-dark(#00000014, #ffffff1f);
+  /* Drawn over the designs themselves, so the same in both modes. */
+  --cv-select: #2f8cff;
+  --cv-element: #ff7a45;
+  --cv-guide: #ff4d8d;
+  --cv-variants: #8b5cf6;
+  --cv-note: #fde68a;
+  --cv-on-note: #3f2d00;
+}
+
+/* Before React draws. The Theme sets it after that, so this must not reach inside. */
+:root:not([data-theme]) { color-scheme: light dark; }

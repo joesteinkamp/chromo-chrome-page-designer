@@ -541,6 +541,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
           onClick={() => setIsOpen(!isOpen)}
           type="button"
           title="Open color picker"
+          aria-label="Open color picker"
         >
           <div className="pd-color-picker__swatch-checkers" />
           <div
@@ -554,6 +555,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
         </button>
         <input
           className="pd-color-picker__hex-inline"
+          aria-label="Color"
           type="text"
           value={inlineHex}
           placeholder={isMixed ? "Mixed" : undefined}
@@ -565,6 +567,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
         />
         <input
           className="pd-color-picker__opacity-input"
+          aria-label="Opacity"
           type="text"
           value={opacityInput}
           onChange={handleOpacityChange}
@@ -624,6 +627,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
             <span className="pd-color-picker__popover-hex-label">HEX</span>
             <input
               className="pd-color-picker__popover-hex-input"
+              aria-label="Hex color"
               type="text"
               value={hexInput}
               onChange={handleHexInputChange}

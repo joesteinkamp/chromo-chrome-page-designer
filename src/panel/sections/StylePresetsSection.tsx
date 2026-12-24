@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { SelectDropdown } from "../controls";
-import { ChevronDown } from "../icons";
+import { Button, PropertySection, TextInput } from "../../ds";
 import "./sections.css";
 
 /** Visual properties carried by copy/paste style and saved presets */
@@ -114,78 +114,25 @@ export const StylePresetsSection: React.FC<StylePresetsSectionProps> = ({
   }, [presets, selectedPreset]);
 
   return (
-    <div className="pd-section">
-      <div
-        className="pd-section__header"
-        onClick={() => setCollapsed((c) => !c)}
-      >
-        <span className="pd-section__title">Styles</span>
-        <span className={`pd-section__arrow${collapsed ? " pd-section__arrow--collapsed" : ""}`}>
-          <ChevronDown size={12} />
-        </span>
+    <PropertySection title="Styles" isOpen={!collapsed} onToggle={() => setCollapsed((c) => !c)}>
+      <div className="pd-section__row">
+        <Button size="sm" label="Copy style" tooltip="Copy this element's fill, stroke, radius, shadow and typography" onClick={handleCopy} />
+        <Button size="sm" label="Paste style" tooltip="Apply the copied style to this element" isDisabled={!hasCopiedStyle} onClick={handlePaste} />
+        <Button size="sm" label="Save…" tooltip="Save this element's style as a named preset" onClick={() => setShowSaveInput((v) => !v)} />
       </div>
-      {!collapsed && (
-        <div className="pd-section__content">
-          <div className="pd-section__row">
-            <button className="pd-section__action-btn" onClick={handleCopy} type="button" title="Copy this element's fill, stroke, radius, shadow and typography">
-              Copy style
-            </button>
-            <button
-              className="pd-section__action-btn"
-              onClick={handlePaste}
-              disabled={!hasCopiedStyle}
-              type="button"
-              title="Apply the copied style to this element"
-            >
-              Paste style
-            </button>
-            <button
-              className="pd-section__action-btn"
-              onClick={() => setShowSaveInput((v) => !v)}
-              type="button"
-              title="Save this element's style as a named preset"
-            >
-              Save…
-            </button>
-          </div>
-          {showSaveInput && (
-            <div className="pd-section__row">
-              <input
-                type="text"
-                className="pd-section__text-input"
-                placeholder="Preset name"
-                value={savingName}
-                onChange={(e) => setSavingName(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") handleSavePreset(); }}
-                autoFocus
-              />
-              <button
-                className="pd-section__action-btn"
-                onClick={handleSavePreset}
-                disabled={!savingName.trim()}
-                type="button"
-              >
-                Save
-              </button>
-            </div>
-          )}
-          {presets.length > 0 && (
-            <div className="pd-section__row">
-              <SelectDropdown
-                value={selectedPreset}
-                options={presets.map((p) => ({ value: p.name, label: p.name }))}
-                onChange={setSelectedPreset}
-              />
-              <button className="pd-section__action-btn" onClick={handleApplyPreset} type="button">
-                Apply
-              </button>
-              <button className="pd-section__action-btn pd-section__action-btn--danger" onClick={handleDeletePreset} type="button">
-                Delete
-              </button>
-            </div>
-          )}
+      {showSaveInput && (
+        <div className="pd-section__row">
+          <TextInput size="sm" isLabelHidden label="Preset name" placeholder="Preset name" value={savingName} onChange={setSavingName} onEnter={handleSavePreset} hasAutoFocus />
+          <Button size="sm" variant="primary" label="Save" isDisabled={!savingName.trim()} onClick={handleSavePreset} />
         </div>
       )}
-    </div>
+      {presets.length > 0 && (
+        <div className="pd-section__row">
+          <SelectDropdown label="Preset" isLabelHidden value={selectedPreset} options={presets.map((p) => ({ value: p.name, label: p.name }))} onChange={setSelectedPreset} />
+          <Button size="sm" label="Apply" onClick={handleApplyPreset} />
+          <Button size="sm" variant="destructive" label="Delete" onClick={handleDeletePreset} />
+        </div>
+      )}
+    </PropertySection>
   );
 };

@@ -1,0 +1,170 @@
+/**
+ * Before is the user's checkout. After and each variant are separate Git
+ * worktrees, or the checkout itself in in-place mode.
+ */
+import { cp, mkdir, rm, readdir, lstat, readlink, symlink, copyFile, access } from "node:fs/promises";
+import path from "node:path";
+import { run } from "./exec.js";
+import { Snapshots, applyPatch, type FileChange } from "./snapshots.js";
+
+export interface Workspace {
+  id: string;
+  kind: "checkout" | "after" | "variant";
+  label: string;
+  /** Repository root (or project folder without Git) */
+  root: string;
+  /** Project folder inside `root` */
+  cwd: string;
+  snapshots: Snapshots;
+  /** Snapshot this workspace started from */
+  base: string;
+}
+
+export interface StartOptions { copyEnv?: boolean; setupCommand?: string }
+
+const exists = (p: string) => access(p).then(() => true, () => false);
+
+/** Copy a folder without duplicating disk blocks where the disk allows it. */
+export async function cloneTree(from: string, to: string): Promise<"clone" | "copy"> {
+  await mkdir(path.dirname(to), { recursive: true });
+  if (process.platform === "darwin") {
+    try { await run("/bin/cp", ["-cR", from, to]); return "clone"; }
+    catch { await rm(to, { recursive: true, force: true }); }
+  } else if (process.platform === "linux") {
+    try { await run("cp", ["-R", "--reflink=always", from, to]); return "clone"; }
+    catch { await rm(to, { recursive: true, force: true }); }
+  }
+  // Never hard link: linked files share contents and After could corrupt Before.
+  await cp(from, to, { recursive: true, verbatimSymlinks: true });
+  return "copy";
+}
+
+export class Workspaces {
+  readonly checkout: Workspace;
+  private all = new Map<string, Workspace>();
+
+  private constructor(readonly project: string, readonly root: string, readonly isGit: boolean, private stateDir: string) {
+    this.checkout = { id: "checkout", kind: "checkout", label: "Before", root, cwd: project, snapshots: new Snapshots(root, stateDir), base: "" };
+    this.all.set("checkout", this.checkout);
+  }
+
+  static async open(project: string, stateDir: string): Promise<Workspaces> {
+    let root = project, isGit = false;
+    try {
+      root = (await run("git", ["rev-parse", "--show-toplevel"], { cwd: project })).stdout.trim();
+      await run("git", ["rev-parse", "--verify", "HEAD"], { cwd: project });
+      isGit = true;
+    } catch { root = project; }
+    return new Workspaces(project, root, isGit, stateDir);
+  }
+
+  get(id: string): Workspace {
+    const w = this.all.get(id);
+    if (!w) throw new Error("That workspace is no longer open.");
+    return w;
+  }
+  list(): Workspace[] { return [...this.all.values()]; }
+  get after(): Workspace | undefined { return this.list().find((w) => w.kind === "after"); }
+
+  /** Ignored .env files, which are only copied if the user agrees. */
+  async envFiles(from = this.checkout): Promise<string[]> {
+    if (!this.isGit) return [];
+    return (await this.ignored(from)).filter((f) => /^\.env(\..+)?$/.test(path.basename(f)));
+  }
+
+  private async ignored(w: Workspace): Promise<string[]> {
+    const out = await run("git", ["ls-files", "-o", "-i", "--exclude-standard", "--directory", "-z"], { cwd: w.root });
+    return out.stdout.split("\0").filter(Boolean).map((f) => f.replace(/\/$/, ""));
+  }
+
+  /** Create a worktree that starts from everything currently in `from`. */
+  async create(id: string, kind: "after" | "variant", label: string, opts: StartOptions, from: Workspace = this.after ?? this.checkout): Promise<Workspace> {
+    if (!this.isGit) throw new Error("Before and After need a Git project with at least one commit. Use in-place mode instead.");
+    const root = path.join(this.stateDir, "worktrees", `${path.basename(this.root)}-${id}`);
+    if (await exists(root)) throw new Error(`${root} already exists.`);
+    await mkdir(path.dirname(root), { recursive: true });
+    await run("git", ["-c", "core.hooksPath=/dev/null", "worktree", "add", "--detach", root, "HEAD"], { cwd: this.root });
+    try {
+      await this.copyWorkingState(from.root, root);
+      const ignored = await this.ignored(from);
+      const deps = ignored.filter((f) => path.basename(f) === "node_modules");
+      for (const dir of deps) {
+        const target = path.join(root, dir);
+        const st = await lstat(path.join(from.root, dir));
+        if (st.isSymbolicLink()) { await symlink(await readlink(path.join(from.root, dir)), target); continue; }
+        await cloneTree(path.join(from.root, dir), target);
+      }
+      if (opts.copyEnv) {
+        for (const f of await this.envFiles(from)) {
+          await mkdir(path.dirname(path.join(root, f)), { recursive: true });
+          await copyFile(path.join(from.root, f), path.join(root, f));
+        }
+      }
+      const w: Workspace = {
+        id, kind, label, root, cwd: path.join(root, path.relative(this.root, this.project)),
+        snapshots: new Snapshots(root, this.stateDir), base: "",
+      };
+      if (opts.setupCommand) await run("/bin/sh", ["-c", opts.setupCommand], { cwd: w.cwd, timeout: 600_000 });
+      w.base = await w.snapshots.take();
+      this.all.set(id, w);
+      return w;
+    } catch (e) {
+      await this.removeTree(root);
+      throw e;
+    }
+  }
+
+  /** `git worktree add` checks out HEAD only, so bring uncommitted work too. */
+  private async copyWorkingState(from: string, to: string): Promise<void> {
+    const diff = (await run("git", ["-c", "core.quotepath=false", "diff", "--name-only", "--no-renames", "-z", "HEAD"], { cwd: from })).stdout.split("\0");
+    const untracked = (await run("git", ["ls-files", "-o", "--exclude-standard", "-z"], { cwd: from })).stdout.split("\0");
+    for (const f of new Set([...diff, ...untracked].filter(Boolean))) {
+      const src = path.join(from, f), dst = path.join(to, f);
+      const st = await lstat(src).catch(() => null);
+      if (!st) { await rm(dst, { force: true }); continue; }
+      if (st.isDirectory()) continue; // submodule or nested repository
+      await mkdir(path.dirname(dst), { recursive: true });
+      await rm(dst, { force: true });
+      if (st.isSymbolicLink()) await symlink(await readlink(src), dst);
+      else await copyFile(src, dst);
+    }
+  }
+
+  async changes(w: Workspace): Promise<{ files: FileChange[]; patch: string; tree: string }> {
+    const tree = await w.snapshots.take();
+    if (!w.base) return { files: [], patch: "", tree };
+    return { files: await w.snapshots.changes(w.base, tree), patch: await w.snapshots.patch(w.base, tree), tree };
+  }
+
+  /** Apply a workspace's changes to another. Leaves both untouched on conflict. */
+  async applyTo(from: Workspace, to: Workspace): Promise<{ ok: true; files: string[] } | { ok: false; conflicts: string[] }> {
+    const { patch, tree } = await this.changes(from);
+    const result = await applyPatch(to.root, patch);
+    if (result.ok) from.base = tree;
+    return result;
+  }
+
+  async discard(id: string): Promise<void> {
+    const w = this.get(id);
+    if (w.kind === "checkout") throw new Error("Your checkout cannot be discarded.");
+    this.all.delete(id);
+    await this.removeTree(w.root);
+  }
+
+  private async removeTree(root: string): Promise<void> {
+    // Only ever delete folders this tool created.
+    const safe = path.join(this.stateDir, "worktrees") + path.sep;
+    if (!root.startsWith(safe)) throw new Error("Refusing to delete a folder outside the worktree area.");
+    await run("git", ["worktree", "remove", "--force", root], { cwd: this.root }).catch(() => {});
+    await rm(root, { recursive: true, force: true });
+    await run("git", ["worktree", "prune"], { cwd: this.root }).catch(() => {});
+  }
+
+  /** Worktrees left by a crash. Reported, not deleted: they may hold work. */
+  async leftovers(): Promise<string[]> {
+    const dir = path.join(this.stateDir, "worktrees");
+    const names = await readdir(dir).catch(() => [] as string[]);
+    const open = new Set(this.list().map((w) => w.root));
+    return names.filter((n) => n.startsWith(path.basename(this.root) + "-")).map((n) => path.join(dir, n)).filter((p) => !open.has(p));
+  }
+}

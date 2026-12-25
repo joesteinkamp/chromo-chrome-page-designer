@@ -91,6 +91,27 @@
     return false;
   }
 
+  /**
+   * `el.__reactFiber$…` keeps pointing at the fiber made at mount, so after an
+   * update it (and its parents) may be the outgoing copy with old props. Walk
+   * down from the root's committed tree along the same path.
+   */
+  function currentFiber(fiber: any): any {
+    var path: any[] = [];
+    for (var f = fiber; f; f = f.return) path.push(f);
+    var top = path.pop();
+    var node = top && top.stateNode && top.stateNode.current;
+    if (!node) return fiber;
+    while (path.length) {
+      var want = path.pop();
+      var child = node.child;
+      while (child && child !== want && child !== want.alternate) child = child.sibling;
+      if (!child) return fiber;
+      node = child;
+    }
+    return node;
+  }
+
   /** Extract props from a fiber's memoizedProps, keeping only visually relevant ones */
   function extractProps(fiber: any): Array<{ name: string; value: any; type: string }> {
     var props: Array<{ name: string; value: any; type: string }> = [];
@@ -181,6 +202,10 @@
     return enums;
   }
 
+  function stackOf(fiber: any): string {
+    return String(fiber._debugStack.stack || fiber._debugStack);
+  }
+
   /** Angular and Astro, in development builds. */
   function detectOther(el: Element, result: any) {
     var ng = (window as any).ng;
@@ -233,6 +258,9 @@
       sourceFile: null as string | null,
       sourceLine: null as number | null,
       sourceStack: null as string | null,
+      callSiteFile: null as string | null,
+      callSiteLine: null as number | null,
+      callSiteStack: null as string | null,
       props: [] as Array<{
         name: string;
         value: string | number | boolean | null;
@@ -261,12 +289,17 @@
         );
       });
       if (fiberKey) {
-        var fiber = (el as any)[fiberKey];
+        var fiber = currentFiber((el as any)[fiberKey]);
+        // React 18 and older: where this element's own JSX was written.
+        if (fiber && fiber._debugSource) {
+          result.sourceFile = fiber._debugSource.fileName || null;
+          result.sourceLine = fiber._debugSource.lineNumber || null;
+        }
         // React 19: `_debugSource` is gone. Each fiber instead keeps the stack
         // captured where its JSX was written; the host fiber's own stack is
         // the most exact location for this element.
         if (fiber && fiber._debugStack) {
-          result.sourceStack = String(fiber._debugStack.stack || fiber._debugStack);
+          result.sourceStack = stackOf(fiber);
         }
         var current = fiber ? fiber.return : null;
         var foundFirst = false;
@@ -277,10 +310,19 @@
             if (!foundFirst) {
               foundFirst = true;
               result.componentName = name;
-              // Source info
+              // Where the component is used, which is often the better
+              // place to edit than its own markup.
               if (current._debugSource) {
-                result.sourceFile = current._debugSource.fileName || null;
-                result.sourceLine = current._debugSource.lineNumber || null;
+                result.callSiteFile = current._debugSource.fileName || null;
+                result.callSiteLine = current._debugSource.lineNumber || null;
+                if (!result.sourceFile) {
+                  result.sourceFile = result.callSiteFile;
+                  result.sourceLine = result.callSiteLine;
+                }
+              }
+              if (current._debugStack) {
+                result.callSiteStack = stackOf(current);
+                if (!result.sourceStack) result.sourceStack = result.callSiteStack;
               }
               // Props
               result.props = extractProps(current);
@@ -461,26 +503,26 @@
       var componentName = el.getAttribute("data-pd-apply-component");
       var propName = el.getAttribute("data-pd-apply-prop");
       var propValueStr = el.getAttribute("data-pd-apply-value");
-      if (!componentName || !propName || propValueStr === null) return;
-
-      var propValue: any;
+      var ok = false;
       try {
-        propValue = JSON.parse(propValueStr);
-      } catch {
-        return;
+        if (componentName && propName && propValueStr !== null) {
+          var propValue = JSON.parse(propValueStr);
+          if (framework === "react") {
+            ok = applyReactPropInMain(el, componentName, propName, propValue);
+          } else if (framework === "vue") {
+            ok = applyVuePropInMain(el, propName, propValue);
+          } else if (framework === "svelte") {
+            ok = applySveltePropInMain(el, propName, propValue);
+          }
+        }
+      } catch (e) {
+        ok = false;
       }
-
-      if (framework === "react") {
-        applyReactPropInMain(el, componentName, propName, propValue);
-      } else if (framework === "vue") {
-        applyVuePropInMain(el, propName, propValue);
-      } else if (framework === "svelte") {
-        applySveltePropInMain(el, propName, propValue);
-      }
+      el.setAttribute("data-pd-apply-result", ok ? "1" : "0");
     },
   );
 
-  function applyReactPropInMain(el: Element, componentName: string, propName: string, propValue: any) {
+  function applyReactPropInMain(el: Element, componentName: string, propName: string, propValue: any): boolean {
     var keys = Object.keys(el);
     var fiberKey = keys.find(function (k) {
       return (
@@ -488,8 +530,8 @@
         k.startsWith("__reactInternalInstance$")
       );
     });
-    if (!fiberKey) return;
-    var fiber = (el as any)[fiberKey];
+    if (!fiberKey) return false;
+    var fiber = currentFiber((el as any)[fiberKey]);
 
     // Find the target component fiber
     var current = fiber ? fiber.return : null;
@@ -498,139 +540,122 @@
       if (name && !INTERNAL_RE.test(name) && name === componentName) break;
       current = current.return;
     }
-    if (!current) return;
+    if (!current) return false;
 
-    // Update props on the fiber
-    if (current.memoizedProps)
-      current.memoizedProps[propName] = propValue;
-    if (current.pendingProps)
-      current.pendingProps[propName] = propValue;
-
-    // Strategy 1: React DevTools hook (most reliable)
+    // Strategy 1: the DevTools hook (React DevTools, or ours from react-hook.ts).
+    // It copies the props itself, so nothing may be changed before this.
     var hook = (window as any).__REACT_DEVTOOLS_GLOBAL_HOOK__;
+    var renderers: any[] = [];
     if (hook && hook.renderers) {
+      renderers = typeof hook.renderers.values === "function"
+        ? Array.from(hook.renderers.values())
+        : Object.values(hook.renderers);
+    }
+    for (var i = 0; i < renderers.length; i++) {
+      if (!renderers[i] || typeof renderers[i].overrideProps !== "function") continue;
       try {
-        var renderers = hook.renderers;
-        var renderer =
-          renderers.get(1) ||
-          (renderers.values
-            ? renderers.values().next().value
-            : null);
-        if (renderer && renderer.overrideProps) {
-          renderer.overrideProps(current, [propName], propValue);
-          return;
-        }
+        renderers[i].overrideProps(current, [propName], propValue);
+        return true;
       } catch (e) {
-        /* */
+        /* another renderer may own this fiber */
       }
     }
 
-    // Strategy 2: Class component forceUpdate
-    if (
-      current.stateNode &&
-      typeof current.stateNode.forceUpdate === "function"
-    ) {
-      current.stateNode.forceUpdate();
-      return;
-    }
+    // Without it, give this component a new props object and re-render only it:
+    // an ancestor re-render would pass the old JSX props straight back.
+    // memoizedProps stays, so React sees that the props changed.
+    var other = current.alternate;
+    var before = current.pendingProps;
+    var otherBefore = other && other.pendingProps;
+    var next = Object.assign({}, current.memoizedProps);
+    next[propName] = propValue;
+    current.pendingProps = next;
+    if (other) other.pendingProps = next;
 
-    // Strategy 3: Function component — trigger re-render via state hook dispatch
     try {
-      var stateHook = current.memoizedState;
-      while (stateHook) {
-        if (stateHook.queue && stateHook.queue.dispatch) {
-          // Dispatch an identity update to trigger a re-render
-          stateHook.queue.dispatch(function (prev: any) { return prev; });
-          return;
-        }
-        stateHook = stateHook.next;
+      if (current.stateNode && typeof current.stateNode.forceUpdate === "function") {
+        current.stateNode.forceUpdate();
+        return true;
+      }
+      for (var h = current.memoizedState; h; h = h.next) {
+        if (!h.queue || !h.queue.dispatch || !isStateSetter(h.queue)) continue;
+        // React drops an unchanged state without rendering unless the fiber
+        // already has work, so mark it (2 is the sync lane).
+        current.lanes |= 2;
+        h.queue.dispatch(function (prev: any) { return prev; });
+        return true;
       }
     } catch (e) {
       /* */
     }
-
-    // Strategy 4: Walk up to find any ancestor that can re-render
-    var ancestor = current.return;
-    while (ancestor) {
-      // Class component ancestor
-      if (
-        ancestor.stateNode &&
-        typeof ancestor.stateNode.forceUpdate === "function"
-      ) {
-        ancestor.stateNode.forceUpdate();
-        return;
-      }
-      // Function component ancestor with state hooks
-      try {
-        var ancestorHook = ancestor.memoizedState;
-        while (ancestorHook) {
-          if (ancestorHook.queue && ancestorHook.queue.dispatch) {
-            ancestorHook.queue.dispatch(function (prev: any) { return prev; });
-            return;
-          }
-          ancestorHook = ancestorHook.next;
-        }
-      } catch (e) {
-        /* */
-      }
-      ancestor = ancestor.return;
-    }
+    current.pendingProps = before;
+    if (other) other.pendingProps = otherBefore;
+    return false;
   }
 
-  function applyVuePropInMain(el: Element, propName: string, propValue: any) {
+  /** useState, not useReducer: a reducer would get our updater as its action. */
+  function isStateSetter(queue: any): boolean {
+    var r = queue.lastRenderedReducer;
+    return !!r && (r.name === "basicStateReducer" || /^.{0,80}typeof \w+\s*===?\s*["']function["']\s*\?/.test(String(r)));
+  }
+
+  function applyVuePropInMain(el: Element, propName: string, propValue: any): boolean {
     var vue3Inst = (el as any).__vueParentComponent;
     if (vue3Inst) {
       try {
+        var found = false;
         if (vue3Inst.props && propName in vue3Inst.props) {
           vue3Inst.props[propName] = propValue;
+          found = true;
         }
         if (vue3Inst.setupState && propName in vue3Inst.setupState) {
           vue3Inst.setupState[propName] = propValue;
+          found = true;
         }
         if (vue3Inst.update && typeof vue3Inst.update === "function") {
           vue3Inst.update();
         } else if (vue3Inst.proxy && vue3Inst.proxy.$forceUpdate) {
           vue3Inst.proxy.$forceUpdate();
         }
+        return found;
       } catch (e) {
-        /* */
+        return false;
       }
-      return;
     }
 
     var vue2Inst = (el as any).__vue__;
     if (vue2Inst) {
       try {
-        if (vue2Inst.$props && propName in vue2Inst.$props) {
-          if (vue2Inst.$set) {
-            vue2Inst.$set(vue2Inst.$props, propName, propValue);
-          } else {
-            vue2Inst.$props[propName] = propValue;
-          }
-        } else if (vue2Inst._props && propName in vue2Inst._props) {
-          if (vue2Inst.$set) {
-            vue2Inst.$set(vue2Inst._props, propName, propValue);
-          } else {
-            vue2Inst._props[propName] = propValue;
-          }
+        var target = vue2Inst.$props && propName in vue2Inst.$props
+          ? vue2Inst.$props
+          : vue2Inst._props && propName in vue2Inst._props ? vue2Inst._props : null;
+        if (!target) return false;
+        if (vue2Inst.$set) {
+          vue2Inst.$set(target, propName, propValue);
+        } else {
+          target[propName] = propValue;
         }
         vue2Inst.$forceUpdate();
+        return true;
       } catch (e) {
-        /* */
+        return false;
       }
     }
+    return false;
   }
 
-  function applySveltePropInMain(el: Element, propName: string, propValue: any) {
+  function applySveltePropInMain(el: Element, propName: string, propValue: any): boolean {
     var svelteComp = (el as any).__svelte_component || (el as any).__s;
     if (svelteComp && typeof svelteComp.$set === "function") {
       try {
         var update: Record<string, any> = {};
         update[propName] = propValue;
         svelteComp.$set(update);
+        return true;
       } catch (e) {
-        /* */
+        return false;
       }
     }
+    return false;
   }
 })();

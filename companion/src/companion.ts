@@ -1,23 +1,28 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { watch, type FSWatcher } from "node:fs";
+import { readFileSync, watch, type FSWatcher } from "node:fs";
 import path from "node:path";
 import { Agents, type Agent } from "./agents/registry.js";
 import { isSensitive, type AgentSession } from "./agents/types.js";
 import { findNode, walkNodes, type CanvasOp } from "./canvas-model.js";
 import { CanvasStore } from "./canvas-store.js";
 import { CommentStore, checkRepoUrl, explainGitError, gitIdentity, originUrl, sameRepo } from "./comments.js";
+import { readProjectConfig, type ProjectConfig } from "./config.js";
 import { projectRoutes } from "./routes.js";
 import { buildPrompt, handoff } from "./prompt.js";
 import type {
   Applied, CompanionEvent, Method, Methods, PageContext, ProjectInfo, SendParams, Thread, Turn, TurnFile, VariantInfo, VariantSet,
 } from "./protocol.js";
-import { DevServer, detectCommand, findRunning, STATIC, type DevCommand } from "./servers.js";
+import { DevServer, detectCommand, findRunning, hasHotReload, STATIC, type DevCommand } from "./servers.js";
+import { isBadSourceHint, resolveLocalFrame, type Frame } from "./sourcemap.js";
 import { applyPatch, type FileChange } from "./snapshots.js";
 import { Workspaces, type Workspace } from "./workspaces.js";
 
 interface Live { session: AgentSession; key: string; cwd: string }
 interface RunArgs { agent: string; model?: string; effort?: string; mode: SendParams["mode"]; workspace: Workspace; text: string; images?: SendParams["images"]; turn: Turn; thread?: Thread }
+
+/** What the user agreed to run. Older files hold just the dev command. */
+interface Consent { devCommand?: string | null; setupCommand?: string | null }
 
 const short = () => randomUUID().slice(0, 8);
 const MAX_VARIANTS = 3;
@@ -32,7 +37,10 @@ export class Companion {
   private mode: ProjectInfo["mode"] = "none";
   private active = "checkout";
   private servers = new Map<string, DevServer>();
+  /** The command this session runs. Only set once the user has agreed to it. */
   private command: DevCommand | string | null = null;
+  /** Typed by the user in place of the project's own, until the config changes */
+  private typed?: { command: string; config?: string };
   private threads = new Map<string, Thread>();
   private live = new Map<string, Live>();
   private busy = new Map<string, string>();
@@ -52,36 +60,46 @@ export class Companion {
 
   static async open(project: string, stateDir: string, emit: (e: CompanionEvent) => void, command?: string): Promise<Companion> {
     await mkdir(stateDir, { recursive: true, mode: 0o700 });
-    const c = new Companion(project, stateDir, await Workspaces.open(project, stateDir), emit, command);
-    c.command = command ?? (await detectCommand(project, c.ws.root));
-    return c;
+    return new Companion(project, stateDir, await Workspaces.open(project, stateDir), emit, command);
   }
 
   // --- Project ---
 
-  private display(c = this.command) { return c === null ? null : typeof c === "string" ? c : c.display; }
+  private display(c: DevCommand | string | null) { return c === null ? null : typeof c === "string" ? c : c.display; }
 
-  private async consented(command: string): Promise<boolean> {
-    if (this.command === STATIC || this.givenCommand) return true;
-    return (await this.consents())[this.project] === command;
+  /** What would run if a session started now, read fresh so edits to the config count at once. */
+  private async commands(typed?: string): Promise<{ dev: DevCommand | string | null; config: ProjectConfig | null; error?: string }> {
+    const { config, error } = await readProjectConfig(this.project);
+    const kept = this.typed && this.typed.config === config?.devCommand ? this.typed.command : undefined;
+    const dev = typed ?? kept ?? this.givenCommand ?? config?.devCommand ?? (await detectCommand(this.project, this.ws.root));
+    return { dev, config, error };
   }
-  private async consents(): Promise<Record<string, string>> {
+
+  private async consents(): Promise<Record<string, string | Consent>> {
     return readFile(path.join(this.stateDir, "consent.json"), "utf8").then(JSON.parse, () => ({}));
   }
-  private async consent(command: string) {
+  private async consented(): Promise<Consent> {
+    const c = (await this.consents())[this.project];
+    return typeof c === "string" ? { devCommand: c } : c ?? {};
+  }
+  private async consent(value: Consent) {
     const all = await this.consents();
-    all[this.project] = command;
+    all[this.project] = value;
     await writeFile(path.join(this.stateDir, "consent.json"), JSON.stringify(all, null, 2));
   }
+  /** Serving a folder runs nothing, and `--command` was typed by the user. */
+  private trusted(dev: DevCommand | string | null) { return dev === null || dev === STATIC || (Boolean(this.givenCommand) && dev === this.givenCommand); }
 
   async info(): Promise<ProjectInfo> {
-    const dev = this.display();
+    const [now, ok] = await Promise.all([this.commands(), this.consented()]);
+    const dev = this.display(now.dev), setup = now.config?.setupCommand ?? null;
     const [identity, remote, canvases, envFiles, leftovers] = await Promise.all([
       gitIdentity(this.project).catch(() => null), originUrl(this.project), this.canvas.list(), this.ws.envFiles().catch(() => []), this.ws.leftovers(),
     ]);
     return {
       name: path.basename(this.project), path: this.project, isGit: this.ws.isGit, devCommand: dev,
-      needsConsent: dev !== null && !(await this.consented(dev)), envFiles, mode: this.mode, active: this.active, canvases,
+      setupCommand: setup, configError: now.error,
+      needsConsent: (!this.trusted(now.dev) && dev !== ok.devCommand) || (this.ws.isGit && setup !== null && setup !== ok.setupCommand), envFiles, mode: this.mode, active: this.active, canvases,
       remote: remote?.replace(/\/\/[^@/]+@/, "//") ?? null, identity: identity?.name ?? null, leftovers, managed: this.managed,
       workspaces: this.ws.list().map((w) => ({
         id: w.id, kind: w.kind, label: w.label, path: w.root,
@@ -99,12 +117,26 @@ export class Companion {
 
   private async startWorkspace(p: Methods["workspace.start"]["params"]): Promise<ProjectInfo> {
     if (this.mode !== "none") throw new Error("A session is already open. Keep or discard it first.");
-    if (p.devCommand) this.command = p.devCommand;
-    const dev = this.display();
-    if (dev && !(await this.consented(dev))) {
-      if (!p.consent) throw new Error(`Confirm that Chromo may run "${dev}" in this project.`);
-      await this.consent(dev);
+    const typed = p.devCommand?.trim() || undefined;
+    const [{ dev: command, config }, ok] = await Promise.all([this.commands(typed), this.consented()]);
+    const dev = this.display(command);
+    // Only Before and After makes a second copy, so only it runs the setup command.
+    const setup = p.mode === "worktree" ? (p.setupCommand ?? config?.setupCommand)?.trim() || null : null;
+    const shown = typeof p.consent === "object" ? p.consent : null;
+    const refused: string[] = [];
+    // A list of commands must match what will run: the config may have changed since it was shown.
+    if (dev !== null && command !== STATIC && (shown ? shown.devCommand !== dev : !p.consent && !this.trusted(command) && ok.devCommand !== dev)) refused.push(dev);
+    // A bare "yes" may come from an extension that never showed the repository's
+    // setup command, so that one has to be agreed to by name.
+    const fromConfig = p.setupCommand === undefined && setup !== null && setup !== ok.setupCommand;
+    if (setup !== null && (shown ? shown.setupCommand !== setup : fromConfig || (!p.consent && ok.setupCommand !== setup))) refused.push(setup);
+    if (refused.length) {
+      this.changed(); // show the commands as they are now
+      throw new Error(`Confirm that Chromo may run ${refused.map((c) => `"${c}"`).join(" and ")} in this project.`);
     }
+    if (p.consent) await this.consent({ devCommand: this.trusted(command) ? ok.devCommand : dev, setupCommand: setup ?? ok.setupCommand });
+    if (typed) this.typed = { command: typed, config: config?.devCommand };
+    this.command = command;
     const before = this.server(this.ws.checkout);
     if (before.state.status !== "running") {
       const url = p.url ?? (await findRunning(this.project))[0];
@@ -114,7 +146,7 @@ export class Companion {
     }
     if (p.mode === "worktree") {
       if (!this.command) throw new Error("Before and After need a command that can start a second server.");
-      const after = await this.ws.create(`after-${short()}`, "after", "After", { copyEnv: p.copyEnv, setupCommand: p.setupCommand }, this.ws.checkout);
+      const after = await this.ws.create(`after-${short()}`, "after", "After", { copyEnv: p.copyEnv, setupCommand: setup ?? undefined }, this.ws.checkout);
       try { await this.server(after).start(this.command); }
       catch (e) {
         this.servers.delete(after.id);
@@ -158,7 +190,9 @@ export class Companion {
   private unwatch() { for (const w of this.watchers) w.close(); this.watchers = []; }
 
   private codeChanged(w: Workspace, files: TurnFile[]) {
-    const hot = typeof this.command === "object" && this.command?.acceptsPort === true;
+    let scripts: Record<string, string> = {};
+    try { scripts = JSON.parse(readFileSync(path.join(w.cwd, "package.json"), "utf8")).scripts ?? {}; } catch { /* no scripts */ }
+    const hot = hasHotReload(this.command, scripts);
     this.emit({ event: "code-changed", data: { workspace: w.id, url: this.servers.get(w.id)?.state.url, needsReload: !hot, sensitive: files.filter((f) => f.sensitive).map((f) => f.path) } });
   }
 
@@ -273,7 +307,9 @@ export class Companion {
     const t = thread;
     void (async () => {
       try {
-        const text = await this.compose(p.prompt, p.context);
+        const context = await this.locate(p.context, w.cwd);
+        if (context) this.selection = context;
+        const text = await this.compose(p.prompt, context);
         await this.runTurn({ ...p, workspace: w, text, turn, thread: t });
       } catch (e) {
         turn.status = "failed"; turn.error = (e as Error).message;
@@ -284,6 +320,24 @@ export class Companion {
       }
     })();
     return { thread: thread.id, turn: turn.id };
+  }
+
+  /** Swap the page's compiled locations for places in this workspace's source. */
+  private async locate(ctx: PageContext | undefined, cwd: string): Promise<PageContext | undefined> {
+    if (!ctx) return ctx;
+    const { sourceFrame, callSiteFrame, ...rest } = ctx;
+    // A path on this disk is made relative, so a path into the checkout does
+    // not send an agent working in the separate copy over to the user's files.
+    const roots = [cwd, ...this.ws.list().map((w) => w.cwd)].map((d) => d + path.sep);
+    const relative = (hint: string) => { const root = roots.find((d) => hint.startsWith(d)); return root ? hint.slice(root.length) : hint; };
+    const place = async (hint: string | undefined, frame: Frame | undefined) => {
+      const good = hint && !isBadSourceHint(hint) ? relative(hint) : undefined;
+      const found = frame ? await resolveLocalFrame(cwd, frame) : null;
+      if (!found) return good;
+      return found.line ? `${found.file}:${found.line}` : good ?? found.file;
+    };
+    const [source, callSite] = await Promise.all([place(rest.source, sourceFrame), place(rest.callSite, callSiteFrame)]);
+    return { ...rest, source, callSite: callSite === source ? undefined : callSite };
   }
 
   private async compose(prompt: string, ctx?: PageContext): Promise<string> {
@@ -336,9 +390,11 @@ export class Companion {
     const set = { id, mode: p.mode, route: p.route, selector: p.context?.selector, prompt: p.prompt, variants, patches: new Map<string, string>(), bases: new Map<string, string>(), shown: null, target: target.id };
     this.sets.set(id, set);
     this.variantsChanged();
+    let context = p.context;
     const text = (i: number) => buildPrompt(
-      `${p.prompt}\n\nMake one design variant: ${variants[i].label}, number ${i + 1} of ${variants.length}. Others are being made separately, so commit to one clear direction that differs from the current design. Replace the current version. Do not add switches, routes or hidden alternatives.`, p.context);
+      `${p.prompt}\n\nMake one design variant: ${variants[i].label}, number ${i + 1} of ${variants.length}. Others are being made separately, so commit to one clear direction that differs from the current design. Replace the current version. Do not add switches, routes or hidden alternatives.`, context);
     void (async () => {
+      context = await this.locate(p.context, target.cwd);
       if (p.mode === "servers") {
         // Worktrees are created in turn because Git locks the repository, then agents run together.
         const ready: Array<{ i: number; w: Workspace }> = [];

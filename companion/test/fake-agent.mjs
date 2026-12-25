@@ -12,7 +12,7 @@ createInterface({ input: process.stdin }).on("line", async (l) => {
   if (m.method === "initialize") ok({ protocolVersion: 1, agentCapabilities: { loadSession: true, mcpCapabilities: { http: true } } });
   else if (m.method === "session/new" || m.method === "session/load") {
     cwd = m.params.cwd;
-    if (process.env.FAKE_LOG) appendFileSync(process.env.FAKE_LOG, JSON.stringify({ method: m.method, mcp: m.params.mcpServers }) + "\n");
+    if (process.env.FAKE_LOG) appendFileSync(process.env.FAKE_LOG, JSON.stringify({ method: m.method, mcp: m.params.mcpServers, meta: m.params._meta }) + "\n");
     ok({ sessionId: "s1", configOptions: [{ id: "model", category: "model", type: "select", currentValue: "m1", options: [{ value: "m1", name: "Model 1" }] }] });
   } else if (m.method === "session/set_config_option") ok({ configOptions: [] });
   else if (m.method === "session/cancel") cancelled = true;

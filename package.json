@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite build --watch & vite build --mode content-main --watch & vite build --mode content-bridge --watch & vite build --mode content-shim --watch",
-    "build": "vite build && vite build --mode content-main && vite build --mode content-bridge && vite build --mode content-shim",
+    "dev": "vite build --watch & vite build --mode content-main --watch & vite build --mode content-bridge --watch & vite build --mode content-shim --watch & vite build --mode content-hook --watch",
+    "build": "vite build && vite build --mode content-main && vite build --mode content-bridge && vite build --mode content-shim && vite build --mode content-hook",
     "typecheck": "tsc --noEmit",
     "serve": "vite",
     "theme": "node scripts/build-theme.mjs",

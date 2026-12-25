@@ -1,3 +1,5 @@
+import { installReactHook } from "./install-react-hook";
+
 /**
  * Runs in the page's own world, only in tabs Chromo manages, before the page's
  * scripts. Chrome does not run animation frames or intersection observers in
@@ -10,6 +12,10 @@
   var w = window as any;
   if (w.__pdSettle) return;
   w.__pdSettle = true;
+  // Hidden managed tabs also need React's renderer captured. This script is
+  // registered by host, so it can also run in the user's own visible tabs,
+  // where a hook of ours would shut out the real React DevTools.
+  if (document.hidden) installReactHook();
 
   var nativeRaf = window.requestAnimationFrame.bind(window);
   var nativeCancel = window.cancelAnimationFrame.bind(window);

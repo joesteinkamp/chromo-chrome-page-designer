@@ -49,6 +49,10 @@ const CONTENT_ENTRIES: Record<string, { name: string; input: string }> = {
     name: "content/settle-shim",
     input: "src/content/settle-shim.ts",
   },
+  "content-hook": {
+    name: "content/react-hook",
+    input: "src/content/react-hook.ts",
+  },
   "content-bridge": {
     name: "content/main-world-bridge",
     input: "src/content/main-world-bridge.ts",

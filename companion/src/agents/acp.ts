@@ -212,7 +212,9 @@ export const grok = acpDriver({
 
 export const antigravity = acpDriver({
   kind: "antigravity", name: "Antigravity", command: "agy", args: ["acp", "--process-per-session"], minVersion: "1.5.0",
-  modes: ["supervised", "acceptEdits", "full"],
+  // Its own tools edit workspace files without asking, even in its "Ask before
+  // edits" mode (seen in 1.6.4), so "Ask first" is not a promise we can make.
+  modes: ["acceptEdits", "full"],
   install: { mac: ["/bin/sh", "-c", "curl -fsSL https://antigravity.google/cli/install.sh | bash"], linux: ["/bin/sh", "-c", "curl -fsSL https://antigravity.google/cli/install.sh | bash"], docs: "https://antigravity.google/docs/cli" },
   login: ["acp", "--login"], update: ["update"],
 });

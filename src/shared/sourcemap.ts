@@ -88,6 +88,39 @@ export function pathFromModuleUrl(url: string): string {
   return decodeURIComponent(p.replace(/[?#].*$/, "")).replace(/^\.?\//, "").replace(/^@fs\//, "/");
 }
 
+/** Built output or framework internals: no use as a place to edit. */
+export function isCompiledChunkPath(file: string): boolean {
+  return /(^|\/)(\.next|_next|node_modules|@vite)\/|(?:^|\/)(?:static|dist|build)\/chunks\/|\.vite\/deps\/|^(webpack-internal|turbopack|rsc):|^about:\/\/React\//.test(file);
+}
+
+type Frame = { url: string; line: number; column: number };
+
+/**
+ * React 19 names Server Component frames by their file on disk
+ * ("about://React/Server/file:///…"). When that is a source file, its line is
+ * already the real one.
+ */
+export function sourceFromServerFrame(frame: Frame): { file: string; line: number } | null {
+  const url = frame.url.replace(/^(about|rsc):\/\/React\/[^/]+\//, "");
+  if (!url.startsWith("file://")) return null;
+  let file = url.slice("file://".length).replace(/[?#].*$/, "").replace(/^\/(?=[A-Za-z]:)/, "");
+  try { file = decodeURIComponent(file); } catch { /* a literal % */ }
+  if (isCompiledChunkPath(file) || !/\.([cm]?[jt]sx?|vue|svelte|astro|mdx)$/.test(file)) return null;
+  return { file, line: frame.line };
+}
+
+/** What a frame says before any source map: a file, and a line only if exact. */
+export function hintFromFrame(frame: Frame): { file: string; line: number | null } | null {
+  const server = sourceFromServerFrame(frame);
+  if (server) return server;
+  // Next's webpack dev build names modules by their source file; the line is compiled.
+  const webpack = frame.url.startsWith("webpack-internal:");
+  if (!webpack && !/^https?:/.test(frame.url)) return null;
+  const file = pathFromModuleUrl(frame.url);
+  if (isCompiledChunkPath(file) || (webpack && !/\.([cm]?[jt]sx?|vue|svelte|astro|mdx)$/.test(file))) return null;
+  return { file, line: null };
+}
+
 const cache = new Map<string, Promise<SourceMap | null>>();
 
 /** Load the source map a script declares. Runs in the page's origin. */
@@ -111,7 +144,9 @@ export function loadSourceMap(url: string): Promise<SourceMap | null> {
   return hit;
 }
 
-export async function resolveFrame(frame: { url: string; line: number; column: number }): Promise<{ file: string; line: number } | null> {
+export async function resolveFrame(frame: Frame): Promise<{ file: string; line: number } | null> {
+  const server = sourceFromServerFrame(frame);
+  if (server) return server;
   if (!/^https?:/.test(frame.url)) return null;
   const map = await loadSourceMap(frame.url);
   const pos = map && originalPosition(map, frame.line, frame.column);
@@ -119,5 +154,6 @@ export async function resolveFrame(frame: { url: string; line: number; column: n
   const file = pos.source.includes("/")
     ? pos.source.replace(/^(turbopack|webpack):\/\/\/?(\[project\]\/|_N_E\/)?/, "").replace(/^file:\/\//, "").replace(/^\.\//, "")
     : pathFromModuleUrl(frame.url).replace(/[^/]*$/, "") + pos.source;
-  return { file: file.replace(/\?.*$/, ""), line: pos.line };
+  const clean = file.replace(/\?.*$/, "");
+  return isCompiledChunkPath(clean) ? null : { file: clean, line: pos.line };
 }

@@ -55,12 +55,24 @@ function Start({ c }: { c: Companion }) {
   const p = c.project!;
   const [mode, setMode] = useState<"worktree" | "inplace">(p.isGit ? "worktree" : "inplace");
   const [env, setEnv] = useState(false);
-  const [cmd, setCmd] = useState(p.devCommand ?? "");
-  const [setupCommand, setSetupCommand] = useState("");
+  // Fields follow the project until the user types in them.
+  const [typed, setTyped] = useState<{ path: string; cmd?: string; setup?: string }>({ path: p.path });
+  const mine = typed.path === p.path ? typed : { path: p.path };
+  const cmd = mine.cmd ?? p.devCommand ?? "";
+  const setupCommand = mine.setup ?? p.setupCommand ?? "";
+  const dev = cmd.trim() || p.devCommand || "";
+  const setup = mode === "worktree" ? setupCommand.trim() : "";
   const [run, busy, error] = useAction();
   const start = () => run(async () => {
     const tab = await app("tab.working", {});
-    const info = await rpc("workspace.start", { mode, copyEnv: env, setupCommand: setupCommand.trim() || undefined, devCommand: cmd.trim() && cmd.trim() !== p.devCommand ? cmd.trim() : undefined, consent: true });
+    // Only what the user changed is sent as an override. Consent names exactly what is
+    // on screen, so a config that changed meanwhile is refused instead of run.
+    const info = await rpc("workspace.start", {
+      mode, copyEnv: env,
+      devCommand: dev && dev !== p.devCommand ? dev : undefined,
+      setupCommand: setupCommand.trim() !== (p.setupCommand ?? "") ? setupCommand.trim() : undefined,
+      consent: { devCommand: dev || null, setupCommand: setup || null },
+    });
     const before = originOf(info.workspaces.find((w) => w.kind === "checkout")?.server.url ?? "");
     const after = info.workspaces.find((w) => w.id === info.active)?.server.url;
     if (!after || tab?.url?.startsWith(chrome.runtime.getURL(""))) return;
@@ -73,10 +85,13 @@ function Start({ c }: { c: Companion }) {
         <RadioListItem value="worktree" label="Before and After" isDisabled={!p.isGit} description={`Agents work in a separate copy on a second server. Your files change only when you choose Keep.${p.isGit ? "" : " Needs a Git project."}`} />
         <RadioListItem value="inplace" label="In place" description="Agents edit your files directly. You can undo each change. Best for fixed ports and Docker." />
       </RadioList>
-      <TextInput size="sm" label="Command that starts your site" value={cmd} placeholder="npm run dev" onChange={setCmd} />
+      {p.configError && <Notice tone="error">{p.configError}</Notice>}
+      <TextInput size="sm" label="Command that starts your site" value={cmd} placeholder="npm run dev" onChange={(v) => setTyped({ ...mine, cmd: v })} />
       {mode === "worktree" && p.envFiles.length > 0 && <CheckboxInput size="sm" label={`Copy ${p.envFiles.join(", ")} into the separate copy. Agents can read these files.`} value={env} onChange={setEnv} />}
-      {mode === "worktree" && <Collapsible trigger="More options"><TextInput size="sm" label="Setup command" value={setupCommand} placeholder="Optional, such as npm run codegen" onChange={setSetupCommand} /></Collapsible>}
-      {p.needsConsent && cmd && <p className="ag-dim">Starting runs <code>{cmd}</code> in {p.path}.</p>}
+      {mode === "worktree" && <Collapsible trigger="More options"><TextInput size="sm" label="Setup command" value={setupCommand} placeholder="Optional, such as npm run codegen" onChange={(v) => setTyped({ ...mine, setup: v })} /></Collapsible>}
+      {setup ? <div className="ag-dim">Starting runs these commands in {p.path}:
+        <ul className="ag-commands">{dev && <li>To start your site: <code>{dev}</code></li>}<li>To set up the separate copy: <code>{setup}</code></li></ul>
+      </div> : p.needsConsent && dev && <p className="ag-dim">Starting runs <code>{dev}</code> in {p.path}.</p>}
       <Button size="sm" variant="primary" label={busy ? "Starting your site…" : p.needsConsent ? "Allow and start" : "Start"} isDisabled={busy} onClick={start} />
       {error && <Notice tone="error">{error}</Notice>}
       {p.managed && <Button size="sm" variant="ghost" label="Close project" isDisabled={busy} onClick={() => run(() => rpc("project.close", {}))} />}

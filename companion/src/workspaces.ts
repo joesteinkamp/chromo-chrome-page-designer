@@ -2,7 +2,7 @@
  * Before is the user's checkout. After and each variant are separate Git
  * worktrees, or the checkout itself in in-place mode.
  */
-import { cp, mkdir, rm, readdir, lstat, readlink, symlink, copyFile, access } from "node:fs/promises";
+import { cp, mkdir, rm, readdir, lstat, readlink, symlink, copyFile, access, readFile } from "node:fs/promises";
 import path from "node:path";
 import { run } from "./exec.js";
 import { Snapshots, applyPatch, type FileChange } from "./snapshots.js";
@@ -23,6 +23,7 @@ export interface Workspace {
 export interface StartOptions { copyEnv?: boolean; setupCommand?: string }
 
 const exists = (p: string) => access(p).then(() => true, () => false);
+const sameFile = (a: string, b: string) => Promise.all([readFile(a), readFile(b)]).then(([x, y]) => x.equals(y), () => false);
 
 /** Copy a folder without duplicating disk blocks where the disk allows it. */
 export async function cloneTree(from: string, to: string): Promise<"clone" | "copy"> {
@@ -133,7 +134,14 @@ export class Workspaces {
   async changes(w: Workspace): Promise<{ files: FileChange[]; patch: string; tree: string }> {
     const tree = await w.snapshots.take();
     if (!w.base) return { files: [], patch: "", tree };
-    return { files: await w.snapshots.changes(w.base, tree), patch: await w.snapshots.patch(w.base, tree), tree };
+    const all = await w.snapshots.changes(w.base, tree);
+    // Two servers can each write the same new file (Next.js adds AGENTS.md).
+    // A file the checkout already holds, byte for byte, is nothing to add.
+    const there = w.kind === "checkout" ? [] : await Promise.all(all.map((f) => f.status === "added" && sameFile(path.join(w.root, f.path), path.join(this.checkout.root, f.path))));
+    const files = all.filter((_f, i) => !there[i]);
+    if (files.length === all.length) return { files, patch: await w.snapshots.patch(w.base, tree), tree };
+    // No paths would mean every path.
+    return { files, patch: files.length ? await w.snapshots.patch(w.base, tree, files.map((f) => `:(literal)${f.path}`)) : "", tree };
   }
 
   /** Apply a workspace's changes to another. Leaves both untouched on conflict. */

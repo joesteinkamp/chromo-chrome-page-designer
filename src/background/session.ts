@@ -187,9 +187,28 @@ onCompanion((e) => {
   }
 });
 
+/**
+ * Waits for hot reload to change the page and then go quiet. Gives up on a page
+ * that does not change (it may have updated already) and never waits long.
+ */
+async function waitForHmrSettle(tabId: number): Promise<void> {
+  const read = () => askTab<number>(tabId, "mutations", {}, 500).catch(() => null);
+  const start = Date.now();
+  let last = await read(), changed = false, same = 0;
+  while (Date.now() - start < 2500) {
+    await sleep(110);
+    const n = await read();
+    // No answer (the page may be reloading) is not quiet.
+    if (n === null) same = 0;
+    else if (n !== last) { changed ||= last !== null; last = n; same = 0; }
+    else if (changed && ++same >= 2) return;
+    if (!changed && Date.now() - start >= 700) return;
+  }
+}
+
 /** The code now has these edits, so remove the overrides that previewed them. */
 async function clearDrafts(tabId: number): Promise<void> {
-  await sleep(600); // let hot reload land first, so the page does not flash back
+  await waitForHmrSettle(tabId); // let hot reload land first, so the page does not flash back
   const r = await askTab<{ reload: boolean }>(tabId, "clear-drafts").catch(() => null);
   if (r?.reload) await chrome.tabs.reload(tabId).catch(() => {});
 }

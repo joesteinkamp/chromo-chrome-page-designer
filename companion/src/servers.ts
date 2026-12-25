@@ -48,6 +48,22 @@ export async function detectCommand(cwd: string, root: string): Promise<DevComma
   return { cmd: pm, args: ["run", script], display: `${pm} run ${script}`, acceptsPort };
 }
 
+// Dev servers that update the page themselves. Their build and preview commands do not.
+const HMR = /(?:^|[\s;&|("'])(?:\S*\.bin\/)?(?:vite|next|nuxt|nuxi|astro|remix|react-router|webpack-dev-server|webpack serve|storybook|start-storybook|ng serve|gatsby|parcel|svelte-kit)(?:@[\w.-]+)?(?=$|[\s;&|)"'])(?!\s+(?:build|start|preview|export)\b)/;
+const SCRIPT_CALL = /(?:^|[\s;&|(])(?:npm|pnpm|yarn|bun)\s+(?:run(?:-script)?\s+)?([\w:.-]+)/g;
+
+/** Does this command's server hot reload, so pages need no reload after an edit? */
+export function hasHotReload(command: DevCommand | string | null, scripts: Record<string, string> = {}): boolean {
+  const runs = (line: string, seen: Set<string>): boolean => HMR.test(line) || [...line.matchAll(SCRIPT_CALL)].some(([, name]) => {
+    if (seen.has(name) || !Object.hasOwn(scripts, name) || typeof scripts[name] !== "string") return false;
+    seen.add(name);
+    return runs(scripts[name], seen);
+  });
+  if (command === null || command === STATIC) return false;
+  if (typeof command === "string") return runs(command, new Set());
+  return command.acceptsPort === true || runs([command.cmd, ...command.args].join(" "), new Set());
+}
+
 export interface ServerState { workspace: string; status: "starting" | "running" | "stopped" | "failed"; url?: string; owned: boolean; error?: string }
 
 export class DevServer {

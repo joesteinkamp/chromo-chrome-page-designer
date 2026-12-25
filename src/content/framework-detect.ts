@@ -11,7 +11,7 @@
  * immediately after dispatch.
  */
 
-import { firstAppFrame, pathFromModuleUrl } from "../shared/sourcemap";
+import { firstAppFrame, hintFromFrame } from "../shared/sourcemap";
 
 export interface ComponentProp {
   name: string;
@@ -32,6 +32,10 @@ export interface ComponentInfo {
   sourceLine: number | null;
   /** Compiled location still to be mapped to source (React 19) */
   sourceFrame?: { url: string; line: number; column: number };
+  /** Where the nearest component is used, when that differs from the above */
+  callSiteFile?: string | null;
+  callSiteLine?: number | null;
+  callSiteFrame?: { url: string; line: number; column: number };
   /** Editable primitive props from the nearest component */
   props?: ComponentProp[];
   /** Possible enum values for string props */
@@ -70,14 +74,28 @@ export function extractComponentInfo(element: Element): ComponentInfo {
 
     const result = JSON.parse(resultJson);
     const frame = !result.sourceFile && result.sourceStack ? firstAppFrame(result.sourceStack) : null;
+    const hint = frame ? hintFromFrame(frame) : null;
+    let callFrame = !result.callSiteFile && result.callSiteStack ? firstAppFrame(result.callSiteStack) : null;
+    // The same place twice says nothing new.
+    if (callFrame && frame && callFrame.url === frame.url && callFrame.line === frame.line && callFrame.column === frame.column) callFrame = null;
+    const call = result.callSiteFile
+      ? { file: result.callSiteFile as string, line: (result.callSiteLine as number | null) || null }
+      : callFrame ? hintFromFrame(callFrame) : null;
+    const sourceFile: string | null = result.sourceFile || hint?.file || null;
+    const sourceLine: number | null = result.sourceLine || hint?.line || null;
+    const sameCall = !!call?.line && call.file === sourceFile && call.line === sourceLine;
     return {
       framework: result.framework || null,
       componentName: result.componentName || null,
       componentHierarchy: result.componentHierarchy || [],
-      sourceFile: result.sourceFile || (frame ? pathFromModuleUrl(frame.url) : null),
+      sourceFile,
       // The compiled line is misleading, so leave it out until it is mapped.
-      sourceLine: result.sourceLine || null,
-      sourceFrame: frame ?? undefined,
+      sourceLine,
+      // A server frame with a line is already the real place.
+      sourceFrame: hint?.line ? undefined : frame ?? undefined,
+      callSiteFile: sameCall ? null : call?.file ?? null,
+      callSiteLine: sameCall ? null : call?.line ?? null,
+      callSiteFrame: call?.line ? undefined : callFrame ?? undefined,
       props: result.props && result.props.length > 0 ? result.props : undefined,
       enumValues: result.enumValues && Object.keys(result.enumValues).length > 0 ? result.enumValues : undefined,
     };
@@ -120,6 +138,7 @@ export function applyComponentProp(
     "data-pd-apply-component",
     "data-pd-apply-prop",
     "data-pd-apply-value",
+    "data-pd-apply-result",
   ];
   try {
     let coerced: any = propValue;
@@ -135,8 +154,9 @@ export function applyComponentProp(
 
     document.documentElement.dispatchEvent(new CustomEvent("__pd-apply-prop"));
 
+    const result = element.getAttribute("data-pd-apply-result");
     for (const attr of attrs) element.removeAttribute(attr);
-    return true;
+    return result === "1";
   } catch {
     for (const attr of attrs) element.removeAttribute(attr);
     return false;

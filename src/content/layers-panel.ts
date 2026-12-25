@@ -13,6 +13,7 @@
 import { selectElementDirectly, suspendPicker, resumePicker } from "./element-picker";
 import { showHover, hideHover } from "./overlay";
 import { recordMoveChange, recordHideChange, undoChange } from "./change-tracker";
+import { rememberInline } from "./style-bridge";
 import { extractComponentInfo } from "./framework-detect";
 import { generateSelector } from "../shared/selector";
 
@@ -597,6 +598,7 @@ function toggleEyeHidden(el: Element): void {
   } else if (el instanceof HTMLElement || el instanceof SVGElement) {
     const prev = window.getComputedStyle(el).display;
     if (prev === "none") return; // hidden by the page itself — leave alone
+    rememberInline(el, "display");
     el.style.setProperty("display", "none", "important");
     const change = recordHideChange(el, prev);
     eyeHidden.set(el, change.id);

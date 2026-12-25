@@ -28,6 +28,9 @@ export async function contextFor(el: Element): Promise<Picked> {
     component: c?.componentName ?? undefined,
     hierarchy: c?.componentHierarchy?.length ? c.componentHierarchy : undefined,
     source: c?.sourceFile ? `${c.sourceFile}${c.sourceLine ? `:${c.sourceLine}` : ""}` : undefined,
+    callSite: c?.callSiteFile ? `${c.callSiteFile}${c.callSiteLine ? `:${c.callSiteLine}` : ""}` : undefined,
+    sourceFrame: c?.sourceFrame,
+    callSiteFrame: c?.callSiteFrame,
     html: data.outerHTML,
     styles: Object.fromEntries(STYLE_KEYS.map((k) => [k, cs.getPropertyValue(k)])),
     changes: drafts.length ? exportAsSummary(location.origin + location.pathname, drafts) : undefined,
@@ -67,6 +70,7 @@ export function initV2(hooks: Hooks): void {
       case "health": return health();
       case "settle": if (m.first) settle(); else finishAnimations(); return mutationCount();
       case "capture": return serializePage();
+      case "mutations": return mutationCount();
       case "drafts": return getChanges().length;
       case "clear-drafts": return clearDrafts();
       case "tokens": return collectPageTokens();

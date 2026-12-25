@@ -1,6 +1,6 @@
 # Browser tests
 
-Each script starts its own Chrome, project and server, prints `ok` or `FAIL` per check, and stops within about a minute. They can run at the same time.
+Each script starts its own Chrome, project and server, prints `ok` or `FAIL` per check, and stops within about a minute (`next-tailwind` allows three). They can run at the same time.
 
 ```bash
 npm run build && (cd companion && npm install && npm run build)
@@ -17,6 +17,7 @@ node e2e/canvas-pages.mjs
 | `canvas-variants servers`, `canvas-variants one-at-a-time` | Variants |
 | `one-time-setup` | Setup, then opening projects from the panel |
 | `relay` | Agent Sync relay |
+| `next-tailwind` | A Next.js 16, React 19 and Tailwind v4 app, from live props to Keep. Installs the app's packages once into the temp folder, or uses `CHROMO_NEXT_APP` |
 | `foundations` | Needs `CHROMO_APPS`: a folder with Vite apps `react` and `svelte` |
 | `adapters` | Needs `CHROMO_ADAPTERS`: a folder with apps `astro` and `ng` |
 

@@ -26,10 +26,38 @@ async function inject(tabId: number): Promise<boolean> {
     await within(chrome.scripting.executeScript({ target, files: ["content/main-world-bridge.js"], world: "MAIN" as any }), 5000);
     await within(chrome.scripting.executeScript({ target, files: ["content/main.js"] }), 5000);
     await within(chrome.scripting.insertCSS({ target, files: ["content/content.css"] }), 5000);
+    await within(captureReact(tabId), 2000).catch(() => {});
     await new Promise((r) => setTimeout(r, 100));
     return true;
   } catch (err) {
     console.warn("Chromo Design: Cannot inject into this tab:", err);
     return false;
+  }
+}
+
+/**
+ * Prop previews need React's renderer, which React only hands to a DevTools
+ * hook that exists before it loads. Where the user has no React DevTools,
+ * register ours for this site so the next load has it. Never alongside theirs:
+ * whichever hook is installed first wins.
+ */
+async function captureReact(tabId: number): Promise<void> {
+  const { url } = await chrome.tabs.get(tabId);
+  if (!url || !/^https?:/.test(url)) return;
+  const { protocol, hostname } = new URL(url);
+  const id = `react-hook-${protocol}//${hostname}`;
+  const [found] = await chrome.scripting.executeScript({
+    target: { tabId },
+    world: "MAIN" as any,
+    func: () => {
+      const hook = (window as any).__REACT_DEVTOOLS_GLOBAL_HOOK__;
+      return !hook ? "none" : hook.__chromoHook ? "ours" : "theirs";
+    },
+  });
+  if (found?.result === "theirs") {
+    await chrome.scripting.unregisterContentScripts({ ids: [id] }).catch(() => {});
+  } else if (found?.result === "none" && !(await chrome.scripting.getRegisteredContentScripts({ ids: [id] })).length) {
+    // Match patterns have no port, so this covers every port on the host.
+    await chrome.scripting.registerContentScripts([{ id, js: ["content/react-hook.js"], matches: [`${protocol}//${hostname}/*`], runAt: "document_start", world: "MAIN" as any, persistAcrossSessions: false }]);
   }
 }

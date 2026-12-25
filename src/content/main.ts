@@ -39,7 +39,7 @@ import {
   resolveTargetAt,
   selectMultipleDirectly,
 } from "./element-picker";
-import { extractElementData, extractMergedElementData, applyStyleToElement, findMatchingElements, removeAutoLayout, collectPageTokens, setTokenOverride, getTokenValue } from "./style-bridge";
+import { extractElementData, extractMergedElementData, applyStyleToElement, findMatchingElements, removeAutoLayout, collectPageTokens, setTokenOverride, getTokenValue, rememberInline } from "./style-bridge";
 import { applyComponentProp, extractComponentInfo } from "./framework-detect";
 import { startInlineEdit, stopInlineEdit, isEditing } from "./inline-edit";
 import { initDragDrop, isDragActive, cancelDrag } from "./drag-drop";
@@ -279,7 +279,8 @@ chrome.runtime.onMessage.addListener(
 
       case "APPLY_PROP": {
         const el = getSelectedElement();
-        if (el) {
+        if (!el) sendResponse({ applied: false });
+        else {
           // Read the current prop value before applying so the change records from → to
           let from: string | number | boolean | null = null;
           let fromType: "string" | "number" | "boolean" | "null" = "null";
@@ -295,6 +296,7 @@ chrome.runtime.onMessage.addListener(
           } catch { /* component info is best-effort */ }
 
           const applied = applyComponentProp(el, message.framework, message.componentName, message.propName, message.propValue, message.propType);
+          sendResponse({ applied });
           // Only record when the original value was readable — otherwise undo
           // would write a fabricated null into the component.
           if (applied && fromKnown && from !== message.propValue) {
@@ -303,11 +305,12 @@ chrome.runtime.onMessage.addListener(
               from, fromType, message.propValue, message.propType
             );
           }
-          // Wait a frame for the framework to re-render, then refresh
-          requestAnimationFrame(() => {
+          // Wait a frame and a task for the framework to re-render, then
+          // refresh: React's own task can still be queued at the frame.
+          requestAnimationFrame(() => setTimeout(() => {
             refreshSelection();
             sendElementData(el);
-          });
+          }));
         }
         break;
       }
@@ -955,6 +958,7 @@ function hideSelectedElements(primary: HTMLElement): void {
   if (batched) startBatch();
   for (const t of targets) {
     const prevDisplay = window.getComputedStyle(t).display;
+    rememberInline(t, "display");
     t.style.setProperty("display", "none", "important");
     recordHideChange(t, prevDisplay);
   }

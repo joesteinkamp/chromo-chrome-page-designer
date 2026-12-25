@@ -7,6 +7,8 @@ import { app } from "../shared/app";
 import { isLocalUrl } from "../shared/urls";
 import type { PageSnapshot } from "../shared/snapshot";
 
+const SOURCE_ATTRIBUTES = new Set(["data-source-loc", "data-astro-source-file", "data-astro-source-loc", "data-v-inspector", "data-inspector-relative-path", "data-inspector-line", "data-ng-source-location"]);
+
 const ids = new WeakMap<Element, number>();
 const byId = new Map<number, WeakRef<Element>>();
 let nextId = 1;
@@ -190,6 +192,8 @@ export async function serializePage(): Promise<PageSnapshot> {
     for (const a of Array.from(el.attributes)) {
       const name = a.name.toLowerCase();
       if (name.startsWith("on") || name === "srcset" || name === "sizes" || name === "integrity" || name === "nonce" || name === "crossorigin" || name === "loading" || name === "style" || name === "srcdoc" || name === "autofocus" || name === "ping" || name.startsWith("data-pd-")) continue;
+      // Dev servers write paths from the developer's disk into these.
+      if (SOURCE_ATTRIBUTES.has(name)) continue;
       if (isField && (name === "value" || name === "checked")) continue;
       if (masked && /^(alt|title|aria-label|placeholder|value|data-.*)$/.test(name)) continue;
       if (deployed && name.startsWith("data-") && a.value.length > 60) continue;
@@ -290,13 +294,37 @@ function videoFrame(v: HTMLVideoElement): string | null {
 
 let mutations = 0;
 let observer: MutationObserver | null = null;
+/** Classes Chromo puts on the page's own elements. Those elements are still the page's. */
+const PAGE_MARKERS = new Set(["__pd-flash", "__pd-group", "__pd-editing", "__pd-hide-overlays", "__pd-hidden", "__pd-google-font"]);
+const isOurs = (n: Node): boolean => n instanceof Element && (n.id.startsWith("__pd-") || Array.from(n.classList).some((c) => c.startsWith("__pd-") && !PAGE_MARKERS.has(c)));
+/** Our overlays and their contents. The page's own root elements carry our state classes, so they never count. */
+function insideOurs(n: Node): boolean {
+  for (let el = n instanceof Element ? n : n.parentElement; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+    if (isOurs(el)) return true;
+  }
+  return false;
+}
+/** A change the page made, as opposed to Chromo drawing over it. */
+function fromPage(m: MutationRecord): boolean {
+  if (m.type === "attributes") {
+    if (m.attributeName?.startsWith("data-pd-")) return false;
+    if (m.target === document.documentElement && m.attributeName === "class") {
+      const classes = (v: string | null) => (v ?? "").split(/\s+/).filter((c) => c && c !== "__pd-hide-overlays").join(" ");
+      return classes(m.oldValue) !== classes(document.documentElement.getAttribute("class"));
+    }
+  }
+  if (insideOurs(m.target)) return false;
+  if (m.type === "childList") {
+    const changed = [...m.addedNodes, ...m.removedNodes];
+    return !changed.length || !changed.every(isOurs);
+  }
+  return true;
+}
 /** Lets the background worker see when the page has stopped changing. */
 export function mutationCount(): number {
   if (!observer) {
-    observer = new MutationObserver((list) => {
-      if (list.some((m) => !(m.type === "attributes" && m.attributeName?.startsWith("data-pd-")))) mutations++;
-    });
-    observer.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+    observer = new MutationObserver((list) => { if (list.some(fromPage)) mutations++; });
+    observer.observe(document, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
   }
   return mutations;
 }

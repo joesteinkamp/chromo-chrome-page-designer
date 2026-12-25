@@ -77,6 +77,10 @@ export interface ElementData {
     sourceLine: number | null;
     /** Compiled location still to be mapped to source (React 19) */
     sourceFrame?: { url: string; line: number; column: number };
+    /** Where the nearest component is used, when that differs from the above */
+    callSiteFile?: string | null;
+    callSiteLine?: number | null;
+    callSiteFrame?: { url: string; line: number; column: number };
     props?: Array<{
       name: string;
       value: string | number | boolean | null;

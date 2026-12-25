@@ -35,6 +35,8 @@ export default {
   start: {
     git: story((m) => connected(m, idle())),
     consent: story((m) => connected(m, idle({ needsConsent: true, envFiles: [".env.local"], leftovers: [".chromo/after-2"] })), async () => { await click("More options"); }),
+    "project-config": story((m) => connected(m, idle({ needsConsent: true, devCommand: "PORT={port} npm run dev:store -- --port {port}", setupCommand: "npm run codegen && npm run db:seed -- --fixtures=storefront" }))),
+    "config-error": story((m) => connected(m, idle({ configError: 'chromo.config.json has settings that are not allowed: "envFiles". Only devCommand, setupCommand and routes are.' }))),
     "no-git": story((m) => connected(m, idle({ isGit: false, managed: false }))),
     starting: story((m) => { connected(m, idle()); m.rpc["workspace.start"] = never; }, async () => { await click("Start"); }),
     failed: story((m) => { connected(m, idle()); m.rpc["workspace.start"] = refuse("npm run dev stopped before the site was ready."); }, async () => { await click("Start"); }),

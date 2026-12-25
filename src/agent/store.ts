@@ -16,19 +16,26 @@ const EMPTY: CompanionState = { status: { state: "searching", projects: [] }, pr
 
 export function useCompanion() {
   const [s, set] = useState(EMPTY);
-  const patch = useCallback((p: Partial<CompanionState> | ((s: CompanionState) => Partial<CompanionState>)) => set((o) => ({ ...o, ...(typeof p === "function" ? p(o) : p) })), []);
+  // A list asked for earlier must not replace one a later action brought back.
+  const agentsGen = useRef(0);
+  const patch = useCallback((p: Partial<CompanionState> | ((s: CompanionState) => Partial<CompanionState>)) => {
+    if (typeof p !== "function" && "agents" in p) agentsGen.current++;
+    set((o) => ({ ...o, ...(typeof p === "function" ? p(o) : p) }));
+  }, []);
   const load = useCallback(async () => {
     const [project, threads, variants] = await Promise.all([rpc("project.info", {}), rpc("chat.threads", {}), rpc("variants.list", {})]);
     patch({ project, threads, variants });
-    patch({ agents: await rpc("agents.list", {}) });
+    const gen = agentsGen.current;
+    const agents = await rpc("agents.list", {});
+    if (agentsGen.current === gen) patch({ agents });
   }, [patch]);
 
   useEffect(() => {
     let path: string | undefined;
     const onStatus = (status: CompanionStatus) => {
       patch({ status });
-      if (status.state !== "connected") { path = undefined; patch({ project: null, asks: [] }); }
-      else if (status.path !== path) { path = status.path; void load().catch(() => {}); }
+      if (status.state !== "connected") { path = undefined; patch({ project: null, asks: [], agents: null }); }
+      else if (status.path !== path) { path = status.path; patch({ agents: null }); void load().catch(() => {}); }
     };
     const off = onApp((e) => {
       if (e.event === "status") onStatus(e.data);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CommentThread } from "../../companion/src/comments-model";
 import { app, onApp, type CommentsView } from "../shared/app";
 import { originOf, pathOf } from "../shared/urls";
-import { Button, CheckboxInput, EmptyState, Notice, Pin, TextArea, TextInput } from "../ds";
+import { Button, CheckboxInput, DropdownMenu, EmptyState, Notice, Pin, TextArea, TextInput } from "../ds";
 import { useAction } from "./store";
 import "./agent.css";
 
@@ -36,12 +36,16 @@ export function Comments({ url, canFix, onFix, onCanvas, place }: { url?: string
         <form className="ag-row" onSubmit={(e) => { e.preventDefault(); void run(async () => { await app("comments.name", { name }); await load(); }); }}><TextInput size="sm" label="Your name" isLabelHidden placeholder="Your name, shown on your comments" value={name} onChange={setName} width="100%" /><Button type="submit" size="sm" variant="primary" label="Save" isDisabled={!name.trim()} /></form>
       ) : <Button size="sm" variant="primary" label="Add a comment" isDisabled={busy} onClick={() => (place ? place() : void run(() => app("comments.place", { on: true })))} />}
       <Site v={v} url={url} onCanvas={onCanvas} reload={() => load(true)} />
-      <div className="ag-row ag-wrap"><CheckboxInput size="sm" label="Resolved" value={done} onChange={setDone} />{!onCanvas && <CheckboxInput size="sm" label="This page only" value={here} onChange={setHere} />}<span className="ag-grow" />
-        <Button size="sm" variant="ghost" label="Export" onClick={exportFile} isDisabled={!v.threads.length} /><Button size="sm" variant="ghost" label="Import" onClick={() => file.current?.click()} />
+      <div className="ag-row ag-wrap">{v.threads.length > 0 && <><CheckboxInput size="sm" label="Resolved" value={done} onChange={setDone} />{!onCanvas && <CheckboxInput size="sm" label="This page only" value={here} onChange={setHere} />}</>}<span className="ag-grow" />
+        <DropdownMenu alignment="end" menuWidth={220} button={{ label: "Share", size: "sm", variant: "ghost" }} items={[
+          { label: "Export comments to a file", isDisabled: !v.threads.length, onClick: () => void exportFile() },
+          { label: "Import a comments file", onClick: () => file.current?.click() },
+        ]} />
         <input ref={file} type="file" accept=".json" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void run(async () => { const { added } = await app("comments.import", { url, text: await f.text() }); setNote(`Added ${added} new item${added === 1 ? "" : "s"}.`); }); }} /></div>
       {note && <Notice tone="success">{note}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
-      {!list.length && <EmptyState isCompact title="No comments yet" />}
+      {!list.length && (v.threads.length ? <EmptyState isCompact title="Nothing to show" description={v.threads.every((t) => t.resolved) ? "Every comment is resolved." : "Change the filters above to see more comments."} />
+        : <EmptyState isCompact title="No comments yet" description={`Choose Add a comment, then click ${onCanvas ? "the canvas" : "any part of the page"} to leave a note there. An agent can fix it for you later.`} />)}
       {list.map(({ t, n }) => <Item key={t.id} t={t} n={n} open={open === t.id} canFix={canFix} me={v.me} onToggle={() => setOpen(open === t.id ? null : t.id)} act={at} onFix={onFix} onCanvas={onCanvas} />)}
     </section>
   );
@@ -55,7 +59,7 @@ function Site({ v, url, onCanvas, reload }: { v: CommentsView; url?: string; onC
   );
   return (
     <div className="ag-dim">
-      {v.canSync ? (v.unsent ? `${v.unsent} not sent yet. ` : "Shared through Git. ") : "Saved in this browser. Export a file to share them. "}
+      {v.canSync ? (v.unsent ? `${v.unsent} not sent yet. ` : "Shared through Git. ") : "Saved in this browser. "}
       {v.syncError && <Notice tone="error">{v.syncError} Your comments are safe here.</Notice>}
       {!onCanvas && !v.site && url && /^https?:/.test(url) && <Button size="sm" variant="ghost" label={busy ? "Checking…" : "Connect to this site's canvas"} isDisabled={busy} onClick={() => run(async () => { setNone(false); const p = await app("site.check", {}); setNone(!p); reload(); })} />}
       {!onCanvas && v.site?.confirmed && url && <Button size="sm" variant="ghost" label="Open its canvas" onClick={() => void app("canvas.open", { origin: originOf(url) })} />}

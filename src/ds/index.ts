@@ -22,6 +22,7 @@ export { Heading } from "@astryxdesign/core/Heading";
 export { IconButton } from "@astryxdesign/core/IconButton";
 export { Kbd } from "@astryxdesign/core/Kbd";
 export { Link } from "@astryxdesign/core/Link";
+export { Popover } from "@astryxdesign/core/Popover";
 export { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
 export { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 export { Selector } from "@astryxdesign/core/Selector";

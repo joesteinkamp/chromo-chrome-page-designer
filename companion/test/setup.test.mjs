@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { access, mkdir, mkdtemp, readFile, realpath, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { homedir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { browserFolders, cleanPath, HOST, removeSetup, setup } from "../dist/setup.js";
 import { forgetProject, listProjects, rememberProject } from "../dist/projects.js";
 
@@ -46,4 +48,15 @@ test("projects are remembered newest first and forgotten without touching the fo
 
 test("folders npx adds for one run are left out of the saved PATH", () => {
   assert.equal(cleanPath("/x/node_modules/.bin:/home/.npm/_npx/1/bin:/usr/bin:/usr/bin:rel"), "/usr/bin");
+});
+
+test("setup can add the project too, and refuses folders that are not one", async () => {
+  const dir = await temp(), home = path.join(dir, "state"), browser = path.join(dir, "browser"), site = path.join(dir, "my site"); await mkdir(site);
+  const run = (...a) => spawnSync("node", [fileURLToPath(new URL("../dist/cli.js", import.meta.url)), "setup", ID, "--browser-dir", browser, ...a], { env: { ...process.env, CHROMO_HOME: home }, encoding: "utf8" });
+  for (const [args, why] of [[["--project", homedir()], /not your whole home/], [["--project", path.join(dir, "nope")], /no folder/], [["--project"], /needs a folder/], [["--wat"], /Unknown option/]]) {
+    const r = run(...args); assert.equal(r.status, 1); assert.match(r.stderr, why);
+  }
+  await assert.rejects(access(home)); // nothing was changed
+  const r = run("--project", site); assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /^Done\./m);
+  assert.deepEqual((await listProjects(home)).map((p) => p.path), [site]);
 });

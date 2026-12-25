@@ -15,8 +15,9 @@ node e2e/canvas-pages.mjs
 | `panel`, `comments` | Side panel, pins, Git and file sharing |
 | `canvas-pages`, `canvas-design`, `canvas-site`, `canvas-scale` | Canvas |
 | `canvas-variants servers`, `canvas-variants one-at-a-time` | Variants |
-| `one-time-setup` | Setup, then opening projects from the panel |
-| `relay` | Agent Sync relay |
+| `one-time-setup [prompt]` | The setup prompt, then opening projects from the panel. `prompt` adds the project during setup |
+| `mcp` | An agent started elsewhere, through `chromo mcp` |
+| `relay` | Online relay |
 | `next-tailwind` | A Next.js 16, React 19 and Tailwind v4 app, from live props to Keep. Installs the app's packages once into the temp folder, or uses `CHROMO_NEXT_APP` |
 | `foundations` | Needs `CHROMO_APPS`: a folder with Vite apps `react` and `svelte` |
 | `adapters` | Needs `CHROMO_ADAPTERS`: a folder with apps `astro` and `ng` |

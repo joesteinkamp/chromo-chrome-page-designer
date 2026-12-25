@@ -28,6 +28,13 @@ export function Canvas() {
   const ready = use((s) => s.ready), base = use((s) => s.base), hit = use((s) => s.hit), problem = use((s) => s.problem), notice = use((s) => s.notice), source = use((s) => s.source);
   use((s) => s.selection); use((s) => s.doc);
   useEffect(() => start(onScreen), []);
+  // While this is open, agents started elsewhere can reach it (background/mcp.ts).
+  useEffect(() => {
+    let port: chrome.runtime.Port | undefined, off = false;
+    const open = () => { if (off) return; try { port = chrome.runtime.connect({ name: "canvas" }); port.onDisconnect.addListener(open); } catch { /* the extension was reloaded */ } };
+    open();
+    return () => { off = true; port?.disconnect(); };
+  }, []);
   const scope = base || location.href;
   const loadThreads = useCallback(() => app("comments.view", { url: scope }).then((v) => setThreads(v.threads), () => {}), [scope]);
   useEffect(() => { if (!ready) return; void loadThreads(); return onApp((e) => { if (e.event === "comments" || e.event === "status") void loadThreads(); }); }, [ready, loadThreads]);
@@ -60,7 +67,7 @@ export function Canvas() {
       <TopBar />
       <Left />
       <main className="cv-main"><Stage threads={threads} onComment={addComment} onPin={(id) => { setSide("comments"); chrome.runtime.sendMessage({ type: "APP", method: "comments.openPin", params: { thread: id } }).catch(() => {}); }} />
-        <Empty />
+        <Empty onAgent={() => setSide("agent")} />
         {problem && <div className="cv-toast is-bad" role="alert">{problem} Showing the last good version.</div>}
         {!problem && notice && <div className={`cv-toast ${notice.bad ? "is-bad" : ""}`} role="status">{notice.text}</div>}</main>
       <aside className="cv-right">
@@ -71,7 +78,7 @@ export function Canvas() {
         <div className="cv-side" hidden={side !== "agent"}><AgentPanel c={c} target={target} seed={seed} onCanvas /></div>
         <div className="cv-side is-scroll" hidden={side === "agent"}>
           {side === "design" && <Inspector onPrompt={prompt} />}
-          {side === "comments" && <Comments url={scope} onCanvas canFix={!!c.project && c.project.mode !== "none"} place={() => set({ tool: "comment" })} onFix={(f) => { const a = f.thread.anchor, id = a.canvas?.node ?? pageNodes().find((p) => p.route === a.path)?.id; if (id && node(id)) select([id]); prompt(f.text, f.thread.id); }} />}
+          {side === "comments" && <Comments url={scope} onCanvas canFix={!!c.project} place={() => set({ tool: "comment" })} onFix={(f) => { const a = f.thread.anchor, id = a.canvas?.node ?? pageNodes().find((p) => p.route === a.path)?.id; if (id && node(id)) select([id]); prompt(f.text, f.thread.id); }} />}
         </div>
       </aside>
     </div>
@@ -160,7 +167,7 @@ function Pages() {
   );
 }
 
-function Empty() {
+function Empty({ onAgent }: { onAgent: () => void }) {
   const n = use((s) => s.doc.nodes.length), base = use((s) => s.base);
   const [url, setUrl] = useState("");
   if (n || readonly()) return null;
@@ -168,7 +175,7 @@ function Empty() {
     <div className="cv-start">
       <Heading level={2}>See your pages side by side</Heading>
       {base ? <><p>Add the pages you want to compare, or press F and draw a frame to sketch a new one.</p><Button size="sm" variant="primary" label="Add the home page" onClick={() => addPages(["/"])} /></>
-        : <><p>Open a session in the Agent tab, or enter your site's address. You can also press F and draw a frame.</p><form className="ag-row" onSubmit={(e) => { e.preventDefault(); const o = originOf(/^https?:/.test(url) ? url : `http://${url}`); if (o) location.search = `?site=${encodeURIComponent(o)}`; }}><TextInput size="sm" width="100%" isLabelHidden label="Site address" placeholder="http://localhost:3000" value={url} onChange={setUrl} /><Button type="submit" size="sm" variant="primary" label="Open" /></form></>}
+        : <><p>Start your site from the Agent tab to see its pages here. You can also press F and draw a frame.</p><Button size="sm" variant="primary" label="Start my site" onClick={onAgent} /><p>Or view a site that is already running:</p><form className="ag-row" onSubmit={(e) => { e.preventDefault(); const o = originOf(/^https?:/.test(url) ? url : `http://${url}`); if (o) location.search = `?site=${encodeURIComponent(o)}`; }}><TextInput size="sm" width="100%" isLabelHidden label="Site address" placeholder="http://localhost:3000" value={url} onChange={setUrl} /><Button type="submit" size="sm" label="Open" /></form></>}
     </div>
   );
 }

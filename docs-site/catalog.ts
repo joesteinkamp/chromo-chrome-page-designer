@@ -37,6 +37,7 @@ export const groups: Array<{ title: string; pages: DocPage[] }> = [
     { id: "checkbox", title: "Checkbox", module: "components", covers: ["CheckboxInput"], about: "A yes or no choice in a form or filter." },
     { id: "radio", title: "Radio list", module: "components", covers: ["RadioList", "RadioListItem"], about: "A choice between options that need explaining." },
     { id: "switch", title: "Switch", module: "components", covers: ["Switch"], about: "Takes effect at once. Turns edit mode on and off." },
+    { id: "popover", title: "Popover", module: "components", covers: ["Popover"], height: 260, about: "Settings behind one button, such as a prompt's permissions. For a list of actions, use a dropdown menu." },
     { id: "menu", title: "Dropdown menu", module: "components", covers: ["DropdownMenu", "DropdownMenuItem"], height: 220, about: "A short list of actions behind one button." },
     { id: "dialog", title: "Dialog", module: "components", covers: ["Dialog", "DialogHeader"], height: 340, about: "Stops the work to ask something that cannot wait." },
     { id: "banner", title: "Banner", module: "components", covers: ["Banner"], about: "A message about the whole panel or page. For one about a single thing, use a notice." },
@@ -97,17 +98,16 @@ export const groups: Array<{ title: string; pages: DocPage[] }> = [
     ] },
     { id: "changes", title: "Changes", module: "panel", size: PANEL, covers: ["ChangesTab"], about: "What was edited on the page, and what was already sent.", stories: [s("all", "Every kind of change"), s("none", "No changes"), s("sent", "After sending"), s("menu", "Send menu")] },
     { id: "toolbar", title: "Toolbar", module: "panel", size: [380, 480], about: "The top of the panel.", stories: [s("viewport", "Phone size", "Chrome cannot make a window this narrow, so the panel shows the width it got"), s("off", "Edit mode off"), s("layers", "Layers pane on, undo and redo ready"), s("canvas", "Agent tab while the canvas is open")] },
-    { id: "sync", title: "Agent sync", module: "panel", size: [380, 640], covers: ["AgentSyncSection"], about: "At the bottom of the Edit tab when sync is on.", stories: [s("connected", "Connected"), s("connecting", "Connecting"), s("disconnected", "Disconnected")] },
     { id: "crash", title: "Crash screen", module: "panel", size: [380, 260], covers: ["ErrorBoundary", "CrashScreen"], about: "Replaces the panel if its code fails.", stories: [s("crash", "The panel crashed")] },
   ] },
   { title: "Agents", pages: [
-    { id: "projects", title: "Setup and projects", module: "agent", size: [380, 480], covers: ["Projects"], about: "Set up this computer once, then open projects from here.", stories: [
-      s("looking", "Looking for projects"), s("first", "First time"), s("terminal", "Starting from a terminal"), s("wrong-code", "Wrong pairing code"), s("outdated", "Helper needs an update"),
-      s("none", "No projects"), s("list", "Projects"), s("opening", "Opening a project"), s("failed", "Project did not open"), s("switching", "Switching project"), s("loading", "Loading project details"),
+    { id: "projects", title: "Setup and projects", module: "agent", size: [380, 480], covers: ["Projects", "OtherAgents"], about: "Copy a prompt to set up this computer once, then open projects from here. Agents used elsewhere connect here too.", stories: [
+      s("looking", "Looking for projects"), s("first", "First time"), s("copied", "Prompt copied"), s("prompt", "Reading the prompt"), s("terminal", "Setting up by hand"), s("wrong-code", "Wrong pairing code"), s("outdated", "Helper needs an update"),
+      s("none", "No projects"), s("list", "Projects"), s("opening", "Opening a project"), s("failed", "Project did not open"), s("other-agents", "Connecting other agents"), s("switching", "Switching project"), s("loading", "Loading project details"),
     ] },
-    { id: "start", title: "Starting a session", module: "agent", size: [380, 540], covers: ["AgentPanel"], about: "Choose how agents work before the first prompt.", stories: [s("git", "Git project"), s("consent", "First run, with every option"), s("project-config", "Commands from chromo.config.json"), s("config-error", "Config with a mistake"), s("no-git", "Not a Git project"), s("starting", "Starting"), s("failed", "Did not start")] },
+    { id: "start", title: "Starting a session", module: "agent", size: [380, 540], covers: ["AgentPanel"], about: "The first prompt starts the site. Everything else is under Options.", stories: [s("git", "Git project"), s("consent", "First run, with every option"), s("project-config", "Commands from chromo.config.json"), s("config-error", "Config with a mistake"), s("no-git", "Not a Git project"), s("starting", "Starting"), s("failed", "Did not start")] },
     { id: "session", title: "Session", module: "agent", size: PANEL, about: "The project bar, the work so far, and the prompt box.", stories: [
-      s("empty", "New session"), s("typing", "Prompt written"), s("drafts", "Edits waiting on the page"), s("diff", "Showing changes"), s("kept", "Changes kept"), s("conflict", "Could not keep"), s("discard", "Discarding"),
+      s("empty", "New session"), s("options", "Permissions and versions"), s("menu", "More menu"), s("other-site", "Viewing another site"), s("typing", "Prompt written"), s("drafts", "Edits waiting on the page"), s("diff", "Showing changes"), s("kept", "Changes kept"), s("conflict", "Could not keep"), s("discard", "Discarding"),
       s("before-updating", "Before is updating"), s("before-missing", "No Before"), s("inplace", "In place"), s("server-starting", "Site is starting"), s("server-failed", "Site stopped"), s("no-agents", "No agent ready"), s("looking-for-agents", "Looking for agents"),
     ] },
     { id: "turns", title: "Conversation", module: "agent", size: PANEL, covers: ["Diff"], about: "What the agent said, did and changed.", stories: [
@@ -116,7 +116,7 @@ export const groups: Array<{ title: string; pages: DocPage[] }> = [
     { id: "variants", title: "Variants", module: "agent", size: PANEL, about: "Several answers to one prompt.", stories: [s("ask", "Asking for three"), s("working", "In progress"), s("ready", "Ready"), s("applied", "One on the page"), s("failed", "One failed"), s("tweak", "Changing one")] },
     { id: "picker", title: "Agent picker", module: "agent", size: PANEL, covers: ["Picker"], about: "Picks the agent, model and effort.", stories: [s("open", "Open"), s("effort", "Model with effort levels"), s("search", "Searching"), s("needs-setup", "Agent needs setup")] },
     { id: "agents", title: "Agent setup", module: "agent", size: PANEL, covers: ["Setup"], about: "Installs, updates and signs in to agents.", stories: [
-      s("list", "Every agent state"), s("ready", "All ready"), s("looking", "Looking for agents"), s("details", "Command shown"), s("installing", "Installing"), s("failed", "Sign-in failed"), s("account", "Adding an account"), s("custom", "Adding another agent"),
+      s("list", "Every agent state"), s("ready", "All ready"), s("looking", "Looking for agents"), s("more", "Adding more agents"), s("other-agents", "Connecting other agents"), s("installing", "Installing"), s("failed", "Sign-in failed"), s("account", "Adding an account"), s("custom", "Adding another agent"),
     ] },
   ] },
   { title: "Comments", pages: [
@@ -156,7 +156,7 @@ export const groups: Array<{ title: string; pages: DocPage[] }> = [
   ] },
   { title: "Other pages", pages: [
     { id: "popup", title: "Popup", module: "small", size: [320, 330], covers: ["Popup"], about: "Opens from the toolbar icon when the side panel is closed.", stories: [s("popup", "Popup")] },
-    { id: "options", title: "Options", module: "small", size: [640, 560], covers: ["Options"], about: "The extension's settings page.", stories: [s("empty", "First time"), s("key", "Key shown"), s("saved", "Saved"), s("failed", "Did not save")] },
+    { id: "options", title: "Options", module: "small", size: [640, 760], covers: ["Options", "OnlineRelay"], about: "The extension's settings page.", stories: [s("empty", "First time"), s("key", "Key shown"), s("saved", "Saved"), s("failed", "Did not save"), s("relay", "Online relay on")] },
   ] },
 ];
 export const pages = groups.flatMap((g) => g.pages);

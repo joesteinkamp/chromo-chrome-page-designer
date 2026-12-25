@@ -75,6 +75,8 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 void resumeRelay();
 
+export const isRelayEnabled = async (): Promise<boolean> => (await chrome.storage.local.get(ENABLED_KEY))[ENABLED_KEY] === true;
+
 /** Whether the relay WebSocket is currently connected */
 export function isRelayConnected(): boolean {
   return connected;

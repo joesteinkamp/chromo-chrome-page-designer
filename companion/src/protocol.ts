@@ -131,6 +131,8 @@ export interface Methods {
   "workspace.discard": { params: {}; result: ProjectInfo };
   "server.restart": { params: { workspace: string }; result: ProjectInfo };
   "server.logs": { params: { workspace: string }; result: { logs: string } };
+  /** A canvas tool, called by an agent we did not start */
+  "canvas.tool": { params: { name: string; args: unknown }; result: { text: string } };
   "canvas.get": { params: { file: string }; result: { file: string; doc: CanvasDoc; error?: string } };
   "canvas.apply": { params: { file: string; ops: CanvasOp[] }; result: { doc: CanvasDoc; inverse: CanvasOp[] } };
   "canvas.saveImage": { params: { dataUrl: string }; result: { src: string } };

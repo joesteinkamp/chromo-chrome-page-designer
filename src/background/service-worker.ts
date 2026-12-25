@@ -12,6 +12,7 @@ import {
   initRelay,
   stopRelay,
   isRelayConnected,
+  isRelayEnabled,
   getRelayEndpoint,
   getUserId,
   pushStateUpdate,
@@ -25,6 +26,8 @@ import "./companion-client";
 import "./tab-pool";
 import "./session";
 import "./comments";
+import "./mcp";
+import { applyDraft } from "./drafts";
 
 const { activeFrameIds, activatedTabs } = routing;
 
@@ -298,8 +301,8 @@ chrome.runtime.onMessage.addListener(
           const id = await getUserId();
           const status: Message = {
             type: "AGENT_SYNC_STATUS",
-            enabled: isRelayConnected(),
-            status: isRelayConnected() ? "connected" : "disconnected",
+            enabled: await isRelayEnabled(),
+            status: isRelayConnected() ? "connected" : (await isRelayEnabled()) ? "connecting" : "disconnected",
             endpoint,
             userId: id,
           };
@@ -727,28 +730,10 @@ onConnectionChange(async (connected) => {
 // Forward commands from the relay server to the content script
 onRelayCommand(async (cmd: RelayCommand) => {
   const tabId = await getActiveTabId();
-  if (!tabId) return;
-  const frameId = cmd.selector ? await selectInTab(tabId, cmd.selector) : routing.activeFrameIds.get(tabId) ?? 0;
-  if (frameId === null) return; // no frame has that element
-  if (cmd.type === "apply_style") {
-    await sendMessagePromise(tabId, { type: "APPLY_STYLE", property: cmd.property, value: cmd.value }, frameId);
-  } else if (cmd.type === "apply_text") {
-    await sendMessagePromise(tabId, { type: "APPLY_TEXT", selector: cmd.selector, text: cmd.text }, frameId);
-  }
   // get_element_styles: selecting is enough — ELEMENT_SELECTED carries the
   // computed styles and is already pushed to the relay.
+  if (tabId) await applyDraft(tabId, cmd as any);
 });
-
-/** Select an element in whichever frame contains it. Returns that frame. */
-async function selectInTab(tabId: number, selector: string): Promise<number | null> {
-  const frames = (await chrome.webNavigation.getAllFrames({ tabId }).catch(() => null)) ?? [];
-  const ids = [0, ...frames.map((f) => f.frameId).filter((id) => id !== 0)];
-  for (const frameId of ids) {
-    const resp = await sendMessagePromise(tabId, { type: "SELECT_ELEMENT", selector }, frameId);
-    if (resp?.found) return frameId;
-  }
-  return null;
-}
 
 // Detect side panel close via port disconnect and deactivate content script.
 // Uses sendToTab (not forwardToContentScript) so the message reaches ALL frames,

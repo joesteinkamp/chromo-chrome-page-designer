@@ -3,9 +3,7 @@
 .ag-pad { padding: var(--spacing-3); }
 .ag-stack { display: flex; flex-direction: column; align-items: stretch; gap: var(--spacing-3); }
 .ag-row { display: flex; align-items: center; gap: var(--spacing-1-5); min-width: 0; }
-.ag-row > button, .ag-pair { flex: none; }
-.ag-end { margin-inline-start: auto; }
-.ag-pair { display: flex; gap: var(--spacing-1-5); }
+.ag-row > button { flex: none; }
 .ag-wrap { flex-wrap: wrap; }
 .ag-grow { flex: 1; min-width: 0; }
 .ag-dim { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
@@ -19,7 +17,7 @@
 .ag-agent > .ag-row, .ag-agent > form { align-self: stretch; }
 .ag-agent .ag-dim { overflow: hidden; text-overflow: ellipsis; }
 
-.ag-bar { display: flex; align-items: center; gap: var(--spacing-1); padding: var(--spacing-1) var(--spacing-2) var(--spacing-1) var(--spacing-3); border-bottom: 1px solid var(--color-border); }
+.ag-bar { display: flex; align-items: center; gap: var(--spacing-1); padding: var(--spacing-1); border-bottom: 1px solid var(--color-border); }
 .ag-work { display: flex; flex-direction: column; gap: var(--spacing-2); padding: var(--spacing-2) var(--spacing-3); border-bottom: 1px solid var(--color-border); }
 .ag-feed { flex: 1; display: flex; flex-direction: column; gap: var(--spacing-3); min-height: 80px; padding: var(--spacing-3); overflow: auto; }
 .ag-turn { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-1-5); }
@@ -30,8 +28,8 @@
 .ag-tools li { display: flex; align-items: center; gap: var(--spacing-1-5); overflow-wrap: anywhere; }
 
 .ag-pre, .ag-code { margin: var(--spacing-1) 0; padding: var(--spacing-2); max-height: 260px; overflow: auto; border-radius: var(--radius-element); background: var(--color-background-card); font: var(--font-size-sm)/1.5 var(--font-family-code); white-space: pre-wrap; overflow-wrap: anywhere; }
-.ag-code { padding-inline: 0; white-space: pre; }
-.ag-code span { display: block; min-width: max-content; padding: 0 var(--spacing-2); }
+.ag-code { padding-inline: 0; }
+.ag-code span { display: block; padding: 0 var(--spacing-2); }
 .ag-code .add { background: var(--color-success-muted); }
 .ag-code .del { background: var(--color-error-muted); }
 .ag-code .at { color: var(--color-text-secondary); }
@@ -43,6 +41,8 @@
 .ag-mark--deleted { color: var(--color-text-error); }
 .ag-mark--modified { color: var(--color-text-warning); }
 
+.ag-start { display: flex; flex-direction: column; align-items: stretch; gap: var(--spacing-2); margin-top: auto; }
+.ag-start > button { align-self: flex-start; }
 .ag-composer { display: flex; flex-direction: column; align-items: stretch; gap: var(--spacing-2); padding: var(--spacing-2) var(--spacing-3) var(--spacing-3); border-top: 1px solid var(--color-border); }
 
 /* Agent and model picker */
@@ -60,5 +60,5 @@
 .ag-comment.is-done:not(.is-open) > * { opacity: .7; }
 .ag-comment__head { display: flex; align-items: flex-start; gap: var(--spacing-2); padding: 0; border: 0; border-radius: var(--radius-inner); background: none; color: inherit; font: inherit; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
 
-/* Three choices and Send fit on one line of a narrow panel. */
-.ag-composer .ag-wrap > button { padding-inline: var(--spacing-2); }
+/* The choices and Send fit on one line of a narrow panel. */
+.ag-composer .ag-row > button { padding-inline: var(--spacing-2); }

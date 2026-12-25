@@ -1,4 +1,0 @@
-.pd-agent-sync { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: var(--spacing-2); padding: var(--spacing-2) var(--spacing-3); border-top: 1px solid var(--color-border); background: var(--color-background-card); }
-.pd-agent-sync__status { display: flex; align-items: center; gap: var(--spacing-1-5); font-size: var(--font-size-sm); }
-.pd-agent-sync__endpoint { margin-inline-start: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--font-size-xs) var(--font-family-code); color: var(--color-text-secondary); user-select: all; }
-.pd-agent-sync__note { font-size: var(--font-size-xs); color: var(--color-text-secondary); }

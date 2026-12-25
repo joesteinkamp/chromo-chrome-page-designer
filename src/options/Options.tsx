@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, type FormEvent } from "react";
+import { OnlineRelay } from "./OnlineRelay";
 import { Banner, Button, Heading, Selector, Text, TextInput } from "../ds";
 
 interface Settings {
@@ -74,6 +75,8 @@ export function Options() {
         <Text color="secondary">Your API key is stored locally and never sent anywhere except Anthropic's API.</Text>
         {save}
       </form>
+
+      <OnlineRelay />
     </main>
   );
 }

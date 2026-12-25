@@ -3,6 +3,7 @@ import { realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import { Companion } from "./companion.js";
+import { runMcp } from "./bridge.js";
 import { handleMcp } from "./mcp.js";
 import { rememberProject } from "./projects.js";
 import { LoopbackServer, pairingToken } from "./server.js";
@@ -13,7 +14,9 @@ const HELP = `chromo — connect Page Designer to this project
 Usage: npx chromo [folder] [options]
        npx chromo setup <extension id>   Let Page Designer start projects by itself.
                                          Copy this command from its Agent tab.
+           --project <folder>            Also add this project to its list
        npx chromo setup --remove         Undo that
+       npx chromo mcp                    MCP server, for using Page Designer from other agents
 
   --command "<cmd>"  Command that starts your site. {port} is replaced with a free port.
   --code             Print the pairing code and exit
@@ -23,6 +26,7 @@ Usage: npx chromo [folder] [options]
 async function main() {
   const args = process.argv.slice(2);
   const stateDir = process.env.CHROMO_HOME ?? path.join(homedir(), ".chromo");
+  if (args[0] === "mcp") return runMcp(stateDir);
   if (args[0] === "setup") return runSetup(stateDir, args.slice(1));
   let folder = ".", command: string | undefined, codeOnly = false, managed = false;
   for (let i = 0; i < args.length; i++) {
@@ -86,8 +90,18 @@ async function main() {
 async function runSetup(stateDir: string, args: string[]) {
   const at = args.indexOf("--browser-dir"), only = at >= 0 ? [path.resolve(args.splice(at, 2)[1] ?? ".")] : undefined;
   if (args[0] === "--remove") { await removeSetup(stateDir, only); console.log("Removed. Page Designer can no longer start projects by itself."); return; }
-  await setup(stateDir, args[0] ?? "", only);
-  console.log("Done. Go back to Page Designer. You can close this terminal.");
+  const p = args.indexOf("--project"), folder = p >= 0 ? args.splice(p, 2)[1] : undefined;
+  if (p >= 0 && !folder) throw new Error("--project needs a folder.");
+  if (args.length > 1) throw new Error(`Unknown option ${args[1]}. Try --help.`);
+  let project: string | undefined;
+  if (folder) {
+    project = await realpath(path.resolve(folder)).catch(() => { throw new Error(`There is no folder at ${folder}.`); });
+    if (!(await stat(project)).isDirectory()) throw new Error(`${folder} is not a folder.`);
+    if (project === path.parse(project).root || project === (await realpath(homedir()))) throw new Error("Choose the folder that holds your website, not your whole home folder.");
+  }
+  await setup(stateDir, args[0] ?? "", only, project);
+  if (project) console.log(`Added ${project}`);
+  console.log("Done. Go back to Page Designer. It continues by itself.");
 }
 
 main().catch((e) => { console.error(e.message); process.exit(1); });

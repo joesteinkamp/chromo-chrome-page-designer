@@ -47,7 +47,7 @@ export function Screen({ id, shotKey, url, title, x, y, width, height, badge, fo
             onLoad={(e) => { const d = e.currentTarget.contentDocument!; if (h !== html) return; restoreScroll(d); frames.set(id, d); setShown(h);
               if (focus && !open) { try { const el = d.querySelector(focus); if (el) { const r = el.getBoundingClientRect(); setOffset(Math.max(0, Math.min(r.top - vh / 4, (snap?.height ?? vh) - vh))); } } catch { /* selector from the live page */ } } }} />
         ))
-      ) : <div className="cv-empty">{shot?.busy ? "Loading page…" : shot?.error ?? (!url ? "Start a session in the Agent tab to see this page" : isPage && isDeployed() ? "Select this page and choose Load" : "")}</div>}
+      ) : <div className="cv-empty">{shot?.busy ? "Loading page…" : shot?.error ?? (!url ? "Start your site in the Agent tab to see this page" : isPage && isDeployed() ? "Select this page and choose Load" : "")}</div>}
       {shot?.error && snap && <div className="cv-banner">{shot.error}</div>}
     </div>
   );

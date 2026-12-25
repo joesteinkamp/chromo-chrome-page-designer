@@ -70,7 +70,7 @@ If you move the unpacked extension to another folder, its id changes, so run set
 Select something on the page, write what should change and choose **Send**. Your first prompt also starts your site. **Options** sets how agents work:
 
 - **In a separate copy** makes a separate copy of your project (a Git worktree) with its own server. Agents work there. Hold **B** on the page to see it as it was. **Keep** adds the result to your project, uncommitted. **More → Discard and end** deletes it.
-- **In your files** edits them directly. Use it for fixed ports and Docker. Each change can be undone.
+- **In your files** edits them directly. Use it for fixed ports and Docker. Each change can be undone. If your site is already running, such as with `docker compose up`, enter its address there too.
 
 ### 3. Use the canvas
 
@@ -92,13 +92,21 @@ Add `/chromo.json` to the site:
 
 People with access to the repository share comments through a separate `chromo/comments` branch. Reviewers with only the extension can comment and export a file. `canvasUrl` is optional. Publish the canvas there only if they should see it. Mark anything private with `data-chromo-mask`, and it is left out of every picture.
 
+Some hosts build every branch you push, so tell them to skip `chromo/comments`:
+
+- **Vercel:** in the project's Git settings, set **Ignored Build Step** to `[ "$VERCEL_GIT_COMMIT_REF" = "chromo/comments" ]`.
+- **Netlify:** under **Branches and deploy contexts**, deploy only the branches you choose, not all of them.
+- **Other CI:** the branch holds only comment files, with no workflow of its own. Exclude it if your organization adds a shared pipeline to every branch.
+
+If your repository's rules block the branch, the Comments tab says why. You can still export and import comment files.
+
 ### Known limits
 
 - Tested with real edits: Claude Code, Codex and Antigravity 1.6.4. Cursor and Grok Build are built but not yet tested with a real edit.
 - Antigravity edits files without asking, so it has no "Ask first" mode. It still asks before running commands.
-- Tested on macOS. Linux and Docker projects are untested.
+- Tested on macOS, and on Ubuntu with Docker Compose. One-time setup does not support Windows.
 - Comment sync was tested with a local Git server, not GitHub or GitLab.
-- Pages behind a company sign-in were tested only with a small sample site.
+- Company sign-in was tested with a sample identity provider, not a real one such as Okta. Sign in to the app in a normal tab first.
 - React prop previews need a development build. Without React DevTools installed, reload the page once after opening the editor.
 - Video and WebGL show a placeholder on pictures of deployed sites.
 

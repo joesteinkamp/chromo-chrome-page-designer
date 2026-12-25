@@ -9,6 +9,7 @@ import { findNode, walkNodes, type CanvasOp } from "./canvas-model.js";
 import { CanvasStore } from "./canvas-store.js";
 import { CommentStore, checkRepoUrl, explainGitError, gitIdentity, originUrl, sameRepo } from "./comments.js";
 import { readProjectConfig, type ProjectConfig } from "./config.js";
+import { lowOnMemory } from "./memory.js";
 import { projectRoutes } from "./routes.js";
 import { buildPrompt, handoff } from "./prompt.js";
 import type {
@@ -120,13 +121,16 @@ export class Companion {
     if (this.mode !== "none") throw new Error("A session is already open. Keep or discard it first.");
     const typed = p.devCommand?.trim() || undefined;
     const [{ dev: command, config }, ok] = await Promise.all([this.commands(typed), this.consented()]);
-    const dev = this.display(command);
+    const given = p.url?.trim() ? local(p.url.trim()) : undefined;
+    // A site that already runs, edited in place, needs no command at all.
+    const runs = given && p.mode === "inplace" ? null : command;
+    const dev = this.display(runs);
     // Only Before and After makes a second copy, so only it runs the setup command.
     const setup = p.mode === "worktree" ? (p.setupCommand ?? config?.setupCommand)?.trim() || null : null;
     const shown = typeof p.consent === "object" ? p.consent : null;
     const refused: string[] = [];
     // A list of commands must match what will run: the config may have changed since it was shown.
-    if (dev !== null && command !== STATIC && (shown ? shown.devCommand !== dev : !p.consent && !this.trusted(command) && ok.devCommand !== dev)) refused.push(dev);
+    if (dev !== null && runs !== STATIC && (shown ? shown.devCommand !== dev : !p.consent && !this.trusted(command) && ok.devCommand !== dev)) refused.push(dev);
     // A bare "yes" may come from an extension that never showed the repository's
     // setup command, so that one has to be agreed to by name.
     const fromConfig = p.setupCommand === undefined && setup !== null && setup !== ok.setupCommand;
@@ -135,12 +139,16 @@ export class Companion {
       this.changed(); // show the commands as they are now
       throw new Error(`Confirm that Chromo may run ${refused.map((c) => `"${c}"`).join(" and ")} in this project.`);
     }
-    if (p.consent) await this.consent({ devCommand: this.trusted(command) ? ok.devCommand : dev, setupCommand: setup ?? ok.setupCommand });
+    if (p.consent) await this.consent({ devCommand: this.trusted(runs) ? ok.devCommand : dev, setupCommand: setup ?? ok.setupCommand });
     if (typed) this.typed = { command: typed, config: config?.devCommand };
-    this.command = command;
+    this.command = runs;
     const before = this.server(this.ws.checkout);
-    if (before.state.status !== "running") {
-      const url = p.url ?? (await findRunning(this.project))[0];
+    // The site from an earlier session may still be running. Only our own tells us when it stops.
+    const up = before.state.status === "running" && (before.state.owned || (await answers(before.state.url!)));
+    if (!up || (given && given !== before.state.url)) {
+      if (given && !(await answers(given))) throw new Error(`Nothing answered at ${given}. Start your site, or clear its address to let Page Designer start it.`);
+      const url = given ?? (await findRunning(this.project))[0];
+      if (given) await before.stop();
       if (url) before.attach(local(url));
       else if (this.command) await before.start(this.command);
       else throw new Error("No start command was found. Enter the address of your running site, or the command that starts it.");
@@ -385,10 +393,13 @@ export class Companion {
     const target = this.ws.get(this.active);
     if (p.mode === "servers" && (!this.ws.isGit || !this.command)) throw new Error("This project can run only one server. Make the variants one at a time instead.");
     if (this.busy.has(target.id)) throw new Error("An agent is already working here. Wait for it, or stop it first.");
+    // Every variant at once needs a server and an agent each.
+    const scarce = p.mode === "servers" && p.runs.length > 1 && (await lowOnMemory());
+    const mode = scarce ? "one-at-a-time" : p.mode;
     const id = short();
     const agents = await Promise.all(p.runs.map((r) => this.agents.get(r.agent)));
     const variants: VariantInfo[] = p.runs.map((_r, i) => ({ id: `v${i + 1}`, label: `Variant ${String.fromCharCode(65 + i)}`, agent: agents[i].name, status: "queued", files: [] }));
-    const set = { id, mode: p.mode, route: p.route, selector: p.context?.selector, prompt: p.prompt, variants, patches: new Map<string, string>(), bases: new Map<string, string>(), shown: null, target: target.id };
+    const set = { id, mode, note: scarce ? "Your computer is low on memory, so these are made one at a time." : undefined, route: p.route, selector: p.context?.selector, prompt: p.prompt, variants, patches: new Map<string, string>(), bases: new Map<string, string>(), shown: null, target: target.id };
     this.sets.set(id, set);
     this.variantsChanged();
     let context = p.context;
@@ -396,7 +407,7 @@ export class Companion {
       `${p.prompt}\n\nMake one design variant: ${variants[i].label}, number ${i + 1} of ${variants.length}. Others are being made separately, so commit to one clear direction that differs from the current design. Replace the current version. Do not add switches, routes or hidden alternatives.`, context);
     void (async () => {
       context = await this.locate(p.context, target.cwd);
-      if (p.mode === "servers") {
+      if (mode === "servers") {
         // Worktrees are created in turn because Git locks the repository, then agents run together.
         const ready: Array<{ i: number; w: Workspace }> = [];
         for (let i = 0; i < variants.length; i++) {
@@ -716,8 +727,14 @@ export class Companion {
 
 const mark = (files: FileChange[]): TurnFile[] => files.map((f) => ({ ...f, sensitive: isSensitive(f.path) }));
 
+/** Any answer will do: a sign-in page or an error is still a running site. */
+const answers = (url: string) => fetch(url, { signal: AbortSignal.timeout(8000), redirect: "manual" }).then(() => true, () => false);
+
+/** One spelling for this computer, so the same site is never taken for two. */
 function local(url: string): string {
-  const u = new URL(url);
+  let u: URL;
+  try { u = new URL(url); } catch { throw new Error("Enter a web address such as http://localhost:3000."); }
+  if (/^(127\.0\.0\.1|0\.0\.0\.0|\[::1?\])$/.test(u.hostname)) u.hostname = "localhost";
   if (!/^https?:$/.test(u.protocol)) throw new Error("Enter a web address such as http://localhost:3000.");
   return u.origin;
 }

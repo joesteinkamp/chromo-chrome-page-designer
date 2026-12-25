@@ -31,7 +31,7 @@ To start it by hand instead, run `npx chromo` in your project folder and paste t
 
 ## What it does
 
-- Runs the agents you already have: Claude Code, Codex, Cursor, Grok Build, Antigravity, or any agent that speaks ACP. So far only Claude Code and Codex are tested with real edits.
+- Runs the agents you already have: Claude Code, Codex, Cursor, Grok Build, Antigravity, or any agent that speaks ACP. Claude Code, Codex and Antigravity are tested with real edits. Cursor and Grok Build are not yet.
 - Works in a separate Git worktree, so your files change only when you choose **Keep**. It can also edit your files directly.
 - Saves canvases in `design/` and shares comments through a `chromo/comments` Git branch.
 

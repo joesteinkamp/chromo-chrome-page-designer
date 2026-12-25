@@ -1,11 +1,22 @@
 # Page Designer v2 plan
 
-**Status:** Milestones 0–7 are built on `feat/v2` (December 23, 2026). Still open:
+**Status:** Milestones 0–7 are built and merged (December 24, 2026). This plan was checked against the code on that date, and the gaps found were fixed. The open items need an account, a device or a person:
 
-- The five-agent goal in Milestone 1: Claude Code, Codex and Antigravity (1.6.4) are tested with real edits. Cursor and Grok Build are not installed on the test machine.
-- Untested: real GitHub and GitLab hosts, real corporate single sign-on, a real Linux system, a real Docker daemon, and trackpad pan and zoom feel.
+- **Cursor and Grok Build** need an install and a sign-in. Their drivers are tested only against stand-ins for the real programs.
+- **Pushing `chromo/comments` to real GitHub and GitLab.** Tested with a local Git server, including one that refuses the push.
+- **A real company sign-in** such as Okta. Tested with a sample identity provider on another site.
+- **How trackpad pan and zoom feel.** Frame times are measured (`e2e/canvas-scale.mjs`).
+- **Publishing `chromo` 0.4.0 to npm.** Until then the setup and connect prompts do not work for other people.
 
-**Tested since (December 24, 2026):** a Next.js 16 + React 19 + Tailwind v4 app end to end (`e2e/next-tailwind.mjs`): live props, source places including Server Components, theme tokens and class suggestions, snapshots, Before and After with an APFS clone of `node_modules`, hot reload and Keep.
+**Tested since:** a Next.js 16 + React 19 + Tailwind v4 app end to end (`e2e/next-tailwind.mjs`); Ubuntu 24.04, with the companion's tests, nine browser tests and Btrfs clones; Docker Compose on a fixed port; and the setup prompt (Claude Code) and local MCP (Claude Code and Codex) with the real agents.
+
+**Found by that testing, now fixed:**
+
+- Sign-in pages that post themselves (SAML) broke canvas pictures. The canvas now waits to come back to the app, and never draws another site's page in its place.
+- A server that prints `0.0.0.0` was not recognized, and a site that was already running outside the project folder could not be used. Options now takes its address.
+- Variants never switched to one at a time when memory ran low.
+- Codex changed `package.json` and other files that run code without asking. They are now read-only to it until the user allows a change.
+- Codex can let its own reviewer agent approve requests, and does so by default for some accounts, which bypassed "Ask first". Requests now always go to the user.
 
 **Antigravity has no "Ask first" mode:** 1.6.4 edits workspace files with its own tools without asking, even in its "Ask before edits" mode, and even `package.json`. It still asks before commands. Chromo offers it only "Edit files freely" and "Full access", and flags sensitive files after the turn.
 
@@ -96,7 +107,7 @@ Early throwaway tests ran in Chrome 159 on Linux against small Next 16, Vite 8, 
 | Second copy sharing `node_modules` by symlink? | Next 16 failed; hard-linked copy worked | **Superseded**—use APFS `cp -cR` / Linux `--reflink=auto` CoW clones (hard links share inodes and can corrupt Before) |
 | Memory with 6–30 tiny framed pages? | ~640 MB (6) to ~920 MB (30) | **Re-measure** with 6–8 managed real tabs + cached static snapshots |
 
-**Tested since:** snapshots of a real Next.js app, the collapsed tab group, APFS worktree cloning, three agent CLIs with real edits and a Next.js hot reload. **Still not tested:** Cursor and Grok Build, trackpad pan and zoom smoothness, reflink cloning on real Linux, and pushing `chromo/comments` to real GitLab or GitHub repos.
+**Tested since:** snapshots of a real Next.js app, the collapsed tab group, APFS worktree cloning, three agent CLIs with real edits, a Next.js hot reload, and reflink cloning on Linux. The status at the top lists what is still untested.
 
 ## The parts
 

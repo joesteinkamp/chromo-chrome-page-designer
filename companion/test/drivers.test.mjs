@@ -1,3 +1,5 @@
+import { isSensitive } from "../dist/agents/types.js";
+import { createServer } from "node:http";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -189,4 +191,34 @@ test("fixed port: Before and After is refused, in-place and one-at-a-time varian
   }
   await until(() => x.events.filter((e) => e.event === "variants").at(-1).data[0].variants.every((v) => v.status === "ready"));
   assert.deepEqual(seen, ["color:v1\n", "color:v2\n"]); assert.equal(await x.css(), "color:red\n");
+});
+
+// What `docker compose up -d` leaves behind: a running site this project's folder does not lead to.
+test("a site that already runs is used by its address, and 0.0.0.0 counts as this computer", async (t) => {
+  const port = await freePort();
+  const x = await site(t, { "server.mjs": `import { createServer } from "node:http";\ncreateServer((q, r) => r.end("up")).listen(${port}, "0.0.0.0", () => console.log("on http://0.0.0.0:${port}"));\n` });
+  const devCommand = `"${process.execPath}" server.mjs`;
+  await assert.rejects(x.c.call("workspace.start", { mode: "inplace", devCommand, consent: true, url: `http://localhost:${port}` }), /Nothing answered/);
+  const own = await x.c.call("workspace.start", { mode: "inplace", devCommand, consent: true });
+  assert.equal(own.workspaces[0].server.url, `http://localhost:${port}`);
+  await x.c.call("workspace.discard");
+  const running = createServer((_q, r) => { r.statusCode = 401; r.end("sign in"); });
+  await new Promise((ok) => running.listen(0, "127.0.0.1", ok)); t.after(() => running.close());
+  const url = `http://localhost:${running.address().port}`;
+  const info = await x.c.call("workspace.start", { mode: "inplace", devCommand, consent: true, url: `${url}/some/page` });
+  assert.equal(info.workspaces[0].server.url, url);
+  await x.c.call("workspace.discard");
+  // The same site spelled another way, words that are no address, and a site that has since stopped.
+  assert.equal((await x.c.call("workspace.start", { mode: "inplace", url: url.replace("localhost", "127.0.0.1") })).workspaces[0].server.url, url, "no command, so nothing to agree to");
+  await x.c.call("workspace.discard");
+  await assert.rejects(x.c.call("workspace.start", { mode: "inplace", url: "http://my site" }), /such as http/);
+  assert.equal((await fetch(url)).status, 401, "the user's own server is left running");
+  running.closeAllConnections(); await new Promise((ok) => running.close(ok));
+  await assert.rejects(x.c.call("workspace.start", { mode: "inplace", url }), /Nothing answered/);
+  assert.equal((await x.c.call("workspace.start", { mode: "inplace", devCommand, consent: true })).workspaces[0].server.url, `http://localhost:${port}`, "clearing the address starts it");
+});
+
+test("files that run code are recognized, Compose files included", () => {
+  for (const f of ["package.json", "apps/web/vite.config.ts", ".husky/pre-commit", "compose.yaml", "docker-compose.dev.yml", "chromo.config.json", ".env.local"]) assert.ok(isSensitive(f), f);
+  for (const f of ["src/app.tsx", "a.css", "docs/compose.md", "src/package.json.ts"]) assert.ok(!isSensitive(f), f);
 });

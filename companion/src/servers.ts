@@ -109,7 +109,7 @@ export class DevServer {
       const text = d.toString("utf8").replace(/\u001b\[[0-9;]*m/g, "");
       this.log.push(text);
       if (this.log.length > 400) this.log.splice(0, 200);
-      announced ??= this.logs.match(/https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):\d+/)?.[0] ?? null;
+      announced ??= this.logs.match(/https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]):\d+/)?.[0] ?? null;
     };
     child.stdout!.on("data", read); child.stderr!.on("data", read);
     child.on("error", (e) => { failure = e.message; });
@@ -127,13 +127,13 @@ export class DevServer {
       if ((await portOpen(p, "127.0.0.1")) || (await portOpen(p, "::1"))) {
         // A fixed port may already belong to the user's own server.
         if (p !== port && !announced) { await sleep(150); continue; }
-        this.set({ status: "running", url: url.replace("127.0.0.1", "localhost").replace("[::1]", "localhost") });
+        this.set({ status: "running", url: url.replace(/127\.0\.0\.1|0\.0\.0\.0|\[::1?\]/, "localhost") });
         return this.state.url!;
       }
       await sleep(150);
     }
     await this.stop();
-    const error = `The server did not start within ${timeout / 1000} seconds.\n${this.logs.slice(-1200)}`;
+    const error = `The server did not start within ${timeout / 1000} seconds. If your site is already running, enter its address under Options.\n${this.logs.slice(-1200)}`;
     this.set({ status: "failed", error });
     throw new Error(error);
   }

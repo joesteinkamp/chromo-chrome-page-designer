@@ -71,10 +71,13 @@ function useStart(c: Companion) {
   // Fields follow the project until the user types in them.
   const [typedCmd, setCmd] = useState<string>();
   const [typedSetup, setSetupCommand] = useState<string>();
+  const [address, setAddress] = useState("");
+  const typed = address.trim();
+  const at = typed && (/^https?:\/\//i.test(typed) ? typed : `http://${/^:?\d+$/.test(typed) ? `localhost:${typed.replace(":", "")}` : typed}`);
   const cmd = typedCmd ?? p.devCommand ?? "";
   const setupCommand = typedSetup ?? p.setupCommand ?? "";
   /** What will run. The panel must show both, because starting agrees to them. */
-  const dev = cmd.trim() || p.devCommand || "";
+  const dev = at && mode === "inplace" ? "" : cmd.trim() || p.devCommand || "";
   const setup = mode === "worktree" ? setupCommand.trim() : "";
   const [failed, setFailed] = useState(0);
   const start = async () => {
@@ -83,7 +86,7 @@ function useStart(c: Companion) {
       // Only what the user changed is sent as an override. Consent names exactly what is
       // on screen, so a config that changed meanwhile is refused instead of run.
       const info = await rpc("workspace.start", {
-        mode, copyEnv: env,
+        mode, copyEnv: env, url: at || undefined,
         devCommand: dev && dev !== p.devCommand ? dev : undefined,
         setupCommand: setupCommand.trim() !== (p.setupCommand ?? "") ? setupCommand.trim() : undefined,
         consent: { devCommand: dev || null, setupCommand: setup || null },
@@ -94,7 +97,7 @@ function useStart(c: Companion) {
       await openWorking(tab, before, originOf(after));
     } catch (e) { setFailed((n) => n + 1); throw e; }
   };
-  return { mode, setMode, env, setEnv, cmd, setCmd, setupCommand, setSetupCommand, dev, setup, failed, start };
+  return { mode, setMode, env, setEnv, cmd, setCmd, setupCommand, setSetupCommand, address, setAddress, at, dev, setup, failed, start };
 }
 
 function Start({ c, s, busy, setBusy }: { c: Companion; s: ReturnType<typeof useStart>; busy: boolean; setBusy: (b: boolean) => void }) {
@@ -106,7 +109,7 @@ function Start({ c, s, busy, setBusy }: { c: Companion; s: ReturnType<typeof use
     <section className="ag-start" aria-label="Before you start">
       {p.configError && <Notice tone="error">{p.configError}</Notice>}
       {!p.devCommand && command}
-      <p className="ag-dim">Your first prompt starts your site{s.dev && !s.setup && <> (<code>{s.dev}</code>)</>}{apart ? ", and the agent works in a separate copy. Your files change only when you choose Keep." : ". The agent changes your files directly, and you can undo each change."}</p>
+      <p className="ag-dim">Your first prompt {s.at ? <>uses your site at <code>{s.at}</code></> : "starts your site"}{s.dev && !s.setup && <> ({s.at && "the copy runs "}<code>{s.dev}</code>)</>}{apart ? ", and the agent works in a separate copy. Your files change only when you choose Keep." : ". The agent changes your files directly, and you can undo each change."}</p>
       {s.setup && <div className="ag-dim">Starting runs these commands in {p.path}:
         <ul className="ag-commands">{s.dev && <li>To start your site: <code>{s.dev}</code></li>}<li>To set up the separate copy: <code>{s.setup}</code></li></ul>
       </div>}
@@ -118,6 +121,7 @@ function Start({ c, s, busy, setBusy }: { c: Companion; s: ReturnType<typeof use
             <RadioListItem value="inplace" label="In your files" description="Choose this for Docker or a fixed port." />
           </RadioList>
           {p.devCommand && command}
+          <TextInput size="sm" label="Address, if your site is already running" value={s.address} placeholder="localhost:3000" onChange={s.setAddress} />
           {apart && <TextInput size="sm" label="Setup command for the copy" value={s.setupCommand} placeholder="Optional, such as npm run codegen" onChange={s.setSetupCommand} />}
         </div>
       </Collapsible>
@@ -258,6 +262,7 @@ function Variants({ set, onCanvas }: { set: VariantSet; onCanvas?: boolean }) {
   return (
     <article className="ag-turn">
       <div className="ag-you">{set.prompt}</div>
+      {set.note && <p className="ag-dim">{set.note}</p>}
       <ul className="ag-list">
         {set.variants.map((v) => (
           <li key={v.id} className="ag-agent">

@@ -121,6 +121,20 @@ test("one server: variants are captured in turn and the original is restored", a
   await c.close();
 });
 
+test("low on memory: variants asked for at once are made one at a time", async () => {
+  const x = await setup(); const { c } = x; const a = await x.add("One");
+  await c.call("workspace.start", { mode: "worktree" });
+  const make = () => c.call("variants.create", { prompt: "set color:red to color:v$N in a.css", route: "/", mode: "servers", runs: [1, 2].map(() => ({ agent: a.id })), permission: "acceptEdits" });
+  process.env.CHROMO_TEST_LOW_MEMORY = "1";
+  let set;
+  try { set = await make(); } finally { delete process.env.CHROMO_TEST_LOW_MEMORY; }
+  assert.equal(set.mode, "one-at-a-time"); assert.match(set.note, /low on memory/);
+  for (const id of ["v1", "v2"]) { await x.until(() => x.events.find((e) => e.event === "variant-capture" && e.data.variant === id)); await c.call("variants.captured", { set: set.id, variant: id }); }
+  await x.until(() => x.events.filter((e) => e.event === "variants").at(-1).data[0].variants.every((k) => k.status === "ready"));
+  assert.equal((await c.call("project.info")).workspaces.length, 2, "no extra copies");
+  await c.close();
+});
+
 test("Build this passes the design and notes, and agents edit the canvas by node", async () => {
   const x = await setup(); const { c, say } = x; const a = await x.add("One"); const file = "design/home.canvas.json";
   await c.call("canvas.apply", { file, ops: [{ op: "add", node: { id: "f", type: "frame", name: "Pricing", status: "idea", context: "Annual first", children: [{ id: "n", type: "note", text: "Keep it calm" }] } }] });

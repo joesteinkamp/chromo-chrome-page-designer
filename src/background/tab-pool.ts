@@ -4,6 +4,7 @@
  */
 import type { Captured, PagePick, Picked } from "../shared/app";
 import { clearSnapshots, expireSnapshots, putSnapshot, type PageSnapshot } from "../shared/snapshot";
+import { sameSite } from "../shared/urls";
 import { emit, handle } from "./bus";
 import { ensureContentScript } from "./inject";
 import { persistRouting, routing, routingReady } from "./routing-state";
@@ -13,7 +14,7 @@ const MAX_LIVE = 7;
 const MAX_AT_ONCE = 3;
 const LOAD_MS = 25_000;
 
-interface Entry { tabId: number; url: string; used: number }
+interface Entry { tabId: number; url: string; used: number; /** Opened to edit, but still signing in */ edit?: boolean }
 let pool: Entry[] = [];
 let group: number | null = null;
 const busy = new Map<number, number>();
@@ -204,18 +205,53 @@ async function slot<T>(fn: () => Promise<T>): Promise<T> {
   try { return await fn(); } finally { running--; queue.shift()?.(); }
 }
 
+const atHome = (at: string, url: string) => !/^https?:/.test(at) || (isLoopback(at) || isLoopback(url) ? sameSite(at, url) : hostOf(at) === hostOf(url));
+const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+/** Company sign-in passes through other sites, often with a form that posts itself. Wait to come back. */
+async function arrive(tabId: number, url: string): Promise<string> {
+  const end = Date.now() + 10_000;
+  for (;;) {
+    await loaded(tabId);
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    if (!tab) throw new Error("The tab was closed.");
+    const at = tab.url ?? "";
+    if (atHome(at, url)) return at;
+    // Never show another site's page as if it were this one.
+    if (Date.now() > end) throw new Error(`This page went to ${new URL(at).host}. If you need to sign in there, choose Open to edit, sign in, then come back.`);
+    await sleep(150);
+  }
+}
+/** Did one of our tabs leave the page while it was being read? A page can load forever without leaving. */
+async function left(tabId: number, was: string, failed = false): Promise<boolean> {
+  const t = isManaged(tabId) ? await chrome.tabs.get(tabId).catch(() => null) : null;
+  return !!t && !t.active && (!!t.pendingUrl || originPath(t.url) !== originPath(was) || (failed && t.status !== "complete"));
+}
+const originPath = (url = "") => { try { const u = new URL(url); return u.origin + u.pathname; } catch { return url; } };
+
 /** Load (or reuse) a real tab for the page and read it. */
 export function readPage(want: TabWant): Promise<PageSnapshot> {
   return slot(async () => {
     await shim(want.url, 1);
     let e: Entry | undefined;
     try {
-      try { e = await acquire(want); await loaded(e.tabId); } finally { void shim(want.url, -1); }
-      if (!(await reach(e))) throw new Error("This page could not be opened. Check that the site is running.");
-      const failed = await askTab<string | null>(e.tabId, "health", {}, 5000);
-      if (failed) throw new Error(failed);
-      await settle(e.tabId);
-      return await askTab<PageSnapshot>(e.tabId, "capture", {}, 40_000);
+      // The shim stays until the app itself has loaded, after any sign-in.
+      let at: string;
+      try { e = await acquire(want); at = await arrive(e.tabId, want.url); } finally { void shim(want.url, -1); }
+      for (let tries = 1; ; tries++) {
+        if (tries > 1) at = await arrive(e.tabId, want.url);
+        try {
+          if (!(await reach(e))) throw new Error("This page could not be opened. Check that the site is running.");
+          const failed = await askTab<string | null>(e.tabId, "health", {}, 5000);
+          if (failed) throw new Error(failed);
+          await settle(e.tabId);
+          const page = await askTab<PageSnapshot>(e.tabId, "capture", {}, 40_000);
+          if (!(await left(e.tabId, at))) return page;
+          if (tries >= 4) throw new Error("This page kept moving to another address, so it could not be read.");
+        } catch (err) {
+          await sleep(100); // the tab may be about to say that it is leaving
+          if (tries >= 4 || !(await left(e.tabId, at, true))) throw err;
+        }
+      }
     } finally { if (e) release(e); }
   });
 }
@@ -250,10 +286,10 @@ handle("pages.capture", ({ url, reload }) => {
   return job.p;
 });
 
-async function withPage<T>(pick: PagePick, fn: (tabId: number) => Promise<T>): Promise<T> {
+async function withPage<T>(pick: PagePick, fn: (tabId: number) => Promise<T>, anywhere = false): Promise<T> {
   const e = await acquire({ url: pick.url });
   try {
-    await loaded(e.tabId);
+    await (anywhere ? loaded(e.tabId) : arrive(e.tabId, pick.url));
     if (!(await reach(e))) throw new Error("This page could not be opened.");
     return await fn(e.tabId);
   } finally { release(e); }
@@ -264,13 +300,28 @@ handle("pages.tokens", (p) => withPage(p, async (id) => (await askTab<any>(id, "
 handle("pages.open", (p) => withPage(p, async (id) => {
   const tab = await chrome.tabs.update(id, { active: true });
   if (tab?.windowId !== undefined) await chrome.windows.update(tab.windowId, { focused: true });
-  if (p.edit !== false) {
-    routing.activeTabId = id; routing.activatedTabs.add(id); persistRouting();
-    await chrome.tabs.sendMessage(id, { type: "ACTIVATE" }).catch(() => {});
+  if (p.edit !== false && !atHome(tab?.url ?? "", p.url)) {
+    // Editing would block the clicks needed to sign in, so it waits for the way back.
+    const e = pool.find((x) => x.tabId === id);
+    if (e) { e.edit = true; persist(); }
+  } else if (p.edit !== false) {
+    await edit(id);
     if (p.pdId !== undefined || p.selector) await askTab(id, "select", { ...p }).catch(() => {});
   }
   return {};
-}));
+}, true));
+async function edit(id: number): Promise<void> {
+  routing.activeTabId = id; routing.activatedTabs.add(id); persistRouting();
+  await chrome.tabs.sendMessage(id, { type: "ACTIVATE" }).catch(() => {});
+}
+chrome.tabs.onUpdated.addListener(async (id, change, tab) => {
+  if (change.status !== "complete") return;
+  await ready;
+  const e = pool.find((x) => x.tabId === id && x.edit);
+  if (!e || !tab.url || !atHome(tab.url, e.url)) return;
+  e.edit = undefined; persist();
+  if (tab.active && (await ensureContentScript(id))) await edit(id);
+});
 handle("pages.clear", async () => { await clearSnapshots(); return {}; });
 
 handle("canvas.open", async ({ origin }) => {

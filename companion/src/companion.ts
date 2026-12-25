@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { callCanvas } from "./mcp.js";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { watch, type FSWatcher } from "node:fs";
 import path from "node:path";
@@ -599,6 +600,7 @@ export class Companion {
       return this.info();
     },
     "server.logs": (p) => ({ logs: this.servers.get(p.workspace)?.logs ?? "" }),
+    "canvas.tool": async (p) => ({ text: await callCanvas(p.name, p.args, this.canvas, () => this.selection) }),
     "canvas.get": (p) => this.canvas.get(p.file),
     "canvas.apply": async (p) => { const { state, inverse } = await this.canvas.apply(p.file, p.ops, "you"); return { doc: state.doc, inverse }; },
     "canvas.saveImage": async (p) => ({ src: await this.canvas.asset(p.dataUrl) }),

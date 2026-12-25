@@ -5,7 +5,8 @@
 ### Added
 
 - **Design system** based on Astryx, used by the panel, canvas, popup, options and on-page overlays, with light and dark modes. `npm run docs` opens a site with every component and state.
-- **One-time setup.** After one command, projects open from the side panel with no terminal and no pairing code. This adds a Chrome permission to talk to programs on your computer.
+- **One-time setup.** Choose **Copy prompt** in the Agent tab and paste it into your coding agent. After that, projects open from the side panel with no terminal and no pairing code. This adds a Chrome permission to talk to programs on your computer.
+- **Use Page Designer from other agents.** A local MCP server lets agents in a terminal or an editor see your selection and edits, preview changes and use the canvas. Choose **Copy connect prompt** in the Agent tab.
 - **Agents that change real code.** Prompt Claude Code, Codex, Cursor, Grok Build, Antigravity or any ACP agent about a project from the side panel, with file diffs and undo for each change.
 - **Before and After.** Agents work in a separate copy of the project with its own server. Hold B on the page to see it as it was, then Keep or Discard.
 - **Canvas.** Pages from real tabs side by side as static pictures that update after agent changes, plus frames, shapes, a pen, auto layout, linked copies, SVG and `.pen` import, saved elements and **Build this**. Saved as `design/*.canvas.json`.
@@ -31,6 +32,10 @@
 
 ### Changed
 
+- Simpler Agent tab: the first prompt starts your site, with everything else under **Options**. Permissions and versions share one menu, the project has its own menu, and file changes start closed.
+- **Send Changes** shows only in the Edit tab and can hand edits to an agent. The Edit tab lists the main shortcuts first.
+- The **Agent Sync** switch is gone from the Edit tab. Agents on your computer connect without it, and nothing leaves your computer for that. The online relay is now in Options, and stays on for people who already use it.
+- A notice says when the page you are viewing is not from the open project.
 - Hide element rebound from Cmd+H to Shift+Cmd+H — macOS reserves Cmd+H, so the old binding never reached the page.
 - Esc now selects the parent element (Figma-style climb out of a deep selection), deselecting only at the top level.
 - Split the Send Changes menu's "Copy Change Instructions" action, which silently downloaded before/after screenshots as a side effect, into three explicit options: Copy Change Instructions (copies only), Save Before & After Screenshots (downloads only), and Copy Instructions & Save Screenshots (does both). Removed the now-redundant single-shot "Copy Screenshot"/"Save Screenshot" items.

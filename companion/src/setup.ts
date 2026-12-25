@@ -10,6 +10,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { which } from "./exec.js";
+import { rememberProject } from "./projects.js";
 
 export const HOST = "com.chromo.companion";
 const exists = (p: string) => access(p).then(() => true, () => false);
@@ -29,7 +30,7 @@ const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 /** The user's own PATH, without the folders npx adds for one run. */
 export const cleanPath = (p = process.env.PATH ?? "") => [...new Set(p.split(":"))].filter((d) => path.isAbsolute(d) && !/node_modules|node-gyp-bin|\/_npx\//.test(d)).join(":");
 
-export async function setup(stateDir: string, extension: string, folders?: string[]): Promise<{ browsers: string[] }> {
+export async function setup(stateDir: string, extension: string, folders?: string[], project?: string): Promise<{ browsers: string[] }> {
   if (process.platform === "win32") throw new Error("Setup is not available on Windows yet. Run npx chromo in your project folder instead.");
   if (!/^[a-p]{32}$/.test(extension)) throw new Error("Copy the whole setup command from the Agent tab in Page Designer. It includes your extension's id.");
   const browsers = folders ?? (await browserFolders());
@@ -48,17 +49,22 @@ export async function setup(stateDir: string, extension: string, folders?: strin
   const linked = await which("node"), real = await realpath(process.execPath).catch(() => process.execPath);
   const node = linked && (await realpath(linked).catch(() => "")) === real ? linked : process.execPath;
   const launcher = path.join(stateDir, "launch.sh");
-  await writeFile(launcher, `#!/bin/sh
-# Started by the browser for Page Designer. Made by "chromo setup".
+  const script = (what: string, js: string) => `#!/bin/sh
+# ${what} Made by "chromo setup".
 PATH=${quote(cleanPath())}:"$PATH"; export PATH
 CHROMO_HOME=${quote(stateDir)}; export CHROMO_HOME
 for n in ${quote(node)} "$(command -v node)" /opt/homebrew/bin/node /usr/local/bin/node /usr/bin/node; do
-  [ -x "$n" ] && exec "$n" ${quote(path.join(app, "dist/host.js"))} "$@"
+  [ -x "$n" ] && exec "$n" ${quote(path.join(app, "dist", js))} "$@"
 done
 exit 1
-`, { mode: 0o700 });
-  await chmod(launcher, 0o700);
+`;
+  for (const [file, text] of [[launcher, script("Started by the browser for Page Designer.", "host.js")], [path.join(stateDir, "chromo"), script("Started by coding agents, as: chromo mcp.", "cli.js")]]) {
+    await writeFile(file, text, { mode: 0o700 });
+    await chmod(file, 0o700);
+  }
 
+  // Before the browsers can find us, so the panel never sees setup without the project.
+  if (project) await rememberProject(stateDir, project);
   for (const b of browsers) {
     const dir = path.join(b, "NativeMessagingHosts"), file = path.join(dir, `${HOST}.json`);
     const old = await readFile(file, "utf8").then(JSON.parse, () => null);
@@ -74,5 +80,5 @@ exit 1
 export async function removeSetup(stateDir: string, folders?: string[]): Promise<void> {
   for (const b of folders ?? (await browserFolders())) await rm(path.join(b, "NativeMessagingHosts", `${HOST}.json`), { force: true });
   await rm(path.join(stateDir, "app"), { recursive: true, force: true });
-  await rm(path.join(stateDir, "launch.sh"), { force: true });
+  for (const f of ["launch.sh", "chromo"]) await rm(path.join(stateDir, f), { force: true });
 }

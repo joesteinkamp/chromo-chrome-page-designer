@@ -57,18 +57,20 @@ The extension works on its own for visual edits. To have a coding agent change y
 
 You need Node 20 or later and at least one agent installed and signed in: Claude Code, Codex, Cursor, Grok Build or Antigravity. You can also add any agent that speaks ACP. The helper runs those programs as they are. It never reads your logins.
 
-1. Open the **Agent** tab in the side panel and copy the setup command.
-2. Run it in a terminal. It works for every Chrome-based browser on your computer.
-3. Back in the panel, choose **Add a project** and pick the folder with your site's code.
+1. Open the **Agent** tab in the side panel and choose **Copy prompt**.
+2. Paste it into your coding agent, best in the folder with your site's code. It sets up every Chrome-based browser on your computer and adds that folder as a project.
+3. Go back to the panel. It opens the project by itself.
 
-From then on, open projects from that list. The helper starts when you open a project. It stops with **Close project**, a few minutes after you quit the browser, or after 15 unused minutes with no session open. It keeps running while there are changes you have not kept.
+To add more projects, open the project's menu and choose **Switch project**, then **Add a project**. The helper starts when you open a project. It stops with **Close project**, a few minutes after you quit the browser, or after 15 unused minutes with no session open. It keeps running while there are changes you have not kept.
 
-If you move the unpacked extension to another folder, its id changes, so run setup again. To undo setup, run `npx chromo setup --remove`. On Windows, or if you prefer a terminal, run `npx chromo` in your project folder and paste the code it prints.
+If you move the unpacked extension to another folder, its id changes, so run setup again. To undo setup, run `npx chromo setup --remove`. To run the command yourself, open **Do it yourself in a terminal** in the panel. On Windows, run `npx chromo` in your project folder and paste the code it prints.
 
-### 2. Start a session
+### 2. Ask for a change
 
-- **Before and After** makes a separate copy of your project (a Git worktree) with its own server. Agents work there. Hold **B** on the page to see it as it was. **Keep changes** adds the result to your project, uncommitted. **Discard** deletes it.
-- **In place** edits your files directly. Use it for fixed ports and Docker. Each change can be undone.
+Select something on the page, write what should change and choose **Send**. Your first prompt also starts your site. **Options** sets how agents work:
+
+- **In a separate copy** makes a separate copy of your project (a Git worktree) with its own server. Agents work there. Hold **B** on the page to see it as it was. **Keep** adds the result to your project, uncommitted. **More → Discard and end** deletes it.
+- **In your files** edits them directly. Use it for fixed ports and Docker. Each change can be undone.
 
 ### 3. Use the canvas
 
@@ -158,56 +160,23 @@ The **Changes** tab records every edit made during a session:
 - **Restore** — replay saved edits when revisiting a page
 - **Screenshot** (📷) — download a PNG of the current viewport
 
-## Agent Sync (MCP)
+## Use Page Designer from other agents (MCP)
 
-Page Designer features **Agent Sync**, a real-time bridge that connects your visual browser workspace to AI coding agents (such as Claude Code) using the **Model Context Protocol (MCP)**. This enables a powerful two-way workflow:
-1. **Developer Handoff**: Visual edits you make in Chrome are synced to the agent, allowing it to inspect changes and apply them directly to your source files.
-2. **Interactive Design**: The AI agent can push real-time style and text changes back to the browser window.
+Agents you run elsewhere, such as in a terminal or an editor, can see what you selected and edited on a page and try changes there.
 
----
+1. Set up the helper once, as described above.
+2. In the **Agent** tab, open the project's menu, choose **Manage agents**, then **Use Page Designer from other agents** and **Copy connect prompt**. It is also at the bottom of the project list.
+3. Paste the prompt into your agent. It adds this MCP server to its own settings:
 
-### How it Works
-
-```
-┌─────────────────┐       WebSocket       ┌──────────────┐
-│  Chrome Extension │ ───────────────────> │ Relay Server │
-└─────────────────┘                      └──────────────┘
-                                                 ▲
-                                                 │ HTTP / SSE (MCP)
-                                                 ▼
-                                         ┌──────────────┐
-                                         │   AI Agent   │
-                                         │ (Claude Code)│
-                                         └──────────────┘
-```
-
-1. **State Synchronization**: When Agent Sync is enabled, the extension connects to a Relay Server via WebSockets and sends updates on the active tab (URL, title, selected element computed styles, and the tracked changelog).
-2. **MCP Host**: The Relay Server caches this workspace state and exposes it as an MCP server.
-3. **Two-Way Control**: When the AI agent calls editing tools (like `apply_style` or `apply_text`), the Relay Server relays the commands to the browser extension to apply them instantly to the active tab DOM.
-
----
-
-### Connecting to an AI Agent
-
-#### 1. Enable Sync in Chrome
-1. Click the **Page Designer** extension icon to open the side panel.
-2. Scroll to the bottom and locate the **Agent Sync** section.
-3. Toggle the switch to **ON**.
-4. The status indicator should turn green (**Connected**) indicating it has successfully connected to the relay.
-
-#### 2. Configure the MCP Client (e.g. Claude Code)
-1. In the **Agent Sync** panel, click **Copy MCP Config**. This copies the registration command to your clipboard:
    ```bash
-   claude mcp add --transport http chromo-designer https://chromo-relay.designknowledgebase.com/mcp/<userId>
+   claude mcp add --scope user page-designer -- "$HOME/.chromo/chromo" mcp
    ```
-2. Paste and run this command in your terminal. This registers the extension's MCP server with your AI agent.
-3. Restart or reload your AI agent to activate the new tools.
 
----
+There is nothing to switch on. It works while the side panel or the canvas is open. It runs on your computer and opens no network port. Your agent still sends what it reads to its own service.
 
 ### Available MCP Tools
 
-Once connected, your AI agent has access to the following tools:
+Your agent gets these tools:
 
 | Tool | Parameters | Description |
 |---|---|---|
@@ -217,10 +186,15 @@ Once connected, your AI agent has access to the following tools:
 | `get_change_summary` | None | Returns a human-readable markdown summary of the changes. |
 | `apply_style` | `selector`, `property`, `value` | Applies a CSS style change live in the browser. |
 | `apply_text` | `selector`, `text` | Updates the text content of an element live. |
-| `get_element_styles` | `selector` | Requests computed styles for any element on the page. |
+| `get_element_styles` | `selector`, `properties` (optional) | Returns computed styles for any element on the page. |
 | `resolve_change` | `changeId` | Marks a tracked change as resolved/implemented. |
+| `canvas_list`, `canvas_get`, `canvas_apply`, `canvas_mark_built` | See the tool list | Read and edit the canvases of the open project. |
 
 ---
+
+### Agents on another computer
+
+An agent that does not run on your computer can use the online relay instead. Turn it on in the extension's **Options** page and copy the address. It sends the page address, the selected element and your edits through a server on the internet, so it is off unless you turn it on. It has no canvas tools.
 
 ### Running the Relay Locally (Development)
 
@@ -242,7 +216,7 @@ If you are developing Page Designer or want to self-host the relay server:
    ```javascript
    chrome.storage.sync.set({ relayUrlOverride: "ws://localhost:3847" });
    ```
-   Reload the extension to apply the change. The **Agent Sync** section in the side panel will now show and generate config paths targeting `http://localhost:3847/mcp/<userId>`.
+   Reload the extension to apply the change. The **Options** page then shows an address on `http://localhost:3847/mcp/<userId>`.
 
 ## Architecture
 

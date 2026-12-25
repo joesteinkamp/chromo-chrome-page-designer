@@ -120,7 +120,7 @@ export async function callCompanion<M extends Method>(method: M, params: Methods
 
 // --- Starting projects ourselves, after the one-time setup ---
 
-const HOST = "com.chromo.companion";
+export const HOST = "com.chromo.companion";
 /** The oldest installed copy that understands us. */
 const OLDEST = "0.4.0";
 interface HostState { version: string; token: string; projects: HelperState["projects"]; picked?: string | null }
@@ -136,11 +136,16 @@ function host(m: object): Promise<HostState> {
 }
 const older = (a: string, b: string) => { const [x, y] = [a, b].map((v) => v.split(".").map(Number)); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };
 
+let helperReady = () => {};
+export const onHelperReady = (fn: () => void) => { helperReady = fn; };
+
 /** The browser vouches for the installed copy, so its pairing code needs no typing. */
 async function adopt(h: HostState): Promise<HelperState> {
   await loaded;
   if (saved.token !== h.token) { saved = { ...saved, token: h.token }; await save(); drop(); void connect(); }
-  return { state: older(h.version, OLDEST) ? "outdated" : "ready", projects: h.projects };
+  const state = older(h.version, OLDEST) ? "outdated" : "ready";
+  if (state === "ready") helperReady();
+  return { state, projects: h.projects };
 }
 handle("helper.status", async (): Promise<HelperState> => {
   try { return await adopt(await host({ cmd: "list" })); }

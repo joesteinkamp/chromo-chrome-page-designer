@@ -9,7 +9,7 @@ await ui.eval(() => wait(async () => frameDoc("home")?.getElementById("t")));
 await ui.eval(() => [...document.querySelectorAll(".cv-layers .cv-name")][0].click());
 await ui.eval(() => press("Agent"));
 await ui.eval(async (one) => {
-  (await wait(async () => field("Variants"))).click(); (await wait(async () => [...document.querySelectorAll("[role=option]")].find((x) => x.innerText.trim() === "3 variants"))).click();
+  await press("Prompt options"); (await wait(async () => [...document.querySelectorAll("[role=radio], [role=tab], button")].find((x) => x.offsetParent && x.textContent.trim() === "3"))).click();
   await new Promise((r) => setTimeout(r, 60)); if (one) [...document.querySelectorAll(".ag-composer input[type=checkbox]")][0].click();
   await fill("Prompt", "set Hello to Take$N in index.html"); (await wait(async () => document.querySelector(".ag-composer button[type=submit]:not(:disabled)"))).click();
 }, one);

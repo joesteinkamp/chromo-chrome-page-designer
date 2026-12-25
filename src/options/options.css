@@ -3,3 +3,5 @@
 .pd-options__section > button { align-self: flex-start; }
 .pd-options__key > button { flex: none; }
 .pd-options__key { display: flex; align-items: flex-end; gap: var(--spacing-2); }
+.pd-options__relay { display: flex; align-items: center; gap: var(--spacing-1-5); }
+.pd-options__relay code { min-width: 0; margin-inline-start: auto; overflow-wrap: anywhere; font: var(--font-size-sm) var(--font-family-code); color: var(--color-text-secondary); user-select: all; }

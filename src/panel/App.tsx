@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import {
-  Banner, Button, DropdownMenu, EmptyState, IconButton, Notice, SegmentedControl, SegmentedControlItem,
+  Collapsible, Banner, Button, DropdownMenu, EmptyState, IconButton, Notice, SegmentedControl, SegmentedControlItem,
   Shortcut, ShortcutList, Switch, Tab, TabList, ToggleButton,
 } from "../ds";
 import { DiamondIcon, UndoIcon, RedoIcon, LayersIcon, ResponsiveIcon } from "./icons";
@@ -9,7 +9,6 @@ import { useStyleChange, useStyleBatch } from "./hooks/useStyleChange";
 import { ElementInfo } from "./components/ElementInfo";
 import { DesignTab } from "./components/DesignTab";
 import { ChangesTab } from "./components/ChangesTab";
-import { AgentSyncSection, type AgentSyncStatus } from "./components/AgentSyncSection";
 import { exportAsSummary, type ComponentContext } from "../shared/export";
 import type { Change } from "../shared/types";
 import type { Message } from "../shared/messages";
@@ -62,12 +61,6 @@ export function App() {
   const [savedChangesDismissed, setSavedChangesDismissed] = useState(false);
   const [injectionFailed, setInjectionFailed] = useState(false);
   const componentMapRef = useRef(new Map<string, ComponentContext>());
-  const [agentSyncStatus, setAgentSyncStatus] = useState<AgentSyncStatus>({
-    enabled: false,
-    status: "disconnected",
-    endpoint: "",
-    userId: "",
-  });
   const [layersPaneEnabled, setLayersPaneEnabled] = useState(false);
   const [activeViewport, setActiveViewport] = useState<number | null>(null);
   const [actualViewport, setActualViewport] = useState<number | null>(null);
@@ -148,14 +141,6 @@ export function App() {
             }).catch(() => {});
           }
           break;
-        case "AGENT_SYNC_STATUS":
-          setAgentSyncStatus({
-            enabled: message.enabled,
-            status: message.status,
-            endpoint: message.endpoint,
-            userId: message.userId,
-          });
-          break;
         case "LAYERS_PANE_STATE":
           setLayersPaneEnabled(message.enabled);
           break;
@@ -179,7 +164,6 @@ export function App() {
     });
 
     chrome.runtime.sendMessage({ type: "GET_CHANGES" } satisfies Message);
-    chrome.runtime.sendMessage({ type: "GET_AGENT_SYNC_STATUS" } satisfies Message);
 
     // Restore the layers-pane preference. If it was enabled previously, push
     // it to the content script so the pane re-mounts on this page.
@@ -415,6 +399,7 @@ export function App() {
   const component = elementData?.componentInfo;
   const target: AgentTarget = {
     label: elementData ? component?.componentName ?? elementData.breadcrumbTrail?.[elementData.breadcrumbTrail.length - 1]?.label ?? elementData.tag : undefined,
+    url: pageUrl,
     drafts: changes.length,
     route: pageUrl ? pathOf(pageUrl) : "/",
     context: async () => ({
@@ -440,11 +425,14 @@ export function App() {
           <ToggleButton size="sm" isIconOnly label="Viewport sizes" tooltip={responsiveBarOpen ? "Hide viewport sizes" : "Show viewport sizes"} icon={<ResponsiveIcon size={16} />} isPressed={responsiveBarOpen} onPressedChange={setResponsiveBarOpen} />
         </div>
         <Button size="sm" label="Canvas" tooltip="See your pages side by side" onClick={() => void app("canvas.open", {})} />
-        <DropdownMenu
+        {view === "edit" && <DropdownMenu
           button={{ label: "Send Changes", size: "sm", variant: "primary", isDisabled: changes.length === 0 }}
           alignment="end" menuWidth={250}
-          items={sendMenuActions.map((item) => ({ label: item.label, onClick: () => void item.action() }))}
-        />
+          items={[
+            ...(onCanvas ? [] : [{ label: "Send to an Agent", description: "It changes your site's code", onClick: () => setView("agent") }, { type: "divider" as const }]),
+            ...sendMenuActions.map((item) => ({ label: item.label, onClick: () => void item.action() })),
+          ]}
+        />}
       </header>
 
       <TabList size="sm" layout="fill" hasDivider value={view} onChange={(v: string) => setView(v as View)} aria-label="Panel sections">
@@ -468,7 +456,7 @@ export function App() {
             : <AgentPanel c={companion} target={target} seed={seed} />}
         </div>
       )}
-      {view === "comments" && <div className="pd-panel__view pd-panel__view--scroll"><Comments key={pageUrl} url={pageUrl || undefined} canFix={companion.project !== null && companion.project.mode !== "none"} onFix={(f) => { setSeed({ text: f.text, key: Date.now(), fixing: f.thread.id }); setView("agent"); void app("comments.reveal", { thread: f.thread.id }).catch(() => {}); }} /></div>}
+      {view === "comments" && <div className="pd-panel__view pd-panel__view--scroll"><Comments key={pageUrl} url={pageUrl || undefined} canFix={companion.project !== null} onFix={(f) => { setSeed({ text: f.text, key: Date.now(), fixing: f.thread.id }); setView("agent"); void app("comments.reveal", { thread: f.thread.id }).catch(() => {}); }} /></div>}
 
       <div className="pd-panel__body" hidden={view !== "edit"}>
         {elementData || changes.length > 0 ? (
@@ -520,6 +508,9 @@ export function App() {
               <Shortcut gesture="Double-click">Drill in / edit text</Shortcut>
               <Shortcut keys="mod" gesture="Click">Select deepest</Shortcut>
               <Shortcut keys="shift" gesture="Click">Multi-select</Shortcut>
+              <Shortcut keys="mod+z">Undo</Shortcut>
+            </ShortcutList>
+            <Collapsible defaultIsOpen={false} trigger="All shortcuts"><ShortcutList>
               <Shortcut gesture="Drag">Marquee from empty space</Shortcut>
               <Shortcut gesture="Right-click">Command menu</Shortcut>
               <Shortcut keys="shift+enter">Select parent</Shortcut>
@@ -529,17 +520,15 @@ export function App() {
               <Shortcut keys={["mod+c", "mod+v"]}>Copy / paste element</Shortcut>
               <Shortcut keys={["mod+alt+c", "mod+alt+v"]}>Copy / paste style</Shortcut>
               <Shortcut gesture="Arrow keys">Nudge position</Shortcut>
-              <Shortcut keys="mod+z">Undo</Shortcut>
               <Shortcut gesture="Delete">Remove element</Shortcut>
               <Shortcut keys="mod+shift+h">Hide element</Shortcut>
               <Shortcut keys="mod+g">Add container</Shortcut>
               <Shortcut keys="mod+d">Duplicate</Shortcut>
               <Shortcut keys="escape">Select parent</Shortcut>
-            </ShortcutList>
+            </ShortcutList></Collapsible>
           </div>
         )}
       </div>
-      {view === "edit" && <AgentSyncSection syncStatus={agentSyncStatus} />}
     </div>
   );
 }

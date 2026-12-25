@@ -12,6 +12,7 @@ import { mkdir, open, readFile, realpath } from "node:fs/promises";
 import { homedir, userInfo } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { listen } from "./bridge.js";
 import { run } from "./exec.js";
 import { findRunning } from "./running.js";
 import { forgetProject, isFolder, listProjects, rememberProject } from "./projects.js";
@@ -80,6 +81,8 @@ async function start(project: string): Promise<void> {
   child.disconnect(); child.unref();
 }
 
+let answer: Awaited<ReturnType<typeof listen>> | undefined;
+
 async function handle(m: { cmd?: string; path?: string }): Promise<unknown> {
   switch (m.cmd) {
     case "list": return state();
@@ -90,6 +93,8 @@ async function handle(m: { cmd?: string; path?: string }): Promise<unknown> {
       await rememberProject(stateDir, project);
       return { ...(await state()), picked: project };
     }
+    // Stays open for as long as Page Designer does.
+    case "mcp": answer ??= await listen(stateDir, (ask) => reply({ ask })); return {};
     case "remove": await forgetProject(stateDir, String(m.path)); return state();
     case "start": await start(String(m.path)); return state();
     default: throw new Error("This version of chromo does not know that request. Run setup again.");
@@ -102,6 +107,7 @@ process.stdin.on("data", (d: Buffer) => {
   while (buf.length >= 4 && buf.length >= 4 + buf.readUInt32LE(0)) {
     const n = buf.readUInt32LE(0), text = buf.subarray(4, 4 + n).toString("utf8");
     buf = buf.subarray(4 + n);
+    try { const m = JSON.parse(text); if (m.answer) { answer?.(m.answer); continue; } } catch { /* reported below */ }
     turn = turn.then(async () => { try { reply({ ok: true, data: await handle(JSON.parse(text)) }); } catch (e) { reply({ ok: false, error: (e as Error).message }); } });
   }
 });

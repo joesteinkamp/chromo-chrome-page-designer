@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { PageContext, PermissionMode, Thread, Turn, VariantSet } from "../../companion/src/protocol";
 import { app, rpc, type BeforeInfo, onApp } from "../shared/app";
 import { originOf, sameSite } from "../shared/urls";
-import { Button, CheckboxInput, Collapsible, EmptyState, Heading, Notice, RadioList, RadioListItem, Selector, Spinner, StatusDot, TextArea, TextInput, Token } from "../ds";
+import { Button, CheckboxInput, Collapsible, DropdownMenu, EmptyState, Notice, Popover, RadioList, RadioListItem, SegmentedControl, SegmentedControlItem, Selector, Spinner, StatusDot, TextArea, TextInput, Token } from "../ds";
 import { Diff } from "./Diff";
 import { Picker, type Choice } from "./Picker";
 import { Projects } from "./Projects";
 import { Setup } from "./Setup";
+import { ChevronDown } from "../panel/icons";
 import { DOT } from "./status";
 import { useAction, type Companion } from "./store";
 import "./agent.css";
@@ -14,6 +15,8 @@ import "./agent.css";
 export interface AgentTarget {
   /** What the prompt is about, shown as a chip */
   label?: string;
+  /** The page being looked at */
+  url?: string;
   context(): Promise<PageContext | undefined>;
   /** Unsaved edits on the page that would go along */
   drafts: number;
@@ -23,7 +26,12 @@ export interface AgentTarget {
 }
 interface Props { c: Companion; target: AgentTarget; seed?: { text: string; key: number; fixing?: string }; onCanvas?: boolean; footer?: ReactNode }
 
-const MODES: Record<PermissionMode, string> = { supervised: "Ask first", acceptEdits: "Edit files freely", auto: "Auto", full: "Full access" };
+const MODES: Record<PermissionMode, [name: string, what: string]> = {
+  supervised: ["Ask first", "The agent asks before it changes a file or runs a command."],
+  acceptEdits: ["Edit freely", "The agent changes files by itself and asks before other actions."],
+  auto: ["Auto", "The agent decides which actions are safe enough to do without asking."],
+  full: ["Full access", "The agent never asks. It can run any command on your computer."],
+};
 
 export function AgentPanel({ c, target, seed, onCanvas }: Props) {
   const [setup, setSetup] = useState(false);
@@ -35,53 +43,71 @@ export function AgentPanel({ c, target, seed, onCanvas }: Props) {
   return (
     <div className="ag">
       <ProjectBar c={c} onSetup={() => setSetup(true)} onProjects={() => setProjects(true)} />
-      {c.project.mode === "none" ? <Start c={c} /> : <Session c={c} target={target} seed={seed} onCanvas={onCanvas} onSetup={() => setSetup(true)} />}
+      <Session key={c.project.path} c={c} target={target} seed={seed} onCanvas={onCanvas} onSetup={() => setSetup(true)} />
     </div>
   );
 }
 
 function ProjectBar({ c, onSetup, onProjects }: { c: Companion; onSetup: () => void; onProjects: () => void }) {
   const p = c.project!;
+  const [run, busy, error] = useAction();
   return (
     <div className="ag-bar">
-      <b className="ag-grow" title={p.path}>{p.name}</b>
-      <Button size="sm" variant="ghost" label="Projects" onClick={onProjects} />
-      <Button size="sm" variant="ghost" label="Agents" onClick={onSetup} />
+      <DropdownMenu button={{ label: p.name, size: "sm", variant: "ghost", isDisabled: busy, tooltip: p.path }} menuWidth={200} items={[
+        { label: "Switch project", onClick: onProjects },
+        { label: "Manage agents", onClick: onSetup },
+        ...(p.managed && p.mode === "none" ? [{ label: "Close project", onClick: () => void run(() => rpc("project.close", {})) }] : []),
+      ]} />
+      {error && <Notice tone="error">{error}</Notice>}
     </div>
   );
 }
 
-function Start({ c }: { c: Companion }) {
+/** How the site starts. Good defaults, so most people only write a prompt. */
+function useStart(c: Companion) {
   const p = c.project!;
   const [mode, setMode] = useState<"worktree" | "inplace">(p.isGit ? "worktree" : "inplace");
   const [env, setEnv] = useState(false);
   const [cmd, setCmd] = useState(p.devCommand ?? "");
   const [setupCommand, setSetupCommand] = useState("");
-  const [run, busy, error] = useAction();
-  const start = () => run(async () => {
-    const tab = await app("tab.working", {});
-    const info = await rpc("workspace.start", { mode, copyEnv: env, setupCommand: setupCommand.trim() || undefined, devCommand: cmd.trim() && cmd.trim() !== p.devCommand ? cmd.trim() : undefined, consent: true });
-    const before = originOf(info.workspaces.find((w) => w.kind === "checkout")?.server.url ?? "");
-    const after = info.workspaces.find((w) => w.id === info.active)?.server.url;
-    if (!after || tab?.url?.startsWith(chrome.runtime.getURL(""))) return;
-    await openWorking(tab, before, originOf(after));
-  });
+  const [failed, setFailed] = useState(0);
+  const start = async () => {
+    try {
+      const tab = await app("tab.working", {});
+      const info = await rpc("workspace.start", { mode, copyEnv: env, setupCommand: setupCommand.trim() || undefined, devCommand: cmd.trim() && cmd.trim() !== p.devCommand ? cmd.trim() : undefined, consent: true });
+      const before = originOf(info.workspaces.find((w) => w.kind === "checkout")?.server.url ?? "");
+      const after = info.workspaces.find((w) => w.id === info.active)?.server.url;
+      if (!after || tab?.url?.startsWith(chrome.runtime.getURL(""))) return;
+      await openWorking(tab, before, originOf(after));
+    } catch (e) { setFailed((n) => n + 1); throw e; }
+  };
+  return { mode, setMode, env, setEnv, cmd, setCmd, setupCommand, setSetupCommand, failed, start };
+}
+
+function Start({ c, s, busy, setBusy }: { c: Companion; s: ReturnType<typeof useStart>; busy: boolean; setBusy: (b: boolean) => void }) {
+  const p = c.project!;
+  const [run, , error] = useAction();
+  const apart = s.mode === "worktree";
+  const command = <TextInput size="sm" label="Command that starts your site" value={s.cmd} placeholder="npm run dev" onChange={s.setCmd} />;
   return (
-    <div className="ag-pad ag-stack">
-      <Heading level={2}>Start a session</Heading>
-      <RadioList label="How agents work" isLabelHidden size="sm" value={mode} onChange={(v: string) => setMode(v as typeof mode)}>
-        <RadioListItem value="worktree" label="Before and After" isDisabled={!p.isGit} description={`Agents work in a separate copy on a second server. Your files change only when you choose Keep.${p.isGit ? "" : " Needs a Git project."}`} />
-        <RadioListItem value="inplace" label="In place" description="Agents edit your files directly. You can undo each change. Best for fixed ports and Docker." />
-      </RadioList>
-      <TextInput size="sm" label="Command that starts your site" value={cmd} placeholder="npm run dev" onChange={setCmd} />
-      {mode === "worktree" && p.envFiles.length > 0 && <CheckboxInput size="sm" label={`Copy ${p.envFiles.join(", ")} into the separate copy. Agents can read these files.`} value={env} onChange={setEnv} />}
-      {mode === "worktree" && <Collapsible trigger="More options"><TextInput size="sm" label="Setup command" value={setupCommand} placeholder="Optional, such as npm run codegen" onChange={setSetupCommand} /></Collapsible>}
-      {p.needsConsent && cmd && <p className="ag-dim">Starting runs <code>{cmd}</code> in {p.path}.</p>}
-      <Button size="sm" variant="primary" label={busy ? "Starting your site…" : p.needsConsent ? "Allow and start" : "Start"} isDisabled={busy} onClick={start} />
+    <section className="ag-start" aria-label="Before you start">
+      {!p.devCommand && command}
+      <p className="ag-dim">Your first prompt starts your site{s.cmd.trim() && <> (<code>{s.cmd.replace(/\s*\{port\}/g, "").trim()}</code>)</>}{apart ? ", and the agent works in a separate copy. Your files change only when you choose Keep." : ". The agent changes your files directly, and you can undo each change."}</p>
+      {apart && p.envFiles.length > 0 && <CheckboxInput size="sm" label={`Copy ${p.envFiles.join(", ")} too`} description="Your site may need this to start. Agents can read these files." value={s.env} onChange={s.setEnv} />}
+      <Collapsible key={s.failed} defaultIsOpen={s.failed > 0} trigger="Options">
+        <div className="ag-stack">
+          <RadioList label="Where agents work" size="sm" value={s.mode} onChange={(v: string) => s.setMode(v as typeof s.mode)}>
+            <RadioListItem value="worktree" label="In a separate copy" isDisabled={!p.isGit} description={p.isGit ? "Compare Before and After, then keep or discard." : "Needs a Git project."} />
+            <RadioListItem value="inplace" label="In your files" description="Choose this for Docker or a fixed port." />
+          </RadioList>
+          {p.devCommand && command}
+          {apart && <TextInput size="sm" label="Setup command for the copy" value={s.setupCommand} placeholder="Optional, such as npm run codegen" onChange={s.setSetupCommand} />}
+        </div>
+      </Collapsible>
+      <Button size="sm" label={busy ? "Starting your site…" : "Start my site without a prompt"} isDisabled={busy} onClick={() => { setBusy(true); void run(s.start).finally(() => setBusy(false)); }} />
       {error && <Notice tone="error">{error}</Notice>}
-      {p.managed && <Button size="sm" variant="ghost" label="Close project" isDisabled={busy} onClick={() => run(() => rpc("project.close", {}))} />}
       {p.leftovers.length > 0 && <p className="ag-dim">Work you did not keep last time is still in {p.leftovers.join(", ")}.</p>}
-    </div>
+    </section>
   );
 }
 
@@ -102,26 +128,37 @@ async function openWorking(tab: { id: number; url: string } | null, before: stri
 
 function Session({ c, target, seed, onCanvas, onSetup }: Props & { onSetup: () => void }) {
   const p = c.project!;
+  const idle = p.mode === "none";
+  const s = useStart(c);
+  const [starting, setStarting] = useState(false);
   const [threadId, setThread] = useState<string | null>(c.threads[c.threads.length - 1]?.id ?? null);
-  const thread = c.threads.find((t) => t.id === threadId);
+  useEffect(() => { if (idle) setThread(null); }, [idle]);
+  const thread = idle ? undefined : c.threads.find((t) => t.id === threadId);
+  const sites = p.workspaces.map((w) => w.server.url).filter((u): u is string => !!u);
+  const active = p.workspaces.find((w) => w.id === p.active)?.server.url;
+  const elsewhere = !idle && !onCanvas && active && /^https?:/.test(target.url ?? "") && !sites.some((u) => sameSite(u, target.url!));
   const running = thread?.turns[thread.turns.length - 1]?.status === "running";
   const end = useRef<HTMLDivElement>(null);
   const last = thread?.turns[thread.turns.length - 1];
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [last?.text, last?.status, last?.tools.length, c.asks.length]);
   return (
     <>
-      <Work c={c} onCanvas={onCanvas} />
+      {!idle && <Work c={c} onCanvas={onCanvas} />}
+      {elsewhere && <div className="ag-work"><Notice tone="warning" title={`This page is not from ${p.name}`} label="Different site" actions={<Button size="sm" label={`Go to ${p.name}`} onClick={() => void chrome.tabs.create({ url: active })} />}>Agents here change {p.name}, not the site you are looking at.</Notice></div>}
       <div className="ag-feed" aria-live="polite">
-        {c.threads.length > 1 && <Selector size="sm" width="100%" isLabelHidden label="Conversation" value={threadId ?? "new"} onChange={(v) => setThread(v === "new" ? null : v)} options={[{ value: "new", label: "New conversation" }, ...c.threads.map((t) => ({ value: t.id, label: t.title }))]} />}
-        {!thread && !c.variants.length && <EmptyState isCompact title="What should change?" description="Select something on the page and describe the change, or edit it by hand and send your edits. The agent changes the real code." />}
+        {!idle && c.threads.length > 0 && <div className="ag-row">
+          {c.threads.length > 1 || !thread ? <Selector size="sm" width="100%" isLabelHidden label="Conversation" value={thread?.id ?? "new"} onChange={(v) => setThread(v === "new" ? null : v)} options={[{ value: "new", label: "New conversation" }, ...c.threads.map((t) => ({ value: t.id, label: t.title }))]} /> : <span className="ag-grow" />}
+          {thread && !running && <Button size="sm" variant="ghost" label="New conversation" onClick={() => setThread(null)}>New</Button>}</div>}
+        {!thread && !c.variants.length && <EmptyState isCompact title="What should change?" description={onCanvas ? "Select a page or a design and describe the change. The agent changes the real code." : "Select something on the page and describe the change, or edit it by hand and send your edits. The agent changes the real code."} />}
         {thread?.turns.map((t) => <TurnView key={t.id} t={t} thread={thread} />)}
         {c.variants.map((v) => <Variants key={v.id} set={v} onCanvas={onCanvas} />)}
         {c.asks.map((a) => (
           <Notice key={a.id} tone="warning" title={a.title} actions={<>{a.options.map((o) => <Button key={o.id} size="sm" variant={o.allow ? "primary" : "secondary"} label={o.label} onClick={() => void rpc("chat.permission", { id: a.id, option: o.id })} />)}</>}>{a.detail && <pre className="ag-pre">{a.detail}</pre>}</Notice>
         ))}
+        {idle && <Start c={c} s={s} busy={starting} setBusy={setStarting} />}
         <div ref={end} />
       </div>
-      <Composer c={c} target={target} seed={seed} thread={thread} running={!!running} onThread={setThread} onSetup={onSetup} inplace={p.mode === "inplace"} />
+      <Composer c={c} target={target} seed={seed} thread={thread} running={!!running} onThread={setThread} onSetup={onSetup} inplace={(idle ? s.mode : p.mode) === "inplace"} start={idle ? s.start : undefined} starting={starting} setStarting={setStarting} />
     </>
   );
 }
@@ -142,18 +179,21 @@ function Work({ c, onCanvas }: { c: Companion; onCanvas?: boolean }) {
   return (
     <div className="ag-work">
       <div className="ag-row ag-wrap">
-        {!onCanvas && before.status !== "off" && <Button size="sm" label={before.status === "updating" ? "Updating Before…" : before.status === "missing" ? "No Before here" : "Hold for Before (B)"} isDisabled={before.status !== "ready"} tooltip={before.error ?? "Or hold B on the page"} onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerLeave={hold(false)} onKeyDown={(e) => { if (e.key === " " && !e.repeat) hold(true)(); }} onKeyUp={hold(false)} />}
-        {!onCanvas && p.mode === "worktree" && before.status !== "off" && <Button size="sm" label="Open Before" onClick={() => run(() => app("before.open", {}))} />}
-        <Button size="sm" label={diff ? "Hide changes" : "Show changes"} aria-expanded={!!diff} onClick={() => (diff ? setDiff(null) : run(async () => setDiff(await rpc("workspace.diff", {}))))} />
+        {!onCanvas && before.status !== "off" && <Button size="sm" label={before.status === "updating" ? "Updating Before…" : before.status === "missing" ? "No Before here" : "Hold to see Before"} isDisabled={before.status !== "ready"} tooltip={before.error ?? "Or hold the B key on the page"} onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerLeave={hold(false)} onKeyDown={(e) => { if (e.key === " " && !e.repeat) hold(true)(); }} onKeyUp={hold(false)} />}
         <span className="ag-grow" />
-        <div className="ag-pair"><Button size="sm" variant="primary" label="Keep changes" isDisabled={busy} onClick={() => run(async () => {
+        <Button size="sm" variant="primary" label="Keep" tooltip={p.mode === "worktree" ? "Add the changes to your project" : "Compare new changes from here"} isDisabled={busy} onClick={() => run(async () => {
           setNote("");
           const r = await rpc("workspace.keep", {});
           if (!r.ok) throw new Error(`You edited the same lines in ${r.conflicts.join(", ")}. Nothing was changed. Save or undo your edit, then keep again.`);
           setNote(p.mode === "worktree" ? (r.files.length ? `Added to your project, not committed: ${r.files.join(", ")}` : "There was nothing new to keep.") : "Kept. New changes are compared from here.");
           if (diff) setDiff(await rpc("workspace.diff", {}));
         })} />
-        <Button size="sm" label={p.mode === "worktree" ? "Discard" : "End session"} isDisabled={busy} onClick={() => setSure(true)} /></div>
+        <DropdownMenu hasChevron={false} alignment="end" menuWidth={200} button={{ label: "More", size: "sm", variant: "ghost", isDisabled: busy }} items={[
+          { label: diff ? "Hide all changes" : "Show all changes", onClick: () => void (diff ? setDiff(null) : run(async () => setDiff(await rpc("workspace.diff", {})))) },
+          ...(!onCanvas && p.mode === "worktree" && before.status !== "off" ? [{ label: "Open Before in a tab", onClick: () => void run(() => app("before.open", {})) }] : []),
+          { type: "divider" as const },
+          { label: p.mode === "worktree" ? "Discard and end" : "End session", onClick: () => setSure(true) },
+        ]} />
       </div>
       {sure && <Notice tone="warning" title={p.mode === "worktree" ? "Close this session? Changes you have not kept are deleted." : "End this session? Your files stay as they are now."} label="End this session?" actions={<><Button size="sm" variant="destructive" label={p.mode === "worktree" ? "Discard changes" : "End session"} isDisabled={busy} onClick={() => run(async () => {
           const tab = await app("tab.working", {});
@@ -163,7 +203,7 @@ function Work({ c, onCanvas }: { c: Companion; onCanvas?: boolean }) {
           if (tab && old && !sameSite(old, now) && sameSite(tab.url, now)) { const u = new URL(tab.url); await chrome.tabs.update(tab.id, { url: old + u.pathname + u.search }); }
         })} /><Button size="sm" label="Cancel" onClick={() => setSure(false)} /></>} />}
       {server && server.status !== "running" && <Notice tone="error">The site {server.status === "starting" ? "is starting…" : `stopped. ${server.error ?? ""}`} {server.status !== "starting" && <Button size="sm" variant="ghost" label="Start it again" onClick={() => run(() => rpc("server.restart", { workspace: p.active }))} />}</Notice>}
-      {diff && (diff.files.length ? <Diff files={diff.files} patch={diff.patch} /> : <p className="ag-dim">No changes yet.</p>)}
+      {diff && (diff.files.length ? <Diff open files={diff.files} patch={diff.patch} /> : <p className="ag-dim">No changes yet.</p>)}
       {note && <Notice tone="success">{note}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
     </div>
@@ -183,7 +223,7 @@ function TurnView({ t, thread }: { t: Turn; thread: Thread }) {
       {t.status === "failed" && <Notice tone="error">{t.error ?? "The agent stopped with an error."}</Notice>}
       {t.status === "cancelled" && <div className="ag-dim">Stopped.</div>}
       {t.status === "undone" ? <div className="ag-dim">Undone.</div> : t.files.length > 0 && <>
-        <Diff files={t.files} patch={t.patch ?? ""} onUndoFile={(f) => void undo([f])} />
+        <Diff files={t.files} patch={t.patch ?? ""} onUndoFile={t.files.length > 1 ? (f) => void undo([f]) : undefined} />
         <Button size="sm" variant="ghost" label="Undo this change" isDisabled={busy} onClick={() => undo()} />
       </>}
       {risky.length > 0 && t.status === "done" && <Notice tone="warning" title={`Check ${risky.map((f) => f.path).join(", ")}`} actions={<Button size="sm" label="I checked, restart the site" onClick={() => run(() => rpc("server.restart", { workspace: t.workspace }))} />}><p className="ag-dim">These files can run commands. Review them before restarting the site.</p></Notice>}
@@ -214,7 +254,7 @@ function Variants({ set, onCanvas }: { set: VariantSet; onCanvas?: boolean }) {
                 <Button size="sm" variant="primary" label="Use this" isDisabled={busy || making} onClick={() => run(async () => check(await rpc("variants.use", { set: set.id, variant: v.id })))} /></>}
             </div>
             {tweak?.id === v.id && <form className="ag-row ag-wrap" onSubmit={(e) => { e.preventDefault(); void run(async () => { await rpc("variants.tweak", { set: set.id, variant: v.id, prompt: tweak.text, from: tweak.from }); setTweak(null); }); }}><TextInput size="sm" label={`Change ${v.label}`} isLabelHidden hasAutoFocus placeholder="What should change?" value={tweak.text} onChange={(v) => setTweak({ ...tweak, text: v })} width="100%" /><Button type="submit" size="sm" variant="primary" label="Send" isDisabled={!tweak.text.trim() || busy} />
-              {others(v.id).length > 0 && <Selector size="sm" label="Borrow from" value={tweak.from ?? "none"} onChange={(from) => setTweak({ ...tweak, from: from === "none" ? undefined : from })} options={[{ value: "none", label: "No other variant" }, ...others(v.id).map((o) => ({ value: o.id, label: o.label }))]} />}</form>}
+              {others(v.id).length > 0 && <Selector size="sm" label="Borrow from" value={tweak.from ?? "none"} onChange={(from) => setTweak({ ...tweak, from: from === "none" ? undefined : from })} options={[{ value: "none", label: "No other version" }, ...others(v.id).map((o) => ({ value: o.id, label: o.label }))]} />}</form>}
             {v.error && <Notice tone="error">{v.error}</Notice>}
           </li>
         ))}
@@ -226,7 +266,7 @@ function Variants({ set, onCanvas }: { set: VariantSet; onCanvas?: boolean }) {
 }
 
 const PREF = "agentChoice";
-function Composer({ c, target, seed, thread, running, onThread, onSetup, inplace }: { c: Companion; target: AgentTarget; seed?: Props["seed"]; thread?: Thread; running: boolean; onThread: (id: string | null) => void; onSetup: () => void; inplace: boolean }) {
+function Composer({ c, target, seed, thread, running, onThread, onSetup, inplace, start, starting, setStarting }: { start?: () => Promise<void>; starting: boolean; setStarting: (b: boolean) => void; c: Companion; target: AgentTarget; seed?: Props["seed"]; thread?: Thread; running: boolean; onThread: (id: string | null) => void; onSetup: () => void; inplace: boolean }) {
   const [text, setText] = useState("");
   const [choice, setChoice] = useState<Choice>({ agent: "" });
   const [mode, setMode] = useState<PermissionMode>("acceptEdits");
@@ -236,7 +276,14 @@ function Composer({ c, target, seed, thread, running, onThread, onSetup, inplace
   const [run, busy, error] = useAction();
   const fixing = useRef<string | undefined>(undefined);
   const agents = c.agents ?? [];
-  useEffect(() => { void chrome.storage.local.get(PREF).then((r) => { if (r[PREF]) { setChoice(r[PREF].choice); setMode(r[PREF].mode); } }); }, []);
+  // The side panel and the canvas share one choice, even while both are open.
+  useEffect(() => {
+    const take = (v?: { choice: Choice; mode: PermissionMode }) => { if (v) { setChoice(v.choice); setMode(v.mode); } };
+    const changed = (ch: Record<string, chrome.storage.StorageChange>, area: string) => { if (area === "local" && ch[PREF]) take(ch[PREF].newValue); };
+    chrome.storage.onChanged.addListener(changed);
+    void chrome.storage.local.get(PREF).then((r) => take(r[PREF]));
+    return () => chrome.storage.onChanged.removeListener(changed);
+  }, []);
   useEffect(() => { if (seed) { setText(seed.text); fixing.current = seed.fixing; } }, [seed?.key]);
   const usable = agents.filter((a) => a.state === "ready" || a.state === "unknown");
   const agent = agents.find((a) => a.id === choice.agent) ?? usable[0];
@@ -248,13 +295,14 @@ function Composer({ c, target, seed, thread, running, onThread, onSetup, inplace
     const prompt = text.trim() || (target.drafts ? "Apply the edits I made on the page to the code." : "");
     if (!prompt) throw new Error("Write what you want changed.");
     if (!agent || !usable.includes(agent)) throw new Error("Set up an agent first.");
-    const context = await target.context();
+    // Read these first: starting moves the page to the working copy.
+    const context = await target.context(), images = count > 1 ? undefined : await target.images?.();
+    if (start) { setStarting(true); try { await start(); } finally { setStarting(false); } }
     if (count > 1) {
       const runs = [eff, ...others].slice(0, count);
       while (runs.length < count) runs.push(eff);
       await rpc("variants.create", { prompt, route: target.route, context, mode: inplace || single ? "one-at-a-time" : "servers", runs, permission: useMode, canvas: target.canvas });
     } else {
-      const images = await target.images?.();
       const r = await rpc("chat.send", { thread: thread?.id, ...eff, mode: useMode, prompt, context, images: images?.length ? images : undefined });
       onThread(r.thread);
       if (fixing.current) await app("comments.fixing", { thread: fixing.current });
@@ -266,17 +314,18 @@ function Composer({ c, target, seed, thread, running, onThread, onSetup, inplace
     <form className="ag-composer" onSubmit={(e) => { e.preventDefault(); void send(); }}>
       {(target.label || target.drafts > 0) && <div className="ag-row ag-wrap">{target.label && <Token size="sm" color="blue" label={target.label} />}{target.drafts > 0 && <Token size="sm" label={`${target.drafts} edit${target.drafts > 1 ? "s" : ""} on the page`} />}</div>}
       <TextArea size="sm" label="Prompt" isLabelHidden rows={3} placeholder={target.drafts ? "Add instructions, or just send your edits" : "What should change?"} value={text} onChange={setText} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!running) void send(); } }} />
-      {count > 1 && <div className="ag-stack">{Array.from({ length: count - 1 }, (_, i) => <div className="ag-row" key={i}><span className="ag-dim">Variant {"BC"[i]}</span><Picker agents={agents} value={others[i] ?? eff} onSetup={onSetup} onChange={(v) => setOthers((o) => { const n = [...o]; for (let k = 0; k < i; k++) n[k] ??= eff; n[i] = v; return n; })} /></div>)}
-        {!inplace && <CheckboxInput size="sm" label="Make them one at a time, on one server" value={single} onChange={setSingle} />}</div>}
-      <div className="ag-row ag-wrap">
-        {c.agents ? <Picker agents={agents} value={eff} onChange={(v) => save(v, mode)} onSetup={onSetup} /> : <Spinner size="sm" label="Looking for agents…" />}
-        {modes.length > 0 && <Selector size="sm" variant="ghost" isLabelHidden label="Permissions" value={useMode} onChange={(m) => save(eff, m as PermissionMode)} options={modes.map((m) => ({ value: m, label: MODES[m] }))} />}
-        <Selector size="sm" variant="ghost" isLabelHidden label="Variants" value={String(count)} onChange={(n) => setCount(Number(n))} options={[{ value: "1", label: "1 version" }, { value: "2", label: "2 variants" }, { value: "3", label: "3 variants" }]} />
-        <div className="ag-pair ag-end">
-          {thread && !running && <Button size="sm" variant="ghost" label="New" onClick={() => onThread(null)} />}
-          {running ? <Button size="sm" variant="destructive" label="Stop" onClick={() => void rpc("chat.cancel", { thread: thread!.id })} />
-            : <Button type="submit" size="sm" variant="primary" label={busy ? "Sending…" : "Send"} isDisabled={busy || (!text.trim() && !target.drafts)} />}
-        </div>
+      <div className="ag-row">
+        {c.agents ? <Picker agents={agents} value={eff} onChange={(v) => save(v, mode)} onSetup={onSetup} /> : <span className="ag-row ag-dim"><Spinner size="sm" aria-label="Loading" />Looking for agents…</span>}
+        {modes.length > 0 && <Popover label="Prompt options" placement="above" alignment="start" width={290} padding={3} content={<div className="ag-stack">
+          <RadioList label="Permissions" size="sm" value={useMode} onChange={(m: string) => save(eff, m as PermissionMode)}>{modes.map((m) => <RadioListItem key={m} value={m} label={MODES[m][0]} description={MODES[m][1]} />)}</RadioList>
+          <SegmentedControl size="sm" layout="fill" label="Versions to make" value={String(count)} onChange={(n: string) => setCount(Number(n))}>{["1", "2", "3"].map((n) => <SegmentedControlItem key={n} value={n} label={n === "1" ? "1 version" : n} />)}</SegmentedControl>
+          {count > 1 && <>
+            {Array.from({ length: count - 1 }, (_, i) => <div className="ag-row" key={i}><span className="ag-dim">Version {"BC"[i]}</span><Picker agents={agents} value={others[i] ?? eff} onSetup={onSetup} onChange={(v) => setOthers((o) => { const n = [...o]; for (let k = 0; k < i; k++) n[k] ??= eff; n[i] = v; return n; })} /></div>)}
+            {!inplace && <CheckboxInput size="sm" label="Make them one at a time, on one server" value={single} onChange={setSingle} />}</>}
+        </div>}><Button size="sm" variant="ghost" label="Prompt options" endContent={<ChevronDown size={12} />}>{MODES[useMode][0]}{count > 1 ? ` · ${count} versions` : ""}</Button></Popover>}
+        <span className="ag-grow" />
+        {running ? <Button size="sm" variant="destructive" label="Stop" onClick={() => void rpc("chat.cancel", { thread: thread!.id })} />
+          : <Button type="submit" size="sm" variant="primary" label={starting ? "Starting your site…" : busy ? "Sending…" : "Send"} isDisabled={busy || starting || (!text.trim() && !target.drafts)} />}
       </div>
       {c.agents && !usable.length && <Button size="sm" label="Set up an agent" onClick={onSetup} />}
       {error && <Notice tone="error">{error}{/sign|install|log ?in/i.test(error) && <Button size="sm" variant="ghost" label="Fix" onClick={onSetup} />}</Notice>}

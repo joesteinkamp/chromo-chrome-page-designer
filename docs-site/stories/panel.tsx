@@ -61,7 +61,6 @@ export default {
     layers: story((m) => page(m, element("heading"), changes.slice(0, 2), { canRedo: true }), async () => { await get(".pd-element-info"); await click("Layers pane"); }),
     canvas: { mock: (m) => { alone(m); m.tab = { id: 1, url: "chrome-extension://abcdefghijklmnopabcdefghijklmnop/canvas.html", status: "complete" }; page(m, null); }, render: App, play: async () => { await click("Agent"); } },
   },
-  sync: Object.fromEntries((["connected", "connecting", "disconnected"] as const).map((status) => [status, story((m) => { page(m, null); m.messages.GET_AGENT_SYNC_STATUS = () => { setTimeout(() => m.tell({ type: "AGENT_SYNC_STATUS", enabled: true, status, endpoint: "https://sync.example.com/agent", userId: "sam-1" })); }; })])),
   crash: {
     crash: { render: async () => { const { ErrorBoundary } = await import("../../src/panel/ErrorBoundary"); await import("../../src/panel/panel.css"); const Broken = () => { const e = new Error("Cannot read properties of undefined (reading 'rect')"); e.stack = "TypeError: Cannot read properties of undefined (reading 'rect')\n    at DesignTab (panel.js:1204:18)\n    at App (panel.js:88:5)"; throw e; }; return <ErrorBoundary><Broken /></ErrorBoundary>; } },
   },

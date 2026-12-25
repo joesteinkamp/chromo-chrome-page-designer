@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Specimens } from "../frame";
 import {
-  Badge, Banner, Button, CheckboxInput, Collapsible, Dialog, DialogHeader, DropdownMenu, EmptyState, Heading, IconButton, Kbd, Link, RadioList, RadioListItem,
+  Badge, Banner, Button, CheckboxInput, Collapsible, Dialog, DialogHeader, DropdownMenu, EmptyState, Heading, IconButton, Kbd, Link, Popover, RadioList, RadioListItem,
   SegmentedControl, SegmentedControlItem, Selector, Spinner, StatusDot, Switch, Tab, TabList, Text, TextArea, TextInput, ToggleButton, Token,
 } from "../../src/ds";
 import { DiamondIcon, LayersIcon, ResponsiveIcon, UndoIcon } from "../../src/panel/icons";
@@ -77,6 +77,9 @@ export default {
     <State name="Label hidden"><Hold<boolean> start>{(v, set) => <Switch size="sm" isLabelHidden label="Edit mode" value={v} onChange={set} />}</Hold></State>
     <State name="Disabled"><Row><Switch size="sm" label="Off" value={false} isDisabled onChange={nop} /><Switch size="sm" label="On" value isDisabled onChange={nop} /></Row></State>
   </>,
+  popover: () => <Row>
+    <State name="Popover button" note="Press it to open the settings"><Hold start="edit">{(v, set) => <Popover label="Prompt options" width={260} padding={3} content={<RadioList label="Permissions" size="sm" value={v} onChange={(x: string) => set(x)}>{PERMISSIONS.map((p) => <RadioListItem key={p.value} {...p} />)}</RadioList>}><Button size="sm" label="Prompt options">{PERMISSIONS.find((p) => p.value === v)!.label}</Button></Popover>}</Hold></State>
+  </Row>,
   menu: () => <>
     <State name="Menu button" note="Press it to open the menu"><DropdownMenu button={{ label: "Send Changes", size: "sm", variant: "primary" }} menuWidth={250} items={["Copy Change Instructions", "Save Before & After Screenshots", "Copy Instructions & Save Screenshots"].map((label) => ({ label, onClick: nop }))} /></State>
     <State name="Disabled"><DropdownMenu button={{ label: "Send Changes", size: "sm", variant: "primary", isDisabled: true }} items={[{ label: "Copy", onClick: nop }]} /></State>

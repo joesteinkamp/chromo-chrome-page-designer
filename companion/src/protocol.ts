@@ -105,7 +105,7 @@ export interface SendParams {
 }
 
 export interface VariantInfo { id: string; label: string; agent: string; status: "queued" | "working" | "ready" | "failed" | "applied"; url?: string; error?: string; workspace?: string; files: TurnFile[] }
-export interface VariantSet { id: string; mode: "servers" | "one-at-a-time"; route: string; selector?: string; prompt: string; variants: VariantInfo[] }
+export interface VariantSet { id: string; mode: "servers" | "one-at-a-time"; route: string; selector?: string; prompt: string; /** Why this differs from what was asked */ note?: string; variants: VariantInfo[] }
 
 export type Applied = { ok: true; files: string[] } | { ok: false; conflicts: string[] };
 

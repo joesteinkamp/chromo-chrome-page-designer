@@ -42,6 +42,7 @@
 
 ### Fixed
 
+- Closed the remaining v2 plan gaps. Codex approvals always go to the user, because its own reviewer was bypassing Ask first. A fully read-only Codex was rejected because it asked before every edit. Also fixed company sign-in on the canvas, sites that are already running, and variants on low memory. (2026-12-24, Claude)
 - Screenshots (both before/after and user captures) now temporarily hide all Page Designer overlays, outlines, comment pins, spacing boxes, and panel UI elements before snapshotting, ensuring clean images without cluttering annotations.
 - Undoing the hide of an SVG element no longer wedges the entire undo stack; the layers eye stays in sync with undo/redo.
 - Blur sliders preserve other filter functions (e.g. saturate()) instead of overwriting the whole filter list.

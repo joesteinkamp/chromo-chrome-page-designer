@@ -37,7 +37,8 @@ await b.sw.eval(async ({ win }) => { await chrome.windows.update(win, { focused:
 await ui.eval(() => { chrome.runtime.sendMessage({ type: "ACTIVATE" }); });
 await until(() => b.sw.eval(async ({ id }) => (await chrome.tabs.sendMessage(id, { type: "GET_STATE" }, { frameId: 0 }))?.isActive, home));
 await b.sw.eval(async ({ id }) => { await chrome.tabs.sendMessage(id, { type: "SELECT_ELEMENT", selector: "#t" }); chrome.tabs.sendMessage(id, { type: "APPLY_STYLE", property: "color", value: "rgb(1, 2, 3)" }).catch(() => {}); await sleep(200); }, home);
-await ui.eval(async () => { await click("Claude Code", 1500).catch(() => document.querySelector(".ag-pick button").click()); await new Promise((r) => setTimeout(r, 100)); await click("Fake"); await click("Default model"); });
+// Where no other agent is installed, ours is already the choice.
+if (!(await ui.eval(() => document.querySelector(".ag-pick button")?.textContent.includes("Fake")))) await ui.eval(async () => { await click("Claude Code", 1500).catch(() => document.querySelector(".ag-pick button").click()); await new Promise((r) => setTimeout(r, 100)); await click("Fake"); await click("Default model"); });
 await ui.eval(async () => { type("textarea", "set color:red to color:green in index.html"); await new Promise((r) => setTimeout(r, 50)); document.querySelector(".ag-composer button[type=submit]").click(); });
 check("the first prompt starts the site by itself", await ui.eval(async () => { const end = Date.now() + 15000; while (Date.now() < end) { if (btn("Keep")) return true; await new Promise((r) => setTimeout(r, 60)); } return false; }), await ui.eval(() => document.body.innerText));
 const moved = await until(async () => { const t = await b.sw.eval(async (h) => (await chrome.tabs.get(h.id)).url, home); if (t === site) return null; const pg = await visible(b, t); return (await pg.eval(() => getComputedStyle(document.getElementById("t")).color)) === "rgb(0, 128, 0)" && t; });

@@ -6,7 +6,7 @@ import type { AgentDriver, AgentSession, PermissionMode, StartArgs } from "./typ
 const MODE: Record<PermissionMode, string> = { supervised: "default", acceptEdits: "acceptEdits", auto: "auto", full: "bypassPermissions" };
 
 /** Ask rules win over acceptEdits, so these are confirmed in every mode but full. */
-const ASK = ["package.json", ".npmrc", "*.config.js", "*.config.ts", "*.config.mjs", "*.config.cjs", "*.config.mts", ".husky/**", ".githooks/**", ".env*", "Makefile", "Dockerfile"]
+const ASK = ["package.json", ".npmrc", "*.config.js", "*.config.ts", "*.config.mjs", "*.config.cjs", "*.config.mts", ".husky/**", ".githooks/**", ".env*", "Makefile", "Dockerfile", "docker-compose*", "compose*.yaml", "compose*.yml", "chromo.config.json"]
   .flatMap((p) => [`Edit(**/${p})`, `Edit(${p})`]);
 
 class ClaudeSession implements AgentSession {

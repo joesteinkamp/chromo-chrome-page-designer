@@ -1,9 +1,9 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { run } from "../exec.js";
 import { JsonRpc } from "./jsonrpc.js";
-import { type AgentDriver, type AgentSession, type ModelInfo, type PermissionMode, type StartArgs } from "./types.js";
+import { isSensitive, type AgentDriver, type AgentSession, type ModelInfo, type PermissionMode, type StartArgs } from "./types.js";
 
 const POLICY: Record<PermissionMode, { approvalPolicy: string; sandbox: string }> = {
   supervised: { approvalPolicy: "untrusted", sandbox: "read-only" },
@@ -12,7 +12,14 @@ const POLICY: Record<PermissionMode, { approvalPolicy: string; sandbox: string }
   full: { approvalPolicy: "never", sandbox: "danger-full-access" },
 };
 
-const clientInfo = { name: "chromo", title: "Page Designer", version: "0.3.0" };
+const clientInfo = { name: "chromo", title: "Page Designer", version: "0.4.0" };
+
+/** The project is writable, except files that run code. Changing those needs the user's approval. */
+async function guarded(cwd: string) {
+  const out = await run("git", ["ls-files", "-co", "--exclude-standard", "-z"], { cwd }).then((r) => r.stdout.split("\0"), () => readdir(cwd));
+  const risky = [...new Set(out)].filter((f) => f && !f.startsWith("..") && isSensitive(f)).slice(0, 300);
+  return { default_permissions: "chromo", permissions: { chromo: { extends: ":workspace", filesystem: { ":workspace_roots": { ".": "write", ...Object.fromEntries(risky.map((f) => [f, "read"])) } } } } };
+}
 
 class CodexSession implements AgentSession {
   rpc!: JsonRpc;
@@ -21,6 +28,8 @@ class CodexSession implements AgentSession {
   private turn: { resolve: (v: { stop: "done" | "cancelled" }) => void; reject: (e: Error) => void } | null = null;
   private asks = new Map<string, (decision: string) => void>();
   private seq = 0;
+  /** Files each announced edit touches */
+  private edits = new Map<string, string[]>();
   private lastError = "";
   constructor(private a: StartArgs) {}
 
@@ -32,10 +41,15 @@ class CodexSession implements AgentSession {
     this.rpc.proc.onClose((e) => { this.turn?.reject(e); this.turn = null; });
     await this.rpc.request("initialize", { clientInfo, capabilities: null }, 20_000);
     this.rpc.notify("initialized");
-    const base = { cwd: a.cwd, model: a.model ?? null, ...POLICY[a.mode] };
-    const r = a.resume
-      ? await this.rpc.request("thread/resume", { threadId: a.resume, ...base, excludeTurns: true }, 60_000)
-      : await this.rpc.request("thread/start", base, 60_000);
+    const { approvalPolicy, sandbox } = POLICY[a.mode];
+    const open = (limits: object) => {
+      // The user's own Codex may let a reviewer agent approve. Here the person decides.
+      const base = { cwd: a.cwd, model: a.model ?? null, approvalPolicy, approvalsReviewer: "user", ...limits };
+      return a.resume ? this.rpc.request("thread/resume", { threadId: a.resume, ...base, excludeTurns: true }, 60_000) : this.rpc.request("thread/start", base, 60_000);
+    };
+    let r = a.mode === "acceptEdits" ? await open({ config: await guarded(a.cwd) }).catch(() => null) : null;
+    // Older versions have no such profiles. Risky files are still flagged after the turn.
+    if (r?.activePermissionProfile?.id !== "chromo") r = await open({ sandbox });
     this.thread = r.thread.id;
   }
   sessionId() { return this.thread; }
@@ -50,6 +64,7 @@ class CodexSession implements AgentSession {
         if (i.type === "agentMessage" && end) emit({ type: "text", text: "\n\n" });
         const status = !end ? "running" as const : i.status === "failed" || i.status === "declined" ? "failed" as const : "done" as const;
         if (i.type === "commandExecution") emit({ type: "tool", id: i.id, title: `Run ${String(i.command).slice(0, 120)}`, kind: "execute", status });
+        if (i.type === "fileChange") this.edits.set(i.id, (i.changes ?? []).flatMap((c: any) => [c.path, c.kind?.move_path].filter(Boolean)));
         if (i.type === "fileChange") emit({ type: "tool", id: i.id, title: `Edit ${i.changes?.map((c: any) => path.relative(this.a.cwd, c.path)).join(", ") || "files"}`, kind: "edit", status });
         if (i.type === "mcpToolCall") emit({ type: "tool", id: i.id, title: String(i.tool).replace(/_/g, " "), kind: "mcp", status });
         break;
@@ -71,7 +86,13 @@ class CodexSession implements AgentSession {
       this.a.emit({ type: "permission", id, title, detail, options: [{ id: "accept", label: "Allow", allow: true }, ...(session ? [{ id: "acceptForSession", label: "Allow for this session", allow: true }] : []), { id: "decline", label: "Don't allow", allow: false }] });
     });
     if (method === "item/commandExecution/requestApproval") return ask(`Run ${p.command ?? "a command"}`, p.reason ?? p.command);
-    if (method === "item/fileChange/requestApproval") return ask("Edit files", p.reason ?? undefined);
+    if (method === "item/fileChange/requestApproval") {
+      const files = (this.edits.get(p.itemId) ?? []).map((f) => path.relative(this.a.cwd, path.resolve(this.a.cwd, f)));
+      const safe = files.length > 0 && files.every((f) => !f.startsWith("..") && !path.isAbsolute(f) && !isSensitive(f));
+      if (this.a.mode === "acceptEdits" && safe && !p.grantRoot) return Promise.resolve({ decision: "accept" });
+      // "For this session" would also cover later edits to files that must always ask.
+      return ask(`Edit ${files.join(", ") || "files"}`, p.reason ?? undefined, this.a.mode === "supervised");
+    }
     if (method === "mcpServer/elicitation/request") {
       // Codex asks before using a tool server. Ours only edits the canvas.
       if (p.serverName === "chromo") return Promise.resolve({ action: "accept", content: {}, _meta: null });

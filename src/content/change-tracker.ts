@@ -5,7 +5,7 @@
 
 import { generateSelector, IFRAME_SELECTOR_SEP } from "../shared/selector";
 import { detectTailwind, suggestTailwindClass, findReplacedTailwindClass } from "./tailwind-detect";
-import { findMatchingToken, setTokenOverride } from "./style-bridge";
+import { findMatchingToken, setTokenOverride, rememberInline, restoreInline, forgetInline } from "./style-bridge";
 import { applyComponentProp } from "./framework-detect";
 import type {
   Change,
@@ -578,6 +578,8 @@ function applyUndo(change: Change): boolean {
   switch (change.type) {
     case "style":
       if (!element || !(element instanceof HTMLElement)) return false;
+      // The last change to this property goes back to how the page had it.
+      if (!changes.some((c) => c !== change && c.type === "style" && c.selector === change.selector && c.property === change.property) && restoreInline(element, change.property)) return true;
       if (change.from) {
         element.style.setProperty(change.property, change.from, "important");
       } else {
@@ -592,8 +594,10 @@ function applyUndo(change: Change): boolean {
 
     case "resize":
       if (!element || !(element instanceof HTMLElement)) return false;
-      element.style.setProperty("width", change.from.width, "important");
-      element.style.setProperty("height", change.from.height, "important");
+      for (const side of ["width", "height"] as const) {
+        const earlier = changes.some((c) => c !== change && c.selector === change.selector && (c.type === "resize" || (c.type === "style" && c.property === side)));
+        if (earlier || !restoreInline(element, side)) element.style.setProperty(side, change.from[side], "important");
+      }
       return true;
 
     case "image":
@@ -645,6 +649,7 @@ function applyUndo(change: Change): boolean {
     case "hide": {
       // SVG elements can be hidden too (layers-pane eye) — both have .style
       if (!element || !(element instanceof HTMLElement || element instanceof SVGElement)) return false;
+      if (restoreInline(element, "display")) return true;
       if (change.previousDisplay && change.previousDisplay !== "none") {
         element.style.setProperty("display", change.previousDisplay, "important");
       } else {
@@ -707,6 +712,7 @@ function applyRedo(change: Change): boolean {
   switch (change.type) {
     case "style":
       if (!element || !(element instanceof HTMLElement)) return false;
+      rememberInline(element, change.property);
       element.style.setProperty(change.property, change.to, "important");
       return true;
 
@@ -717,6 +723,8 @@ function applyRedo(change: Change): boolean {
 
     case "resize":
       if (!element || !(element instanceof HTMLElement)) return false;
+      rememberInline(element, "width");
+      rememberInline(element, "height");
       element.style.setProperty("width", change.to.width, "important");
       element.style.setProperty("height", change.to.height, "important");
       return true;
@@ -761,6 +769,7 @@ function applyRedo(change: Change): boolean {
 
     case "hide": {
       if (!element || !(element instanceof HTMLElement || element instanceof SVGElement)) return false;
+      rememberInline(element, "display");
       element.style.setProperty("display", "none", "important");
       return true;
     }
@@ -843,6 +852,7 @@ export function clearChanges(): void {
   changes = [];
   redoStack = [];
   moveElementRefs.clear();
+  forgetInline();
   nextCommentNumber = 1;
   broadcastChanges();
   notifyCommentsChanged();

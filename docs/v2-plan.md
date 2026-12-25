@@ -2,8 +2,12 @@
 
 **Status:** Milestones 0–7 are built on `feat/v2` (December 23, 2026). Still open:
 
-- The five-agent goal in Milestone 1: Claude Code and Codex are tested with real edits. Cursor, Grok Build and Antigravity are not.
-- Real GitHub and GitLab hosts, real single sign-on, Linux, and Docker projects are untested.
+- The five-agent goal in Milestone 1: Claude Code, Codex and Antigravity (1.6.4) are tested with real edits. Cursor and Grok Build are not installed on the test machine.
+- Untested: real GitHub and GitLab hosts, real corporate single sign-on, a real Linux system, a real Docker daemon, and trackpad pan and zoom feel.
+
+**Tested since (December 24, 2026):** a Next.js 16 + React 19 + Tailwind v4 app end to end (`e2e/next-tailwind.mjs`): live props, source places including Server Components, theme tokens and class suggestions, snapshots, Before and After with an APFS clone of `node_modules`, hot reload and Keep.
+
+**Antigravity has no "Ask first" mode:** 1.6.4 edits workspace files with its own tools without asking, even in its "Ask before edits" mode, and even `package.json`. It still asks before commands. Chromo offers it only "Edit files freely" and "Full access", and flags sensitive files after the turn.
 
 **Changed after building:** the extension now uses `nativeMessaging`, which this plan ruled out, so projects can open from the panel instead of a terminal. `npx chromo setup` installs the helper once.
 
@@ -92,7 +96,7 @@ Early throwaway tests ran in Chrome 159 on Linux against small Next 16, Vite 8, 
 | Second copy sharing `node_modules` by symlink? | Next 16 failed; hard-linked copy worked | **Superseded**—use APFS `cp -cR` / Linux `--reflink=auto` CoW clones (hard links share inodes and can corrupt Before) |
 | Memory with 6–30 tiny framed pages? | ~640 MB (6) to ~920 MB (30) | **Re-measure** with 6–8 managed real tabs + cached static snapshots |
 
-**Not tested yet (validate next):** DOM+CSSOM serialization (`rrweb-snapshot` style) on real macOS apps, collapsed Chrome Tab Group + `autoDiscardable: false` memory/HMR sync, APFS/reflink worktree cloning, driving all five agent CLIs end to end, trackpad pan/zoom smoothness, and pushing `chromo/comments` to real GitLab/GitHub repos.
+**Tested since:** snapshots of a real Next.js app, the collapsed tab group, APFS worktree cloning, three agent CLIs with real edits and a Next.js hot reload. **Still not tested:** Cursor and Grok Build, trackpad pan and zoom smoothness, reflink cloning on real Linux, and pushing `chromo/comments` to real GitLab or GitHub repos.
 
 ## The parts
 
@@ -416,3 +420,69 @@ Copied code must keep its license notices. Borrow specific pieces rather than fo
 - pen.dev: [the .pen format](https://docs.pencil.dev/for-developers/the-pen-format), [design and code](https://docs.pencil.dev/design-and-code/design-to-code)
 - PagePin at `560ba13`: [README](https://github.com/joesteinkamp/pagepin/blob/560ba13/README.md)
 - Anthropic: [legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)
+
+## Appendix: In-Project Companion & Progressive Enhancement Review
+
+**Status:** Reviewed December 24, 2026 via two independent adversarial design reviews (Claude Opus 5.6 and Codex GPT-6 Luna). The Tier 0 fixes below and the data-only `chromo.config.json` are built; the text that follows records the review as it stood before them.
+
+### Decision
+
+**Reject** the proposed four-tier in-project package architecture (`@chromo/protocol`, Vite/Next dev middleware `/__chromo/*`, `window.__CHROMO__` runtime, `@chromo/review` staging overlay, and `@chromo/codemod`). Keep **Tier 0** (the Chrome extension + external `companion/`) as the single primary architecture.
+
+Most limitations used to justify in-project packages turned out to be ordinary bugs in Tier 0 that can be fixed once, for every user, with nothing installed in the target repo.
+
+### Why the four-tier plan was rejected
+
+- **Premature priority:** The open validation items at the top of this plan—three untested agents (Cursor, Grok Build, Antigravity), real GitHub/GitLab hosts, real SSO, Linux, Docker, and real-app serialization/CoW worktree checks—must come first. There is currently no Next.js or Tailwind browser e2e test in the repo.
+- **Two-tier maintenance trap and wrong persona:** "Clean fallbacks" freeze Tier 0 forever, forcing two implementations per feature plus capability detection. Version compatibility grows from two parts guarded by one `OLDEST` constant (`src/background/companion-client.ts`) to four or more pieces pinned inside users' lockfiles. Chromo targets non-technical designers, yet build plugins and runtimes require dev dependencies, bundler config edits, and engineering approval. Installing a plugin inside an After worktree also risks **Keep** copying `package.json`/`vite.config` back to the checkout without `node_modules`, breaking the checkout's running dev server.
+- **Security regressions:**
+  - Dev middleware `/__chromo/*` is weaker than `companion/src/server.ts` (loopback binding, `Host` check, extension `Origin`, and mutual HMAC proof). In Vite 6.4.1, plugin `configureServer` hooks run before Vite's CORS and host-check middleware; Vite's default CORS allows any localhost port; and `--host` exposes "read-only" routes, source locations, and compile errors to the LAN.
+  - `window.__CHROMO__` and `data-chromo-src` are page-controlled and forgeable by page scripts, so they cannot be trusted as capabilities or write targets.
+  - Staging builds typically run with `NODE_ENV=production`, contradicting dev-only gating and risking leakage when immutable artifacts are promoted from staging to production.
+  - Piping raw console/runtime errors into `PageContext` widens prompt-injection and secret-leakage exposure; `fence()` (`companion/src/prompt.ts`) only escapes the exact closing tag.
+  - Tier 4 codemods turn a forgeable DOM attribute into a direct file-write target and contradict the deliberate rule in part 1 that code edits go through the agent.
+- **Technical and architectural conflicts:**
+  - Interned numeric source tables can transform in different orders across SSR and client module graphs, risking hydration mismatches.
+  - Call-site source props leak through `{...rest}`, collide with Radix `asChild` merges, and warn on `Fragment`.
+  - DOM source tags consume the 2,000-char `outerHTML` budget (`src/content/style-bridge.ts`) and survive in snapshots because `src/content/serializer.ts` strips only `data-pd-*` (keeping `data-*` values ≤ 60 chars on deployed sites).
+  - SSE `/__chromo/events` competes with HTTP/1.1's ~6 connections per origin cap against the 7-tab pool (`src/background/tab-pool.ts`), and server HMR events fire when updates are sent rather than when the browser finishes applying them.
+  - `@chromo/next` shares little with Vite (no `configureServer` equivalent, and Turbopack does not run Vite or arbitrary webpack plugins).
+  - An in-page `@chromo/review` canvas breaks extension-origin isolation (part 7), reverses "publishing is off by default" (part 8), contaminates snapshots (`serializer.ts` drops only `__pd-` classes) and `settle()`, and hits Safari's 7-day eviction of script-written storage.
+
+### Tier 0 fixes to do first (zero project install)
+
+| Area | Root cause in Tier 0 | Fix |
+|---|---|---|
+| **React 19 prop preview** | `src/content/main-world-bridge.ts` mutates frozen `current.memoizedProps` (throws in dev strict mode before `overrideProps` runs), while `applyComponentProp` (`src/content/framework-detect.ts`) still returns `true`. | Remove the mutation, capture React's renderer via a `document_start` hook (same pattern as `settle-shim.ts`) so `overrideProps` works with no app package, and return real success/failure. |
+| **Call-site source & Server Components** | `main-world-bridge.ts` reads `_debugStack` only from the host fiber. `resolveFrame` (`src/shared/sourcemap.ts`) returns `null` for non-HTTP frames, so compiled `.next/…/chunks/…js` or `Server/file:///…` paths reach `Likely source` (`companion/src/prompt.ts`). | Also read `current._debugStack` on parent component fibers; drop bad hints immediately, then resolve local source maps inside `companion/`. |
+| **Tailwind v4 tokens & suggestions** | `collectPageTokens` (`src/content/style-bridge.ts`) inspects only top-level rules, skipping `@layer theme { :root, :host { … } }`; `extractDesignTokens` requires exact `":root"` and ignores `oklch`; `src/content/tailwind-detect.ts` has stale v3 mappings (e.g., `2px → rounded-sm`). | Recurse into CSS grouping/layer rules, match `:root, :host`, accept `oklch`, and update v4 utility scale mappings. |
+| **HMR settle & custom commands** | `clearDrafts` (`src/background/session.ts`) waits a fixed 600 ms sleep; `companion/src/companion.ts` forces `needsReload: true` for every user-typed string command, losing hot reload. | Replace the 600 ms sleep with a bounded browser-side DOM settle using `mutationCount()`, and fix `needsReload` for custom commands. |
+| **Real-world validation** | No Next.js or Tailwind browser e2e test exists, and several v2 environments remain unverified. | Add a Next 16 + Tailwind v4 browser e2e test, then finish the untested checklist at the top of this plan. |
+
+All five rows are done. The browser test then found four more bugs that only a real Next.js app showed, now fixed:
+
+- Clearing drafts wrote the old computed value back inline, which hid the agent's change after a hot reload. Undo now restores the inline style the page had.
+- Next.js writes `AGENTS.md` into each copy it serves, so Keep reported a conflict. A new file the checkout already holds byte for byte no longer counts as a change.
+- The agent was given a client component's full path inside the worktree. Source hints are now relative.
+- Replacing a theme's own class (`rounded-card`, `bg-brand`) was not named in the suggestion.
+
+### What survives (deferred until after Tier 0 fixes and real-project evidence)
+
+- **Minimal data-only `chromo.config.json`** (only if auto-discovery proves insufficient in practice):
+  - Allow only `devCommand`, `setupCommand`, and `routes`; reject unknown keys.
+  - Add `chromo.config.json` to `SENSITIVE` in `companion/src/agents/types.ts`.
+  - Display both commands in full and require fresh explicit consent whenever either changes—closing the current gap where `setupCommand` bypasses `needsConsent` straight to `/bin/sh -c` (`companion/src/workspaces.ts`) and `src/agent/AgentPanel.tsx` always sends `consent: true`.
+  - Omit JS/TS config execution, `envFiles` (path-traversal risk in `workspaces.ts`, which joins and copies filenames directly), `mask` (false safety for extension-only reviewers without the companion), and staging publish settings.
+- **Minimal dev-only source tagging** (only if Tier 0 source resolution still fails on a meaningful share of elements across 3–5 real apps after the fixes above):
+  - Emit the existing `data-source-loc="file:line:col"` contract already parsed by `sourceFromAttributes` in `src/content/main-world-bridge.ts`.
+  - Strip it in `src/content/serializer.ts`.
+  - Include zero HTTP endpoints, zero `window.__CHROMO__` global, and zero runtime package.
+
+### Explicitly dropped
+
+- `@chromo/protocol`
+- `/__chromo/*` dev-server middleware
+- `window.__CHROMO__` in-app global bridge
+- `@chromo/react` and `@chromo/runtime`
+- `@chromo/review` (if reviewers without Chrome become the majority, scope non-extension staging review as a separate product with its own auth, storage, and CSP review)
+- `@chromo/codemod`

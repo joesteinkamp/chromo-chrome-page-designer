@@ -37,7 +37,11 @@ export interface ProjectInfo {
   path: string;
   isGit: boolean;
   devCommand: string | null;
-  /** The user must agree before the dev command runs for the first time */
+  /** From chromo.config.json: runs in the separate copy before its server starts */
+  setupCommand?: string | null;
+  /** chromo.config.json is being ignored, and why */
+  configError?: string;
+  /** The user must agree before a new or changed command runs */
   needsConsent: boolean;
   envFiles: string[];
   mode: "none" | "worktree" | "inplace";
@@ -77,6 +81,11 @@ export interface PageContext {
   component?: string;
   hierarchy?: string[];
   source?: string;
+  /** Where the component is used, as "file:line" */
+  callSite?: string;
+  /** Compiled locations the page could not map to source */
+  sourceFrame?: { url: string; line: number; column: number };
+  callSiteFrame?: { url: string; line: number; column: number };
   html?: string;
   styles?: Record<string, string>;
   /** Drafts made by hand on the page */
@@ -116,7 +125,7 @@ export interface Methods {
   "chat.permission": { params: { id: string; option: string }; result: {} };
   "chat.threads": { params: {}; result: Thread[] };
   "chat.undo": { params: { thread: string; turn: string; paths?: string[] }; result: Applied };
-  "workspace.start": { params: { mode: "worktree" | "inplace"; copyEnv?: boolean; setupCommand?: string; devCommand?: string; consent?: boolean; url?: string }; result: ProjectInfo };
+  "workspace.start": { params: { mode: "worktree" | "inplace"; copyEnv?: boolean; setupCommand?: string; devCommand?: string; /** The exact commands the user was shown, or `true` for whatever is current */ consent?: boolean | { devCommand?: string | null; setupCommand?: string | null }; url?: string }; result: ProjectInfo };
   "workspace.diff": { params: {}; result: { files: TurnFile[]; patch: string } };
   "workspace.keep": { params: {}; result: Applied };
   "workspace.discard": { params: {}; result: ProjectInfo };

@@ -5,6 +5,7 @@
 
 import { getHandleDirection, updateSelection } from "./overlay";
 import { recordResizeChange } from "./change-tracker";
+import { rememberInline } from "./style-bridge";
 import { updateSpacing } from "./spacing-overlay";
 
 type HandleDir = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
@@ -123,6 +124,8 @@ function onMouseMove(e: MouseEvent): void {
   newWidth = Math.max(10, newWidth);
   newHeight = Math.max(10, newHeight);
 
+  rememberInline(resizeElement, "width");
+  rememberInline(resizeElement, "height");
   resizeElement.style.setProperty("width", `${Math.round(newWidth)}px`, "important");
   resizeElement.style.setProperty("height", `${Math.round(newHeight)}px`, "important");
 

@@ -52,5 +52,5 @@ export interface AgentDriver {
 }
 
 /** Files that run code on the developer's machine. Always confirmed. */
-export const SENSITIVE = /(^|\/)(package\.json|\.npmrc|\.pnpmfile\.cjs|(vite|next|nuxt|astro|svelte|webpack|rollup|postcss|tailwind|babel|metro|vitest|jest|eslint)\.config\.[cm]?[jt]s|\.husky\/.*|\.git\/.*|\.githooks\/.*|\.env(\..*)?|Makefile|docker-compose.*\.ya?ml|Dockerfile|\.claude\/.*|\.codex\/.*|\.vscode\/tasks\.json)$/;
+export const SENSITIVE = /(^|\/)(package\.json|chromo\.config\.json|\.npmrc|\.pnpmfile\.cjs|(vite|next|nuxt|astro|svelte|webpack|rollup|postcss|tailwind|babel|metro|vitest|jest|eslint)\.config\.[cm]?[jt]s|\.husky\/.*|\.git\/.*|\.githooks\/.*|\.env(\..*)?|Makefile|docker-compose.*\.ya?ml|Dockerfile|\.claude\/.*|\.codex\/.*|\.vscode\/tasks\.json)$/;
 export const isSensitive = (p: string) => SENSITIVE.test(p.replace(/\\/g, "/"));

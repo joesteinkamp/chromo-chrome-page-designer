@@ -68,20 +68,33 @@ function useStart(c: Companion) {
   const p = c.project!;
   const [mode, setMode] = useState<"worktree" | "inplace">(p.isGit ? "worktree" : "inplace");
   const [env, setEnv] = useState(false);
-  const [cmd, setCmd] = useState(p.devCommand ?? "");
-  const [setupCommand, setSetupCommand] = useState("");
+  // Fields follow the project until the user types in them.
+  const [typedCmd, setCmd] = useState<string>();
+  const [typedSetup, setSetupCommand] = useState<string>();
+  const cmd = typedCmd ?? p.devCommand ?? "";
+  const setupCommand = typedSetup ?? p.setupCommand ?? "";
+  /** What will run. The panel must show both, because starting agrees to them. */
+  const dev = cmd.trim() || p.devCommand || "";
+  const setup = mode === "worktree" ? setupCommand.trim() : "";
   const [failed, setFailed] = useState(0);
   const start = async () => {
     try {
       const tab = await app("tab.working", {});
-      const info = await rpc("workspace.start", { mode, copyEnv: env, setupCommand: setupCommand.trim() || undefined, devCommand: cmd.trim() && cmd.trim() !== p.devCommand ? cmd.trim() : undefined, consent: true });
+      // Only what the user changed is sent as an override. Consent names exactly what is
+      // on screen, so a config that changed meanwhile is refused instead of run.
+      const info = await rpc("workspace.start", {
+        mode, copyEnv: env,
+        devCommand: dev && dev !== p.devCommand ? dev : undefined,
+        setupCommand: setupCommand.trim() !== (p.setupCommand ?? "") ? setupCommand.trim() : undefined,
+        consent: { devCommand: dev || null, setupCommand: setup || null },
+      });
       const before = originOf(info.workspaces.find((w) => w.kind === "checkout")?.server.url ?? "");
       const after = info.workspaces.find((w) => w.id === info.active)?.server.url;
       if (!after || tab?.url?.startsWith(chrome.runtime.getURL(""))) return;
       await openWorking(tab, before, originOf(after));
     } catch (e) { setFailed((n) => n + 1); throw e; }
   };
-  return { mode, setMode, env, setEnv, cmd, setCmd, setupCommand, setSetupCommand, failed, start };
+  return { mode, setMode, env, setEnv, cmd, setCmd, setupCommand, setSetupCommand, dev, setup, failed, start };
 }
 
 function Start({ c, s, busy, setBusy }: { c: Companion; s: ReturnType<typeof useStart>; busy: boolean; setBusy: (b: boolean) => void }) {
@@ -91,8 +104,12 @@ function Start({ c, s, busy, setBusy }: { c: Companion; s: ReturnType<typeof use
   const command = <TextInput size="sm" label="Command that starts your site" value={s.cmd} placeholder="npm run dev" onChange={s.setCmd} />;
   return (
     <section className="ag-start" aria-label="Before you start">
+      {p.configError && <Notice tone="error">{p.configError}</Notice>}
       {!p.devCommand && command}
-      <p className="ag-dim">Your first prompt starts your site{s.cmd.trim() && <> (<code>{s.cmd.replace(/\s*\{port\}/g, "").trim()}</code>)</>}{apart ? ", and the agent works in a separate copy. Your files change only when you choose Keep." : ". The agent changes your files directly, and you can undo each change."}</p>
+      <p className="ag-dim">Your first prompt starts your site{s.dev && !s.setup && <> (<code>{s.dev}</code>)</>}{apart ? ", and the agent works in a separate copy. Your files change only when you choose Keep." : ". The agent changes your files directly, and you can undo each change."}</p>
+      {s.setup && <div className="ag-dim">Starting runs these commands in {p.path}:
+        <ul className="ag-commands">{s.dev && <li>To start your site: <code>{s.dev}</code></li>}<li>To set up the separate copy: <code>{s.setup}</code></li></ul>
+      </div>}
       {apart && p.envFiles.length > 0 && <CheckboxInput size="sm" label={`Copy ${p.envFiles.join(", ")} too`} description="Your site may need this to start. Agents can read these files." value={s.env} onChange={s.setEnv} />}
       <Collapsible key={s.failed} defaultIsOpen={s.failed > 0} trigger="Options">
         <div className="ag-stack">

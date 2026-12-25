@@ -7,6 +7,7 @@
 import { TRACKED_PROPERTIES, MIXED_VALUE } from "../shared/constants";
 import { generateBreadcrumb, generateBreadcrumbTrail, generateSelector } from "../shared/selector";
 import { extractComponentInfo } from "./framework-detect";
+import { rootPropertyNames, toRgb, walkRules } from "./css-walk";
 import { detectTailwind, extractTailwindClasses, normalizeToHex } from "./tailwind-detect";
 import type { ElementData, PageToken } from "../shared/types";
 
@@ -71,6 +72,8 @@ function resolveColorValue(value: string, context: Element): string {
     parent.appendChild(temp);
     const resolved = window.getComputedStyle(temp).backgroundColor;
     temp.remove();
+    // Modern color spaces stay as written in computed styles.
+    if (/^(oklch|oklab|lab|lch|color)\(/i.test(resolved)) return toRgb(resolved) ?? resolved;
     return resolved || value;
   } catch {
     return value;
@@ -276,7 +279,8 @@ export function findMatchingToken(element: Element, value: string): string | nul
 
 /** Normalize any CSS color to comparable lowercase hex (shared canonical form) */
 function normalizeColor(value: string, context: Element): string | null {
-  return normalizeToHex(resolveColorValue(value, context));
+  const resolved = resolveColorValue(value, context);
+  return normalizeToHex(resolved) ?? normalizeToHex(toRgb(resolved) ?? "");
 }
 
 // --- Style cascade sources ---------------------------------------------------
@@ -413,6 +417,7 @@ export function setTokenOverride(name: string, value: string | null): void {
   }
   // Token values changed — cached extractions are stale
   cachedDesignTokens = null;
+  noTokensUntil = 0;
   let styleEl = document.getElementById(TOKEN_OVERRIDE_STYLE_ID) as HTMLStyleElement | null;
   if (tokenOverrides.size === 0) {
     styleEl?.remove();
@@ -437,33 +442,20 @@ export function getTokenValue(name: string): string {
 }
 
 function looksLikeColor(value: string): boolean {
-  return /^(#|rgb|hsl|oklch|oklab|lab|lch|color\()/i.test(value) || value === "transparent";
+  return /^(#[0-9a-f]{3,8}$|(rgba?|hsla?|oklch|oklab|lab|lch|color)\()/i.test(value) || value === "transparent";
+}
+
+/** Root custom properties, without Tailwind's internal --tw-* plumbing. */
+function themePropertyNames(): string[] {
+  return [...rootPropertyNames()].filter((name) => !name.startsWith("--tw-"));
 }
 
 /**
- * Collect CSS custom properties declared on :root/html across same-origin
+ * Collect CSS custom properties declared on the root across same-origin
  * stylesheets, with their current computed values.
  */
 export function collectPageTokens(): PageToken[] {
-  const names = new Set<string>();
-  try {
-    const sheets = document.styleSheets;
-    for (let i = 0; i < sheets.length && names.size < 150; i++) {
-      try {
-        const rules = sheets[i].cssRules;
-        for (let j = 0; j < rules.length && names.size < 150; j++) {
-          const rule = rules[j];
-          if (!(rule instanceof CSSStyleRule)) continue;
-          if (!/(^|,)\s*(:root|html)\s*($|,)/.test(rule.selectorText)) continue;
-          for (let k = 0; k < rule.style.length; k++) {
-            const prop = rule.style[k];
-            if (prop.startsWith("--")) names.add(prop);
-          }
-        }
-      } catch { /* cross-origin stylesheet */ }
-    }
-  } catch { /* security restriction */ }
-
+  const names = themePropertyNames();
   const rootStyles = window.getComputedStyle(document.documentElement);
   const tokens: PageToken[] = [];
   for (const name of names) {
@@ -475,7 +467,37 @@ export function collectPageTokens(): PageToken[] {
   tokens.sort((a, b) =>
     a.isColor === b.isColor ? a.name.localeCompare(b.name) : a.isColor ? -1 : 1
   );
-  return tokens.slice(0, 100);
+  return tokens.slice(0, 200);
+}
+
+/**
+ * The inline value each element had before Chromo first wrote over it. Undo
+ * puts that back: writing the old computed value instead would pin it, and hide
+ * whatever the code says after a hot reload.
+ */
+let originals = new WeakMap<Element, Map<string, [value: string, priority: string]>>();
+
+export function rememberInline(element: Element, property: string): void {
+  const style = (element as HTMLElement).style;
+  const known = originals.get(element) ?? new Map<string, [string, string]>();
+  if (!known.has(property)) known.set(property, [style.getPropertyValue(property), style.getPropertyPriority(property)]);
+  originals.set(element, known);
+}
+
+/** False when the value from before is not known. */
+export function restoreInline(element: Element, property: string): boolean {
+  const before = originals.get(element)?.get(property);
+  if (!before) return false;
+  originals.get(element)!.delete(property);
+  const style = (element as HTMLElement).style;
+  if (before[0]) style.setProperty(property, before[0], before[1]);
+  else style.removeProperty(property);
+  return true;
+}
+
+/** Once changes are no longer tracked, what they wrote is the starting point. */
+export function forgetInline(): void {
+  originals = new WeakMap();
 }
 
 /** Apply a CSS property change to an element */
@@ -488,6 +510,7 @@ export function applyStyleToElement(
   if (property === "font-family") {
     loadGoogleFontIfNeeded(value);
   }
+  rememberInline(element, property);
   element.style.setProperty(property, value, "important");
 }
 
@@ -590,53 +613,33 @@ function countMatchingElements(element: Element): number {
 
 /** Cached color tokens — the :root walk is too costly to repeat per slider tick */
 let cachedDesignTokens: Array<{ name: string; value: string }> | null = null;
+/** An empty result is rechecked soon: dev servers add stylesheets after load. */
+let noTokensUntil = 0;
 
 /** Extract CSS custom properties (design tokens) that resolve to colors */
 function extractDesignTokens(element: Element): Array<{ name: string; value: string }> {
   if (cachedDesignTokens) return cachedDesignTokens;
+  if (Date.now() < noTokensUntil) return [];
   const tokens: Array<{ name: string; value: string }> = [];
-  const seen = new Set<string>();
 
-  // Walk up to :root to find custom properties
   try {
     const rootStyles = window.getComputedStyle(document.documentElement);
-    // Check common color-related custom property patterns
-    const styleSheets = document.styleSheets;
-    for (let i = 0; i < styleSheets.length && tokens.length < 20; i++) {
-      try {
-        const rules = styleSheets[i].cssRules;
-        for (let j = 0; j < rules.length && tokens.length < 20; j++) {
-          const rule = rules[j];
-          if (rule instanceof CSSStyleRule && rule.selectorText === ":root") {
-            for (let k = 0; k < rule.style.length; k++) {
-              const prop = rule.style[k];
-              if (prop.startsWith("--")) {
-                const value = rootStyles.getPropertyValue(prop).trim();
-                // Check if it looks like a color value
-                if (
-                  !seen.has(prop) &&
-                  (value.startsWith("#") ||
-                    value.startsWith("rgb") ||
-                    value.startsWith("hsl") ||
-                    value === "transparent")
-                ) {
-                  seen.add(prop);
-                  tokens.push({ name: prop, value });
-                }
-              }
-            }
-          }
-        }
-      } catch {
-        // Cross-origin stylesheet
-      }
+    for (const name of themePropertyNames()) {
+      const value = rootStyles.getPropertyValue(name).trim();
+      if (looksLikeColor(value)) tokens.push({ name, value });
     }
   } catch {
     // Security restrictions
   }
 
-  cachedDesignTokens = tokens;
-  return tokens;
+  // The project's own names go first, so a full palette neither crowds them
+  // out nor wins a match against them.
+  const palette = (name: string) => (/^--color-([a-z]+-\d{2,3}|black|white)$/.test(name) ? 1 : 0);
+  tokens.sort((a, b) => palette(a.name) - palette(b.name));
+
+  if (tokens.length) cachedDesignTokens = tokens.slice(0, 60);
+  else noTokensUntil = Date.now() + 1500;
+  return cachedDesignTokens ?? [];
 }
 
 /**
@@ -645,45 +648,48 @@ function extractDesignTokens(element: Element): Array<{ name: string; value: str
  * then scans matched CSS rules for any explicit declaration (preserving
  * original units like %, rem, vw, and var() references).
  *
- * Note: rule-order walk (last sheet → last rule) approximates cascade order
- * for the common case but does not account for CSS specificity.
+ * Note: document order (later rule wins) approximates cascade order for the
+ * common case but does not account for specificity or layer precedence.
  */
 function extractAuthoredStyles(element: Element, properties: readonly string[]): Record<string, string> {
-  const result: Record<string, string> = {};
-  const el = element as HTMLElement;
-
-  // 1. Check inline styles first (highest priority)
-  for (const prop of properties) {
-    const inline = el.style?.getPropertyValue(prop);
-    result[prop] = inline || "";
-  }
-
-  // 2. Scan matched CSS rules for any explicit value on properties we haven't found yet
-  const propsToCheck = properties.filter((p) => !result[p]);
-  if (propsToCheck.length > 0) {
-    try {
-      const sheets = document.styleSheets;
-      for (let i = sheets.length - 1; i >= 0; i--) {
-        try {
-          const rules = sheets[i].cssRules;
-          for (let j = rules.length - 1; j >= 0; j--) {
-            const rule = rules[j];
-            if (rule instanceof CSSStyleRule && element.matches(rule.selectorText)) {
-              for (const prop of propsToCheck) {
-                if (result[prop]) continue; // already found
-                const val = rule.style.getPropertyValue(prop);
-                if (val) {
-                  result[prop] = val;
-                }
-              }
-            }
+  const matched: Record<string, string> = {};
+  try {
+    for (const sheet of Array.from(document.styleSheets)) {
+      try {
+        walkRules(sheet.cssRules, (rule) => {
+          // Declarations may sit in a nested @media block with no selector of its own.
+          const selector = rule.style && selectorFor(rule);
+          if (!selector) return;
+          try { if (!element.matches(selector)) return; } catch { return; }
+          for (const prop of properties) {
+            const val = rule.style.getPropertyValue(prop);
+            if (val) matched[prop] = val;
           }
-        } catch { /* cross-origin stylesheet */ }
-      }
-    } catch { /* security restriction */ }
-  }
+        });
+      } catch { /* cross-origin stylesheet */ }
+    }
+  } catch { /* security restriction */ }
 
+  // Inline styles have the highest priority.
+  const inline = (element as HTMLElement).style;
+  const result: Record<string, string> = {};
+  for (const prop of properties) result[prop] = inline?.getPropertyValue(prop) || matched[prop] || "";
   return result;
+}
+
+/** A rule's selector with CSS nesting written out, or null if it styles no element. */
+function selectorFor(rule: any): string | null {
+  let parent = rule.parentRule;
+  while (parent && !parent.selectorText) {
+    if (parent.name !== undefined && parent.keyText !== undefined) return null;
+    parent = parent.parentRule;
+  }
+  const own: string | undefined = rule.selectorText;
+  if (rule.keyText !== undefined) return null; // a keyframe
+  if (!parent) return own ?? null;
+  const outer = selectorFor(parent);
+  if (!outer) return null;
+  return own ? own.replace(/&/g, `:is(${outer})`) : outer;
 }
 
 /** Check if element has direct text nodes (not just child elements) */

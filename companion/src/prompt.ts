@@ -1,4 +1,5 @@
 import type { PageContext, Turn } from "./protocol.js";
+import { isBadSourceHint } from "./sourcemap.js";
 
 /**
  * Page content, canvas text and comments are written by other people, so they
@@ -8,7 +9,9 @@ export function buildPrompt(request: string, ctx: PageContext | undefined, canva
   const parts = [request.trim()];
   if (ctx) {
     const lines = [`Page: ${ctx.url}`];
-    if (ctx.source) lines.push(`Likely source: ${ctx.source}`);
+    const source = ctx.source && !isBadSourceHint(ctx.source) ? ctx.source : undefined;
+    if (source) lines.push(`Likely source: ${source}`);
+    if (ctx.callSite && ctx.callSite !== source && !isBadSourceHint(ctx.callSite)) lines.push(`Used at: ${ctx.callSite}`);
     if (ctx.component) lines.push(`Component: ${[ctx.component, ...(ctx.hierarchy ?? []).filter((h) => h !== ctx.component)].slice(0, 6).join(" < ")}`);
     if (ctx.selector) lines.push(`Selector: ${ctx.selector}`);
     if (ctx.html) lines.push(`HTML: ${ctx.html.slice(0, 3000)}`);

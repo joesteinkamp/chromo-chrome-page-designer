@@ -53,28 +53,28 @@ export async function browser(opts = {}) {
 }
 
 /** A small Git project with a server, plus `npx chromo` running in it. */
-export async function project(files = {}) {
+export async function project(files = {}, { command = "node server.mjs {port}", defaults = true } = {}) {
   const { mkdtempSync, writeFileSync, mkdirSync, rmSync, realpathSync } = await import("node:fs");
   const { execFileSync } = await import("node:child_process");
   const { tmpdir } = await import("node:os");
   const path = await import("node:path");
   const home = realpathSync(mkdtempSync(path.join(tmpdir(), "chromo-e2e-")));
   const dir = path.join(home, "app");
-  const all = {
+  const sample = {
     "server.mjs": `import http from "node:http";import{readFileSync}from"node:fs";
 http.createServer((q,r)=>{const p=q.url.split("?")[0];r.setHeader("content-type","text/html");r.setHeader("content-security-policy","default-src 'self' 'unsafe-inline'; frame-src 'none'; frame-ancestors 'none'");
 try{r.end(readFileSync(new URL("."+(p==="/"?"/index.html":p+".html"),import.meta.url)))}catch{r.statusCode=404;r.end("no")}}).listen(process.argv[2],"127.0.0.1");`,
     "index.html": '<!doctype html><title>Home</title><body style="margin:0;height:3000px"><h1 id="t" style="color:red">Hello</h1><a href="/two">Two</a><input id="i"><p id="far" style="position:absolute;top:1500px">far</p></body>',
     "two.html": '<!doctype html><title>Two</title><h1 id="t">Second</h1>',
-    ...files,
   };
+  const all = { ...(defaults ? sample : {}), ...files };
   for (const [f, text] of Object.entries(all)) { mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); writeFileSync(path.join(dir, f), text); }
   const git = (...a) => execFileSync("git", ["-C", dir, "-c", "user.name=Test", "-c", "user.email=t@example.com", ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   git("init", "-qb", "main"); git("config", "user.name", "Test"); git("config", "user.email", "t@example.com"); git("add", "-A"); git("commit", "-qm", "init");
   const cli = fileURLToPath(new URL("../companion/dist/cli.js", import.meta.url));
   const env = { ...process.env, CHROMO_HOME: path.join(home, "state") };
   const code = execFileSync("node", [cli, "--code"], { env, encoding: "utf8" }).trim();
-  const p = spawn("node", [cli, dir, "--command", "node server.mjs {port}"], { env, stdio: ["ignore", "pipe", "pipe"] });
+  const p = spawn("node", [cli, dir, ...(command ? ["--command", command] : [])], { env, stdio: ["ignore", "pipe", "pipe"] });
   process.on("exit", () => { p.kill("SIGTERM"); });
   let out = ""; p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (out += d));
   await until(async () => /Press Ctrl/.test(out), 8000);

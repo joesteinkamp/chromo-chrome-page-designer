@@ -8,6 +8,8 @@
 .ag-grow { flex: 1; min-width: 0; }
 .ag-dim { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .ag code, .ag-pad code { padding: 1px 4px; border-radius: var(--radius-inner); background: var(--color-background-muted); font: var(--font-size-sm) var(--font-family-code); overflow-wrap: anywhere; }
+.ag-commands { margin: var(--spacing-1) 0 0; padding-inline-start: 18px; }
+.ag-commands code { white-space: pre-wrap; }
 .ag-steps { display: flex; flex-direction: column; gap: var(--spacing-1-5); margin: 0; padding-inline-start: 18px; list-style: decimal; }
 .ag-list { list-style: none; margin: 0; padding: 0; }
 .ag-agent { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-1); padding: var(--spacing-2) 0; border-bottom: 1px solid var(--color-border); }

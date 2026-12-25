@@ -94,9 +94,12 @@ People with access to the repository share comments through a separate `chromo/c
 
 ### Known limits
 
-- Tested with real edits: Claude Code and Codex. Cursor, Grok Build and Antigravity are built but not yet tested with a real edit.
+- Tested with real edits: Claude Code, Codex and Antigravity 1.6.4. Cursor and Grok Build are built but not yet tested with a real edit.
+- Antigravity edits files without asking, so it has no "Ask first" mode. It still asks before running commands.
+- Tested on macOS. Linux and Docker projects are untested.
 - Comment sync was tested with a local Git server, not GitHub or GitLab.
 - Pages behind a company sign-in were tested only with a small sample site.
+- React prop previews need a development build. Without React DevTools installed, reload the page once after opening the editor.
 - Video and WebGL show a placeholder on pictures of deployed sites.
 
 ## How to Use

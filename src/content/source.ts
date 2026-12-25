@@ -41,9 +41,18 @@ async function astro(el: Element): Promise<Partial<Info> | null> {
 
 /** What to add to the component info, or null when there is nothing more to learn. */
 export async function resolveSource(el: Element, info: Info | undefined): Promise<Partial<Info> | null> {
-  if (info?.sourceFrame) {
-    const src = await resolveFrame(info.sourceFrame).catch(() => null);
-    return src ? { sourceFile: src.file, sourceLine: src.line, sourceFrame: undefined } : null;
+  if (info?.sourceFrame || info?.callSiteFrame) {
+    const map = (f: Info["sourceFrame"]) => (f ? resolveFrame(f).catch(() => null) : null);
+    const [src, call] = await Promise.all([map(info.sourceFrame), map(info.callSiteFrame)]);
+    if (!src && !call) return null;
+    const more: Partial<Info> = src ? { sourceFile: src.file, sourceLine: src.line, sourceFrame: undefined } : {};
+    const file = src?.file ?? info.sourceFile, line = src?.line ?? info.sourceLine;
+    const at = call ?? (info.callSiteLine ? { file: info.callSiteFile!, line: info.callSiteLine } : null);
+    if (at) {
+      const same = at.file === file && at.line === line;
+      Object.assign(more, { callSiteFile: same ? null : at.file, callSiteLine: same ? null : at.line, callSiteFrame: undefined });
+    }
+    return more;
   }
   return info?.framework ? null : astro(el).catch(() => null);
 }

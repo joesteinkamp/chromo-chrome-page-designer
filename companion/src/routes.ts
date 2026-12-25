@@ -1,6 +1,7 @@
 /** Page addresses from a project's route files, plus its sitemap. */
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
+import { readProjectConfig } from "./config.js";
 
 const EXT = /\.(tsx?|jsx?|mdx?|vue|svelte|astro|html)$/;
 const SKIP = new Set(["node_modules", ".git", "dist", "build", ".next", ".nuxt", ".svelte-kit", "coverage"]);
@@ -42,6 +43,7 @@ export async function projectRoutes(project: string, base?: string): Promise<str
     for (const dir of r.dirs) for (const f of await files(path.join(project, dir))) { const x = r.route(f); if (x !== null) found.add(x); }
   }
   if (!found.size && !pkg.name) for (const f of await files(project)) if (/\.html$/.test(f)) found.add(/(^|\/)index\.html$/.test(f) ? plain(f) : "/" + f);
+  for (const r of (await readProjectConfig(project)).config?.routes ?? []) found.add(r);
   if (base) {
     const xml = await fetch(new URL("/sitemap.xml", base), { signal: AbortSignal.timeout(2500), redirect: "error" }).then((r) => (r.ok ? r.text() : ""), () => "");
     for (const m of xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) { try { found.add(new URL(m[1]).pathname); } catch { /* not an address */ } }

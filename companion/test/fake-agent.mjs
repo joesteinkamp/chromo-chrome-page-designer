@@ -9,7 +9,7 @@ createInterface({ input: process.stdin }).on("line", async (l) => {
   const m = JSON.parse(l);
   if (!m.method) { wait.get(m.id)?.(m); return; }
   const ok = (result) => send({ id: m.id, result });
-  if (m.method === "initialize") ok({ protocolVersion: 1, agentCapabilities: { loadSession: true, mcpCapabilities: { http: true } } });
+  if (m.method === "initialize") ok({ protocolVersion: 1, agentCapabilities: { loadSession: true, promptCapabilities: { image: true }, mcpCapabilities: { http: true } } });
   else if (m.method === "session/new" || m.method === "session/load") {
     cwd = m.params.cwd;
     if (process.env.FAKE_LOG) appendFileSync(process.env.FAKE_LOG, JSON.stringify({ method: m.method, mcp: m.params.mcpServers, meta: m.params._meta }) + "\n");
@@ -19,7 +19,7 @@ createInterface({ input: process.stdin }).on("line", async (l) => {
   else if (m.method === "session/prompt") {
     cancelled = false;
     const text = m.params.prompt[0].text; said.push(text);
-    if (process.env.FAKE_LOG) appendFileSync(process.env.FAKE_LOG, JSON.stringify({ prompt: text }) + "\n");
+    if (process.env.FAKE_LOG) appendFileSync(process.env.FAKE_LOG, JSON.stringify({ prompt: text, images: m.params.prompt.filter((b) => b.type === "image").map(({ mimeType, data }) => ({ mimeType, data })) }) + "\n");
     if (/HANG/.test(text)) { while (!cancelled) await new Promise((r) => setTimeout(r, 20)); return ok({ stopReason: "cancelled" }); }
     const n = Number(text.match(/number (\d)/)?.[1] ?? 0);
     for (const [, a, b, f] of text.matchAll(/set (\S+) to (\S+) in (\S+)/g)) {

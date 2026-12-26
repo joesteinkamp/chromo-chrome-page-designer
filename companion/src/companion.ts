@@ -417,7 +417,7 @@ export class Companion {
         }
         await Promise.all(ready.map(async ({ i, w }) => {
           variants[i].workspace = w.id;
-          await this.variantTurn(set.id, variants[i], w, p.runs[i], p.permission, text(i));
+          await this.variantTurn(set.id, variants[i], w, p.runs[i], p.permission, text(i), p.images);
           if (variants[i].status !== "working") return;
           await this.startVariantServer(set.id, variants[i], w);
         }));
@@ -426,7 +426,7 @@ export class Companion {
         try {
           for (let i = 0; i < variants.length; i++) {
             if (!this.sets.has(id)) return;
-            if (!(await this.oneAtATime(set.id, variants[i], target, p.runs[i], p.permission, text(i)))) break;
+            if (!(await this.oneAtATime(set.id, variants[i], target, p.runs[i], p.permission, text(i), p.images))) break;
           }
         } finally { this.busy.delete(target.id); this.codeChanged(target, []); }
       }
@@ -435,13 +435,13 @@ export class Companion {
   }
   private async hasEnv(w: Workspace) { return w.kind !== "checkout" && (await this.ws.envFiles(w)).length > 0; }
 
-  private async variantTurn(setId: string, v: VariantInfo, w: Workspace, r: { agent: string; model?: string; effort?: string }, mode: SendParams["mode"], text: string): Promise<{ before: string; after: string } | null> {
+  private async variantTurn(setId: string, v: VariantInfo, w: Workspace, r: { agent: string; model?: string; effort?: string }, mode: SendParams["mode"], text: string, images?: SendParams["images"]): Promise<{ before: string; after: string } | null> {
     v.status = "working"; v.error = undefined;
     this.variantsChanged();
     const turn: Turn = { id: `${setId}-${v.id}`, prompt: text, agent: `${v.label} (${v.agent})`, text: "", tools: [], status: "running", files: [], workspace: w.id };
     this.sinks.set(turn.id, { turn });
     try {
-      const out = await this.runTurn({ ...r, mode, workspace: w, text, turn });
+      const out = await this.runTurn({ ...r, mode, workspace: w, text, images, turn });
       v.files = out.files;
       if (turn.status !== "done") throw new Error(turn.error ?? "Stopped.");
       if (!out.files.length) throw new Error("The agent did not change any files.");
@@ -470,12 +470,12 @@ export class Companion {
   }
 
   /** Make a variant in the shared copy, let the page be captured, then restore. */
-  private async oneAtATime(setId: string, v: VariantInfo, w: Workspace, r: { agent: string; model?: string; effort?: string }, mode: SendParams["mode"], text: string): Promise<boolean> {
+  private async oneAtATime(setId: string, v: VariantInfo, w: Workspace, r: { agent: string; model?: string; effort?: string }, mode: SendParams["mode"], text: string, images?: SendParams["images"]): Promise<boolean> {
     const set = this.sets.get(setId)!;
     const clean = await w.snapshots.take();
     const old = set.patches.get(v.id);
     if (old) { const a = await applyPatch(w.root, old); if (!a.ok) { v.status = "failed"; v.error = `You edited the same lines: ${a.conflicts.join(", ")}`; this.variantsChanged(); return false; } }
-    const out = await this.variantTurn(setId, v, w, r, mode, text);
+    const out = await this.variantTurn(setId, v, w, r, mode, text, images);
     if (out) {
       set.patches.set(v.id, await w.snapshots.patch(clean, out.after));
       const url = (this.servers.get(w.id)?.state.url ?? "") + set.route;

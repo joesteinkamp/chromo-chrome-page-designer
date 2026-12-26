@@ -107,7 +107,7 @@ If your repository's rules block the branch, the Comments tab says why. You can 
 - Tested with real edits: Claude Code, Codex and Antigravity 1.6.4. Cursor and Grok Build are built but not yet tested with a real edit.
 - Antigravity edits files without asking, so it has no "Ask first" mode. It still asks before running commands.
 - Tested on macOS, and on Ubuntu with Docker Compose. One-time setup does not support Windows.
-- Comment sync was tested with a local Git server, not GitHub or GitLab.
+- Comment sync was tested with GitHub, not GitLab.
 - Company sign-in was tested with a sample identity provider, not a real one such as Okta. Sign in to the app in a normal tab first.
 - React prop previews need a development build. Without React DevTools installed, reload the page once after opening the editor.
 - Video and WebGL show a placeholder on pictures of deployed sites.

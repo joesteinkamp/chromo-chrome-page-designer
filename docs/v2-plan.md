@@ -1,22 +1,22 @@
 # Page Designer v2 plan
 
-**Status:** Milestones 0–7 are built and merged (December 24, 2026). This plan was checked against the code on that date, and the gaps found were fixed. The open items need an account, a device or a person:
+**Status:** Milestones 0–7 are built and merged, and `chromo` 0.4.0 is on npm (December 25, 2026). This plan was checked against the code, and the gaps found were fixed. The open items need an account, a device or a person:
 
 - **Cursor and Grok Build** need an install and a sign-in. Their drivers are tested only against stand-ins for the real programs.
-- **Pushing `chromo/comments` to real GitHub and GitLab.** Tested with a local Git server, including one that refuses the push.
+- **Pushing `chromo/comments` to GitLab.** GitHub is tested for real, including several people sending at once. A server that refuses the push is tested locally.
 - **A real company sign-in** such as Okta. Tested with a sample identity provider on another site.
 - **How trackpad pan and zoom feel.** Frame times are measured (`e2e/canvas-scale.mjs`).
-- **Publishing `chromo` 0.4.0 to npm.** Until then the setup and connect prompts do not work for other people.
 
 **Tested since:** a Next.js 16 + React 19 + Tailwind v4 app end to end (`e2e/next-tailwind.mjs`); Ubuntu 24.04, with the companion's tests, nine browser tests and Btrfs clones; Docker Compose on a fixed port; and the setup prompt (Claude Code) and local MCP (Claude Code and Codex) with the real agents.
 
-**Found by that testing, now fixed:**
+**Found by testing and checking, now fixed:**
 
 - Sign-in pages that post themselves (SAML) broke canvas pictures. The canvas now waits to come back to the app, and never draws another site's page in its place.
 - A server that prints `0.0.0.0` was not recognized, and a site that was already running outside the project folder could not be used. Options now takes its address.
 - Variants never switched to one at a time when memory ran low.
 - Codex changed `package.json` and other files that run code without asking. They are now read-only to it until the user allows a change.
 - Codex can let its own reviewer agent approve requests, and does so by default for some accounts, which bypassed "Ask first". Requests now always go to the user.
+- **Build this** with several versions sent the design without its picture. Every agent now gets it.
 
 **Antigravity has no "Ask first" mode:** 1.6.4 edits workspace files with its own tools without asking, even in its "Ask before edits" mode, and even `package.json`. It still asks before commands. Chromo offers it only "Edit files freely" and "Full access", and flags sensitive files after the turn.
 

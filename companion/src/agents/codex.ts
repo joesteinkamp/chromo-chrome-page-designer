@@ -12,7 +12,7 @@ const POLICY: Record<PermissionMode, { approvalPolicy: string; sandbox: string }
   full: { approvalPolicy: "never", sandbox: "danger-full-access" },
 };
 
-const clientInfo = { name: "chromo", title: "Page Designer", version: "0.4.0" };
+const clientInfo = { name: "chromo", title: "Page Designer", version: "0.4.1" };
 
 /** The project is writable, except files that run code. Changing those needs the user's approval. */
 async function guarded(cwd: string) {

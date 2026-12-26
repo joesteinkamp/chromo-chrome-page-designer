@@ -6,7 +6,7 @@ import { run } from "../exec.js";
 import { JsonRpc } from "./jsonrpc.js";
 import { isSensitive, type AgentDriver, type AgentSession, type ModelInfo, type PermissionMode, type StartArgs } from "./types.js";
 
-const clientInfo = { name: "chromo", title: "Page Designer", version: "0.4.0" };
+const clientInfo = { name: "chromo", title: "Page Designer", version: "0.4.1" };
 const EDITS = new Set(["edit", "delete", "move"]);
 
 class AcpSession implements AgentSession {

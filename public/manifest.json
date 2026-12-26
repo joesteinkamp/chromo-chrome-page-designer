@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Chromo Design",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Visual webpage editor — edit any page like Figma",
   "permissions": ["activeTab", "storage", "scripting", "sidePanel", "tabs", "contextMenus", "webNavigation", "tabGroups", "alarms", "unlimitedStorage", "nativeMessaging"],
   "host_permissions": ["<all_urls>"],

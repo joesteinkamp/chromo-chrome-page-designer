@@ -318,14 +318,14 @@ function Composer({ c, target, seed, thread, running, onThread, onSetup, inplace
     if (!prompt) throw new Error("Write what you want changed.");
     if (!agent || !usable.includes(agent)) throw new Error("Set up an agent first.");
     // Read these first: starting moves the page to the working copy.
-    const context = await target.context(), images = count > 1 ? undefined : await target.images?.();
+    const context = await target.context(), shots = await target.images?.(), images = shots?.length ? shots : undefined;
     if (start) { setStarting(true); try { await start(); } finally { setStarting(false); } }
     if (count > 1) {
       const runs = [eff, ...others].slice(0, count);
       while (runs.length < count) runs.push(eff);
-      await rpc("variants.create", { prompt, route: target.route, context, mode: inplace || single ? "one-at-a-time" : "servers", runs, permission: useMode, canvas: target.canvas });
+      await rpc("variants.create", { prompt, route: target.route, context, mode: inplace || single ? "one-at-a-time" : "servers", runs, permission: useMode, canvas: target.canvas, images });
     } else {
-      const r = await rpc("chat.send", { thread: thread?.id, ...eff, mode: useMode, prompt, context, images: images?.length ? images : undefined });
+      const r = await rpc("chat.send", { thread: thread?.id, ...eff, mode: useMode, prompt, context, images });
       onThread(r.thread);
       if (fixing.current) await app("comments.fixing", { thread: fixing.current });
     }

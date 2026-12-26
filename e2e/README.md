@@ -15,6 +15,7 @@ node e2e/canvas-pages.mjs
 | `panel`, `comments` | Side panel, pins, Git and file sharing |
 | `canvas-pages`, `canvas-design`, `canvas-site`, `canvas-scale` | Canvas |
 | `canvas-variants servers`, `canvas-variants one-at-a-time` | Variants |
+| `variant-picture` | Every agent gets the design's picture when making several versions |
 | `one-time-setup [prompt]` | The setup prompt, then opening projects from the panel. `prompt` adds the project during setup |
 | `mcp` | An agent started elsewhere, through `chromo mcp` |
 | `sign-in` | Pages behind company sign-in on another site |

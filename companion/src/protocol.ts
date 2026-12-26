@@ -137,7 +137,7 @@ export interface Methods {
   "canvas.apply": { params: { file: string; ops: CanvasOp[] }; result: { doc: CanvasDoc; inverse: CanvasOp[] } };
   "canvas.saveImage": { params: { dataUrl: string }; result: { src: string } };
   "canvas.readImage": { params: { src: string }; result: { dataUrl: string } };
-  "variants.create": { params: { prompt: string; route: string; context?: PageContext; mode: "servers" | "one-at-a-time"; runs: Array<{ agent: string; model?: string; effort?: string }>; permission: PermissionMode; canvas?: string }; result: VariantSet };
+  "variants.create": { params: { prompt: string; route: string; context?: PageContext; mode: "servers" | "one-at-a-time"; runs: Array<{ agent: string; model?: string; effort?: string }>; permission: PermissionMode; canvas?: string; /** Sent to every agent */ images?: SendParams["images"] }; result: VariantSet };
   "variants.list": { params: {}; result: VariantSet[] };
   "variants.captured": { params: { set: string; variant: string }; result: {} };
   /** `from`: another variant whose code changes the agent should borrow from */

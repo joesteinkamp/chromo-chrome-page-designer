@@ -77,13 +77,16 @@ test("files that run code need confirmation, and paths cannot escape", async () 
   await c.close();
 });
 
+const pictures = async (log) => (await readFile(log, "utf8")).split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((l) => l.images?.length === 1 && l.images[0].mimeType === "image/png" && l.images[0].data === "UElD").length;
+
 test("variants with their own servers: keep one, leave nothing behind", async () => {
   const x = await setup(); const { c, css } = x; const a = await x.add("One");
   await c.call("workspace.start", { mode: "worktree" });
-  const set = await c.call("variants.create", { prompt: "set color:red to color:v$N in a.css", route: "/", mode: "servers", runs: [1, 2, 3].map(() => ({ agent: a.id })), permission: "acceptEdits" });
+  const set = await c.call("variants.create", { prompt: "set color:red to color:v$N in a.css", route: "/", mode: "servers", images: [{ mime: "image/png", base64: "UElD" }], runs: [1, 2, 3].map(() => ({ agent: a.id })), permission: "acceptEdits" });
   const v = await x.until(() => { const s = x.events.filter((e) => e.event === "variants").at(-1)?.data[0]; return s?.variants.every((k) => k.status === "ready" || k.status === "failed") && s; });
   assert.deepEqual(v.variants.map((k) => k.status), ["ready", "ready", "ready"], JSON.stringify(v));
   assert.match(await (await fetch(v.variants[1].url + "a.css")).text(), /v2/);
+  assert.equal(await pictures(x.log), 3, "every agent gets the picture");
   await c.call("variants.captured", { set: set.id, variant: "v2" });
   await assert.rejects(fetch(v.variants[1].url));
   // Combine ideas: the agent sees the other variant's changes, not its files.
@@ -106,13 +109,14 @@ test("one server: variants are captured in turn and the original is restored", a
   const x = await setup(); const { c, css } = x; const a = await x.add("One");
   await c.call("workspace.start", { mode: "inplace" });
   const seen = [];
-  const set = await c.call("variants.create", { prompt: "set color:red to color:v$N in a.css", route: "/", mode: "one-at-a-time", runs: [1, 2].map(() => ({ agent: a.id })), permission: "acceptEdits" });
+  const set = await c.call("variants.create", { prompt: "set color:red to color:v$N in a.css", route: "/", mode: "one-at-a-time", images: [{ mime: "image/png", base64: "UElD" }], runs: [1, 2].map(() => ({ agent: a.id })), permission: "acceptEdits" });
   for (const id of ["v1", "v2"]) {
     await x.until(() => x.events.find((e) => e.event === "variant-capture" && e.data.variant === id));
     seen.push((await css()).split("\n")[0]); await c.call("variants.captured", { set: set.id, variant: id });
   }
   await x.until(() => x.events.filter((e) => e.event === "variants").at(-1).data[0].variants.every((k) => k.status === "ready"));
   await new Promise((r) => setTimeout(r, 60));
+  assert.equal(await pictures(x.log), 2, "every agent gets the picture");
   assert.deepEqual(seen, ["color:v1", "color:v2"]); assert.match(await css(), /color:red/);
   await c.call("variants.show", { set: set.id, variant: "v1" }); assert.match(await css(), /v1/);
   await c.call("variants.show", { set: set.id, variant: "v2" }); assert.match(await css(), /v2/);

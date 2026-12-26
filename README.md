@@ -38,7 +38,7 @@ git push origin v0.2.1
 
 The `Release` GitHub Action builds `dist/`, zips it, and attaches the zip to a new GitHub Release. You can also trigger it manually from the Actions tab for an unreleased build artifact.
 
-To publish the `chromo` npm package, bump the version in `companion/package.json` on `master`, then run **Publish chromo to npm** from the Actions tab or with `gh workflow run publish-chromo.yml`. It needs no npm sign-in. npm must list `publish-chromo.yml` as a trusted publisher of the package, with `npm publish` allowed.
+To publish the `chromo` npm package, bump the version in `companion/package.json` on `master`, then run **Publish chromo to npm** from the Actions tab or with `gh workflow run publish-chromo.yml`. It needs no npm sign-in. npm must list `publish-chromo.yml` as a trusted publisher of the package, with `npm publish` allowed. Add it when a new version is ready, because npm drops it if nothing is published within 2 days.
 
 ### Development
 

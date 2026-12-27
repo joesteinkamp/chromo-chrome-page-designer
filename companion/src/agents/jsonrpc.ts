@@ -1,7 +1,7 @@
 /** JSON messages, one per line, over a child process. */
-import { spawn, type ChildProcess } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import { createInterface } from "node:readline";
-import { killTree } from "../exec.js";
+import { killTree, start } from "../exec.js";
 
 export class LineProcess {
   readonly child: ChildProcess;
@@ -10,7 +10,7 @@ export class LineProcess {
   private closers: Array<(e: Error) => void> = [];
 
   constructor(name: string, cmd: string, args: string[], cwd: string, env: Record<string, string | undefined> | undefined, onLine: (msg: any) => void) {
-    this.child = spawn(cmd, args, { cwd, env: { ...process.env, ...env } as NodeJS.ProcessEnv, stdio: ["pipe", "pipe", "pipe"], detached: true });
+    this.child = start(cmd, args, { cwd, env: { ...process.env, ...env } as NodeJS.ProcessEnv, stdio: ["pipe", "pipe", "pipe"], group: true });
     this.child.stdin!.on("error", () => {});
     this.child.stderr!.on("data", (d) => { this.err = (this.err + d).slice(-4000); });
     createInterface({ input: this.child.stdout! }).on("line", (line) => {

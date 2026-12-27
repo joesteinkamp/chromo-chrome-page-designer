@@ -4,10 +4,12 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { Companion } from "./companion.js";
 import { runMcp } from "./bridge.js";
+import { run, WINDOWS } from "./exec.js";
 import { handleMcp } from "./mcp.js";
 import { rememberProject } from "./projects.js";
 import { LoopbackServer, pairingToken } from "./server.js";
 import { removeSetup, setup } from "./setup.js";
+import { currentPath } from "./windows.js";
 
 const HELP = `chromo — connect Page Designer to this project
 
@@ -52,6 +54,7 @@ async function main() {
     mcp: (m) => handleMcp(m, companion.canvas, () => companion.currentSelection()),
     onPaired: () => { if (!paired) console.log("Connected to Page Designer."); paired = true; },
   });
+  if (WINDOWS && !managed) process.env.PATH = await currentPath(run);
   companion = await Companion.open(project, stateDir, (e) => server.broadcast(e), command);
   const port = await server.listen();
   companion.mcp = { url: `http://127.0.0.1:${port}/mcp`, token: server.mcpToken };

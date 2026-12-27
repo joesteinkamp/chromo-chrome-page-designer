@@ -102,7 +102,7 @@ export const groups: Array<{ title: string; pages: DocPage[] }> = [
   ] },
   { title: "Agents", pages: [
     { id: "projects", title: "Setup and projects", module: "agent", size: [380, 480], covers: ["Projects", "OtherAgents"], about: "Copy a prompt to set up this computer once, then open projects from here. Agents used elsewhere connect here too.", stories: [
-      s("looking", "Looking for projects"), s("first", "First time"), s("copied", "Prompt copied"), s("prompt", "Reading the prompt"), s("terminal", "Setting up by hand"), s("wrong-code", "Wrong pairing code"), s("outdated", "Helper needs an update"),
+      s("looking", "Looking for projects"), s("first", "First time"), s("copied", "Prompt copied"), s("prompt", "Reading the prompt"), s("windows", "Reading the prompt on Windows"), s("terminal", "Setting up by hand"), s("wrong-code", "Wrong pairing code"), s("outdated", "Helper needs an update"),
       s("none", "No projects"), s("list", "Projects"), s("opening", "Opening a project"), s("failed", "Project did not open"), s("other-agents", "Connecting other agents"), s("switching", "Switching project"), s("loading", "Loading project details"),
     ] },
     { id: "start", title: "Starting a session", module: "agent", size: [380, 540], covers: ["AgentPanel"], about: "The first prompt starts the site. Everything else is under Options.", stories: [s("git", "Git project"), s("consent", "First run, with every option"), s("project-config", "Commands from chromo.config.json"), s("config-error", "Config with a mistake"), s("running", "Site already running"), s("no-git", "Not a Git project"), s("starting", "Starting"), s("failed", "Did not start")] },
@@ -156,7 +156,7 @@ export const groups: Array<{ title: string; pages: DocPage[] }> = [
   ] },
   { title: "Other pages", pages: [
     { id: "popup", title: "Popup", module: "small", size: [320, 330], covers: ["Popup"], about: "Opens from the toolbar icon when the side panel is closed.", stories: [s("popup", "Popup")] },
-    { id: "options", title: "Options", module: "small", size: [640, 760], covers: ["Options", "OnlineRelay"], about: "The extension's settings page.", stories: [s("empty", "First time"), s("key", "Key shown"), s("saved", "Saved"), s("failed", "Did not save"), s("relay", "Online relay on")] },
+    { id: "options", title: "Options", module: "small", size: [640, 760], covers: ["Options", "OnlineRelay"], about: "The extension's settings page.", stories: [s("empty", "First time"), s("saved", "Saved"), s("failed", "Did not save"), s("relay", "Online relay on")] },
   ] },
 ];
 export const pages = groups.flatMap((g) => g.pages);

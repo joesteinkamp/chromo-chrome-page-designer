@@ -1,5 +1,7 @@
 # Page Designer — Chrome Extension Plan
 
+> The first version's plan, kept as a record. See docs/v2-plan.md for the current one.
+
 ## Context
 
 Build a Chrome extension that lets **non-technical designers** (familiar with Figma, not DevTools) visually edit any live webpage. The interaction model mirrors Figma's inspect panel — hover to highlight, click to select, see and edit properties in a clean side panel using visual controls (not raw CSS). All edits are tracked and exportable as structured changesets for developer handoff via Claude Code, Codex, or GitHub issues.

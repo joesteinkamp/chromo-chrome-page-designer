@@ -13,7 +13,8 @@ import { homedir, userInfo } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { listen } from "./bridge.js";
-import { run } from "./exec.js";
+import { run, WINDOWS } from "./exec.js";
+import { currentPath, powershell } from "./windows.js";
 import { findRunning } from "./running.js";
 import { forgetProject, isFolder, listProjects, rememberProject } from "./projects.js";
 import { pairingToken } from "./server.js";
@@ -36,6 +37,10 @@ async function state() {
 /** A system dialog. Null when cancelled. */
 async function pickFolder(): Promise<string | null> {
   if (process.env.CHROMO_TEST_PICK) return process.env.CHROMO_TEST_PICK;
+  if (WINDOWS) {
+    const script = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; $o=New-Object Windows.Forms.Form -Property @{TopMost=$true}; $d=New-Object Windows.Forms.FolderBrowserDialog; $d.Description='Choose your project folder'; if($d.ShowDialog($o) -eq 'OK'){[Console]::Write($d.SelectedPath)}";
+    return (await run(powershell(), ["-NoProfile", "-STA", "-Command", script], { show: true })).stdout.trim() || null;
+  }
   const tries: Array<[string, string[]]> = process.platform === "darwin"
     ? [["osascript", ["-e", "tell current application to activate", "-e", 'POSIX path of (choose folder with prompt "Choose your project folder")']]]
     : [["zenity", ["--file-selection", "--directory", "--title=Choose your project folder"]], ["kdialog", ["--getexistingdirectory", homedir()]]];
@@ -48,6 +53,7 @@ async function pickFolder(): Promise<string | null> {
 
 /** Browsers opened from the Dock do not have the PATH set in shell files. */
 async function shellPath(): Promise<string> {
+  if (WINDOWS) return currentPath(run);
   const mark = "__chromo__", shell = userInfo().shell || process.env.SHELL || "/bin/sh";
   const out = await new Promise<string>((resolve) => {
     let text = "";
@@ -67,8 +73,12 @@ async function start(project: string): Promise<void> {
   await mkdir(path.join(stateDir, "logs"), { recursive: true });
   const file = path.join(stateDir, "logs", `${path.basename(project).replace(/[^\w.-]/g, "_")}.log`);
   const log = await open(file, "w", 0o600);
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  // A copied process.env is case-sensitive, so drop Path before setting PATH.
+  for (const k of Object.keys(env)) if (/^path$/i.test(k)) delete env[k];
+  env.PATH = await shellPath();
   const child = spawn(process.execPath, [fileURLToPath(new URL("./cli.js", import.meta.url)), project, "--managed"], {
-    cwd: project, detached: true, stdio: ["ignore", log.fd, log.fd, "ipc"], env: { ...process.env, PATH: await shellPath() },
+    cwd: project, detached: true, windowsHide: true, stdio: ["ignore", log.fd, log.fd, "ipc"], env,
   });
   await log.close();
   await new Promise<void>((ok, no) => {

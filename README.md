@@ -17,7 +17,7 @@ To update: download the new zip, replace the folder contents, then click the ref
 
 ### Build from source
 
-Prerequisites: [Node.js](https://nodejs.org/) v18+, Google Chrome v120+.
+Prerequisites: [Node.js](https://nodejs.org/) v20+, Google Chrome v120+.
 
 ```bash
 git clone https://github.com/joesteinkamp/chromo-chrome-page-designer.git
@@ -30,15 +30,19 @@ Then load `dist/` as an unpacked extension (steps 3–4 above).
 
 ### Publishing a new release (maintainers)
 
+Bump the version in `public/manifest.json`, `companion/package.json` (plus `companion/package-lock.json` via `npm version <version> --no-git-tag-version`), and the `clientInfo.version` values in `companion/src/agents/acp.ts` and `companion/src/agents/codex.ts` together (a companion test checks they agree).
+
+Publish the `chromo` npm package **first**, because the setup prompt installs `chromo@latest`:
+
+1. After merging the version bump to `master`, run **Publish chromo to npm** from the Actions tab or with `gh workflow run publish-chromo.yml`. It needs no npm sign-in. npm must list `publish-chromo.yml` as a trusted publisher of the package, with `npm publish` allowed. Add it when a new version is ready, because npm drops it if nothing is published within 2 days.
+2. Once `npm view chromo version` shows the new version, push the matching tag:
+
 ```bash
-# bump public/manifest.json "version" to match
-git tag v0.2.1
-git push origin v0.2.1
+git tag v<version>
+git push origin v<version>
 ```
 
 The `Release` GitHub Action builds `dist/`, zips it, and attaches the zip to a new GitHub Release. You can also trigger it manually from the Actions tab for an unreleased build artifact.
-
-To publish the `chromo` npm package, bump the version in `companion/package.json` on `master`, then run **Publish chromo to npm** from the Actions tab or with `gh workflow run publish-chromo.yml`. It needs no npm sign-in. npm must list `publish-chromo.yml` as a trusted publisher of the package, with `npm publish` allowed. Add it when a new version is ready, because npm drops it if nothing is published within 2 days.
 
 ### Development
 
@@ -65,7 +69,7 @@ You need Node 20 or later and at least one agent installed and signed in: Claude
 
 To add more projects, open the project's menu and choose **Switch project**, then **Add a project**. The helper starts when you open a project. It stops with **Close project**, a few minutes after you quit the browser, or after 15 unused minutes with no session open. It keeps running while there are changes you have not kept.
 
-If you move the unpacked extension to another folder, its id changes, so run setup again. To undo setup, run `npx chromo setup --remove`. To run the command yourself, open **Do it yourself in a terminal** in the panel. On Windows, run `npx chromo` in your project folder and paste the code it prints.
+If you move the unpacked extension to another folder, its id changes, so run setup again. To undo setup, run `npx chromo setup --remove`. To run the command yourself, open **Do it yourself in a terminal** in the panel. It works on macOS, Linux and Windows. On Windows, run it in PowerShell, not in WSL.
 
 ### 2. Ask for a change
 
@@ -106,7 +110,7 @@ If your repository's rules block the branch, the Comments tab says why. You can 
 
 - Tested with real edits: Claude Code, Codex and Antigravity 1.6.4. Cursor and Grok Build are built but not yet tested with a real edit.
 - Antigravity edits files without asking, so it has no "Ask first" mode. It still asks before running commands.
-- Tested on macOS, and on Ubuntu with Docker Compose. One-time setup does not support Windows.
+- Tested on macOS, and on Ubuntu with Docker Compose. On Windows, the helper is tested automatically but not yet with a live browser and real agents. A site that is already running is not found by itself there, so enter its address under **Options**. Commands you type run in Command Prompt, so write `set "PORT={port}" && npm run dev`, not `PORT={port} npm run dev`.
 - Comment sync was tested with GitHub, not GitLab.
 - Company sign-in was tested with a sample identity provider, not a real one such as Okta. Sign in to the app in a normal tab first.
 - React prop previews need a development build. Without React DevTools installed, reload the page once after opening the editor.
@@ -153,13 +157,6 @@ If your repository's rules block the branch, the Comments tab says why. You can 
 
 All changes apply instantly to the page.
 
-### AI Editing
-
-1. Select an element and switch to the **AI** tab
-2. Describe what you want to change in natural language (e.g., "make this red and bigger", "add a subtle shadow")
-3. Click **Apply** — the AI generates and applies CSS changes
-4. Requires an API key configured in Settings (Claude or OpenAI)
-
 ### Change Tracking & Export
 
 The **Changes** tab records every edit made during a session:
@@ -183,6 +180,12 @@ Agents you run elsewhere, such as in a terminal or an editor, can see what you s
 
    ```bash
    claude mcp add --scope user page-designer -- "$HOME/.chromo/chromo" mcp
+   ```
+
+   On Windows:
+
+   ```powershell
+   claude mcp add --scope user page-designer -- node "C:\Users\you\.chromo\app\dist\cli.js" mcp
    ```
 
 There is nothing to switch on. It works while the side panel or the canvas is open. It runs on your computer and opens no network port. Your agent still sends what it reads to its own service.
@@ -262,13 +265,6 @@ src/
 ├── popup/           # Extension popup (opens side panel)
 └── options/         # Settings page
 ```
-
-### AI Setup
-
-1. Click the extension icon → **Open Designer Panel**
-2. Right-click the extension icon → **Options** (or go to `chrome://extensions` → Page Designer → Details → Extension options)
-3. Enter your API key (Claude or OpenAI)
-4. Select a model and click **Save**
 
 ## JSON Changeset Format
 

@@ -48,7 +48,7 @@ export default {
     <State name="Password" width={260}><Hold start="not-a-real-code">{(v, set) => <TextInput size="sm" type="password" label="Pairing code" value={v} onChange={set} />}</Hold></State>
     <State name="Error" width={260}><TextInput size="sm" label="Pairing code" value="1234" status={error} onChange={nop} /></State>
     <State name="Disabled" width={260}><TextInput size="sm" label="Path" value="/pricing" isDisabled onChange={nop} /></State>
-    <State name="Medium" note="Used in options" width={260}><Hold start="">{(v, set) => <TextInput label="Anthropic API Key" placeholder="sk-ant-..." value={v} onChange={set} />}</Hold></State>
+    <State name="Medium" width={260}><Hold start="">{(v, set) => <TextInput label="Project name" placeholder="My site" value={v} onChange={set} />}</Hold></State>
   </>,
   "text-area": () => <>
     <State name="Empty" width={300}><Hold start="">{(v, set) => <TextArea size="sm" label="Prompt" isLabelHidden rows={3} placeholder="What should change?" value={v} onChange={set} />}</Hold></State>

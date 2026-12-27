@@ -434,13 +434,6 @@ export function setTokenOverride(name: string, value: string | null): void {
   styleEl.textContent = `:root {\n${decls}\n}`;
 }
 
-/** Current effective value of a token: live override, else computed on :root */
-export function getTokenValue(name: string): string {
-  const override = tokenOverrides.get(name);
-  if (override !== undefined) return override;
-  return window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-}
-
 function looksLikeColor(value: string): boolean {
   return /^(#[0-9a-f]{3,8}$|(rgba?|hsla?|oklch|oklab|lab|lch|color)\()/i.test(value) || value === "transparent";
 }

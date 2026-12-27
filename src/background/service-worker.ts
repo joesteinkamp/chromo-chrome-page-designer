@@ -1,13 +1,12 @@
 /**
  * Background service worker.
  * Relays messages between content script and side panel.
- * Handles AI API calls, storage, and screenshots.
+ * Handles storage and screenshots.
  */
 
 import type { Message } from "../shared/messages";
 import { saveEdits, loadEdits, hasSavedEdits } from "./storage";
 import { captureScreenshot } from "./screenshot";
-import { runDesignCritique, runNLEdit } from "./ai-service";
 import {
   initRelay,
   stopRelay,
@@ -63,11 +62,6 @@ chrome.runtime.onMessage.addListener(
     }
 
     switch (message.type) {
-      // --- Navigation ---
-      case "OPEN_OPTIONS_PAGE":
-        chrome.runtime.openOptionsPage();
-        break;
-
       // --- Lifecycle ---
       case "OPEN_SIDE_PANEL":
         chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
@@ -149,17 +143,8 @@ chrome.runtime.onMessage.addListener(
         break;
 
       // Design tokens are page-level: always target the TOP frame explicitly.
-      // Routing via activeFrameIds would edit an iframe's :root, and omitting
-      // frameId broadcasts to every frame (duplicate change records).
-      case "APPLY_TOKEN":
-        getActiveTabId().then((tabId) => {
-          if (!tabId) return;
-          chrome.tabs.sendMessage(tabId, message, { frameId: 0 }, () => {
-            void chrome.runtime.lastError;
-          });
-        });
-        break;
-
+      // Routing via activeFrameIds would read an iframe's :root, and omitting
+      // frameId broadcasts to every frame.
       case "GET_PAGE_TOKENS":
         getActiveTabId().then((tabId) => {
           if (!tabId) {
@@ -196,7 +181,6 @@ chrome.runtime.onMessage.addListener(
         return true;
 
       case "GET_CHANGES":
-      case "GET_SELECTED_RECT":
         forwardToContentScript(message, sendResponse);
         return true;
 
@@ -348,39 +332,6 @@ chrome.runtime.onMessage.addListener(
       case "RELAY_GET_STATE":
         forwardToContentScript({ type: "GET_CHANGES" } as Message, sendResponse);
         return true;
-
-      // --- AI features ---
-      case "AI_CRITIQUE_REQUEST":
-        runDesignCritique(message.apiKey, message.pageUrl, message.screenshotDataUrl, message.provider)
-          .then((suggestions) => {
-            chrome.runtime.sendMessage({
-              type: "AI_CRITIQUE_RESPONSE",
-              suggestions,
-            } satisfies Message).catch(() => {});
-          })
-          .catch((err) => {
-            chrome.runtime.sendMessage({
-              type: "AI_ERROR",
-              error: err.message || "Design critique failed",
-            } satisfies Message).catch(() => {});
-          });
-        break;
-
-      case "AI_NL_EDIT_REQUEST":
-        runNLEdit(message.apiKey, message.instruction, message.selector, message.computedStyles, message.provider, message.screenshotDataUrl)
-          .then((changes) => {
-            chrome.runtime.sendMessage({
-              type: "AI_NL_EDIT_RESPONSE",
-              changes,
-            } satisfies Message).catch(() => {});
-          })
-          .catch((err) => {
-            chrome.runtime.sendMessage({
-              type: "AI_ERROR",
-              error: err.message || "Natural language edit failed",
-            } satisfies Message).catch(() => {});
-          });
-        break;
 
       // --- Viewport presets ---
       case "VIEWPORT_RESIZE":
@@ -699,6 +650,8 @@ chrome.sidePanel
 
 // Context menu — "Design this Page"
 chrome.runtime.onInstalled.addListener(() => {
+  // Keys saved for the AI tab, which is gone. Nothing reads them now.
+  chrome.storage.sync.remove(["anthropicApiKey", "openaiApiKey", "geminiApiKey", "aiProvider"]).catch(() => {});
   chrome.contextMenus.create({
     id: "design-this-page",
     title: "Design this Page",

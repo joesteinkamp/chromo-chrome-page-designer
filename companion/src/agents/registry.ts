@@ -1,8 +1,9 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { spawn, type ChildProcess } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { killTree, run, which } from "../exec.js";
+import { killTree, run, start, which, WINDOWS } from "../exec.js";
+import { currentPath } from "../windows.js";
 import type { AgentInfo } from "../protocol.js";
 import { claude } from "./claude.js";
 import { codex } from "./codex.js";
@@ -57,6 +58,7 @@ export class Agents {
   }
 
   async list(refresh = false): Promise<AgentInfo[]> {
+    if (refresh && WINDOWS) process.env.PATH = await currentPath(run);
     const agents = await this.all();
     return Promise.all(agents.map(async (a) => {
       const hit = this.cache.get(a.id);
@@ -69,7 +71,7 @@ export class Agents {
 
   private async probe(a: Agent): Promise<AgentInfo> {
     const d = a.driver;
-    const install = process.platform === "darwin" ? d.install.mac : d.install.linux;
+    const install = installFor(d);
     const info: AgentInfo = {
       id: a.id, kind: d.kind, name: a.name, state: "not-installed", modes: d.modes, models: [], docs: d.install.docs, custom: a.custom,
       minVersion: d.minVersion === "0" ? undefined : d.minVersion, installCommand: install && show(install),
@@ -90,7 +92,7 @@ export class Agents {
   async setup(id: string, action: "install" | "login" | "update"): Promise<{ ok: boolean; output: string }> {
     const a = await this.get(id);
     let argv: string[] | undefined;
-    if (action === "install") argv = process.platform === "darwin" ? a.driver.install.mac : a.driver.install.linux;
+    if (action === "install") argv = installFor(a.driver);
     else {
       const bin = await this.bin(a);
       const args = action === "login" ? a.driver.login : a.driver.update;
@@ -100,11 +102,11 @@ export class Agents {
     this.cancelSetup(id);
     if (a.driver.accountEnv && a.env[a.driver.accountEnv]) await mkdir(a.env[a.driver.accountEnv], { recursive: true });
     return new Promise((resolve) => {
-      const p = spawn(argv[0], argv.slice(1), { env: { ...process.env, ...a.env }, stdio: ["ignore", "pipe", "pipe"], detached: true });
+      const p = start(argv[0], argv.slice(1), { env: { ...process.env, ...a.env }, stdio: ["ignore", "pipe", "pipe"], group: true });
       this.setups.set(id, p);
       let output = "";
       const read = (d: Buffer) => { const t = d.toString().replace(/\u001b\[[0-9;?]*[A-Za-z]/g, ""); output = (output + t).slice(-8000); this.onOutput(id, t); };
-      p.stdout.on("data", read); p.stderr.on("data", read);
+      p.stdout!.on("data", read); p.stderr!.on("data", read);
       p.on("error", (e) => { output += e.message; });
       p.on("close", (code) => {
         if (this.setups.get(id) === p) this.setups.delete(id);
@@ -134,7 +136,8 @@ export class Agents {
   close() { for (const p of this.setups.values()) killTree(p.pid); }
 }
 
-const show = (argv: string[]) => (argv[0] === "/bin/sh" ? argv[2] : argv.join(" "));
+const installFor = (d: AgentDriver, p = process.platform) => p === "darwin" ? d.install.mac : p === "win32" ? d.install.windows : d.install.linux;
+const show = (argv: string[]) => (argv[0] === "/bin/sh" ? argv[2] : argv[0] === "powershell" ? argv[argv.length - 1] : argv.join(" "));
 
 export function compare(a: string, b: string): number {
   const x = a.split(".").map(Number), y = b.split(".").map(Number);

@@ -1,10 +1,10 @@
 /** Finds, starts, watches and stops the project's local web server. */
-import { spawn, type ChildProcess } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import { access, readFile } from "node:fs/promises";
 import { createServer, connect } from "node:net";
 import path from "node:path";
 import type { Server } from "node:http";
-import { killTree, run } from "./exec.js";
+import { killTree, run, start, startShell } from "./exec.js";
 import { serveFolder } from "./static-server.js";
 
 const exists = (p: string) => access(p).then(() => true, () => false);
@@ -95,11 +95,11 @@ export class DevServer {
     let child: ChildProcess;
     if (typeof command === "string") {
       // The user typed this command, so it runs the way it would in a terminal.
-      child = spawn("/bin/sh", ["-c", command.replaceAll("{port}", String(port))], { cwd: this.cwd, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+      child = startShell(command.replaceAll("{port}", String(port)), { cwd: this.cwd, env, group: true, stdio: ["ignore", "pipe", "pipe"] });
     } else {
       const args = [...command.args];
       if (command.acceptsPort) args.push(...(command.cmd === "npm" ? ["--"] : []), "--port", String(port));
-      child = spawn(command.cmd, args, { cwd: this.cwd, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+      child = start(command.cmd, args, { cwd: this.cwd, env, group: true, own: true, stdio: ["ignore", "pipe", "pipe"] });
     }
     this.child = child;
     this.set({ status: "starting", owned: true, url: undefined, error: undefined });
@@ -155,6 +155,7 @@ export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 /** Servers already running from inside the project folder. */
 export async function findRunning(project: string): Promise<string[]> {
+  // Windows does not say which folder a server runs in. People enter its address instead.
   if (process.platform === "win32") return [];
   try {
     const out = (await run("lsof", ["-nP", "-iTCP", "-sTCP:LISTEN", "-F", "pn"], { timeout: 6000, ok: [1] })).stdout;

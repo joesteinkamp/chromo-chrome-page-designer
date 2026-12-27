@@ -39,7 +39,7 @@ import {
   resolveTargetAt,
   selectMultipleDirectly,
 } from "./element-picker";
-import { extractElementData, extractMergedElementData, applyStyleToElement, findMatchingElements, removeAutoLayout, collectPageTokens, setTokenOverride, getTokenValue, rememberInline } from "./style-bridge";
+import { extractElementData, extractMergedElementData, applyStyleToElement, findMatchingElements, removeAutoLayout, collectPageTokens, rememberInline } from "./style-bridge";
 import { applyComponentProp, extractComponentInfo } from "./framework-detect";
 import { startInlineEdit, stopInlineEdit, isEditing } from "./inline-edit";
 import { initDragDrop, isDragActive, cancelDrag } from "./drag-drop";
@@ -76,7 +76,6 @@ import {
   recordDeleteChange,
   recordHideChange,
   recordPropChange,
-  recordTokenChange,
   startBatch,
   endBatch,
   recordCommentChange,
@@ -410,39 +409,12 @@ chrome.runtime.onMessage.addListener(
         break;
       }
 
-      case "GET_SELECTED_RECT": {
-        const rectEl = getSelectedElement();
-        const r = rectEl?.getBoundingClientRect();
-        sendResponse({
-          type: "SELECTED_RECT_RESPONSE",
-          rect: r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null,
-        } satisfies Message);
-        return true;
-      }
-
       case "GET_PAGE_TOKENS":
         sendResponse({
           type: "PAGE_TOKENS_RESPONSE",
           tokens: collectPageTokens(),
         } satisfies Message);
         return true;
-
-      case "APPLY_TOKEN": {
-        const from = getTokenValue(message.name);
-        setTokenOverride(message.name, message.value);
-        if (from !== message.value) {
-          recordTokenChange(message.name, from, message.value);
-        }
-        // Token edits can restyle the selected element — refresh the inspector
-        const tokenSel = getSelectedElement();
-        if (tokenSel) {
-          requestAnimationFrame(() => {
-            refreshSelection();
-            sendElementData(tokenSel);
-          });
-        }
-        break;
-      }
 
       case "GET_CHANGES":
         sendResponse({

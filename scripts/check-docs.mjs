@@ -23,7 +23,6 @@ for (const m of readFileSync(`${root}src/ds/index.ts`, "utf8").matchAll(/^export
 for (const d of ["panel", "panel/controls", "panel/sections", "panel/components", "agent", "canvas", "popup", "options"]) for (const f of readdirSync(`${root}src/${d}`).filter((x) => x.endsWith(".tsx") && x !== "index.tsx"))
   for (const m of readFileSync(`${root}src/${d}/${f}`, "utf8").matchAll(/^export (?:default )?(?:const|function|class) ([A-Z][a-z]\w*)/gm)) exported.add(m[1]);
 exported.delete("DesignSystem"); // Wraps every story
-for (const x of ["AITab", "TokensTab"]) exported.delete(x); // Not used by the extension
 for (const n of exported) if (!covered.has(n)) fail(`${n} has no page`);
 for (const n of covered) if (!exported.has(n)) fail(`${n} is listed, but nothing exports it`);
 

@@ -6,6 +6,7 @@
 import { readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { WINDOWS } from "./exec.js";
 
 export interface SourceMap {
   sources?: string[];
@@ -70,6 +71,24 @@ function decodeVlq(s: string): number[] {
     }
   }
   return out;
+}
+
+/** Strip the leading slash Vite adds before Windows drive letters in `/@fs/C:/...`. */
+export const fsPath = (p: string, windows = WINDOWS) => { const f = p.slice(4); return windows && /^\/[a-z]:\//i.test(f) ? f.slice(1) : f; };
+
+/** Make a source hint inside one of `roots` relative, so agents stay in their own copy. */
+export function relativeHint(hint: string, roots: string[], windows = WINDOWS): string {
+  if (!windows) {
+    const root = roots.map((d) => d + path.sep).find((d) => hint.startsWith(d));
+    return root ? hint.slice(root.length) : hint;
+  }
+  const norm = (s: string) => s.replace(/\\/g, "/");
+  const h = norm(hint), hl = h.toLowerCase();
+  for (const r of roots) {
+    const prefix = norm(r).replace(/\/+$/, "") + "/";
+    if (hl.startsWith(prefix.toLowerCase())) return h.slice(prefix.length);
+  }
+  return hint;
 }
 
 /** Built output or a bundler's own address: no use as a place to edit. */
@@ -151,7 +170,7 @@ export async function resolveLocalFrame(workspaceRoot: string, frame: Frame): Pr
 
     if (/^https?:/.test(url)) {
       const pathname = decode(new URL(url).pathname);
-      const tries = pathname.startsWith("/@fs/") ? [pathname.slice(4)]
+      const tries = pathname.startsWith("/@fs/") ? [fsPath(pathname)]
         : pathname.startsWith("/_next/") ? [".next", ".next/dev"].map((d) => path.join(root, d, pathname.slice(7)))
           : ["", "dist", "build", "public"].map((d) => path.join(root, d, pathname));
       for (const t of tries) {

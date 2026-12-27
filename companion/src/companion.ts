@@ -16,7 +16,8 @@ import type {
   Applied, CompanionEvent, Method, Methods, PageContext, ProjectInfo, SendParams, Thread, Turn, TurnFile, VariantInfo, VariantSet,
 } from "./protocol.js";
 import { DevServer, detectCommand, findRunning, hasHotReload, STATIC, type DevCommand } from "./servers.js";
-import { isBadSourceHint, resolveLocalFrame, type Frame } from "./sourcemap.js";
+import { isBadSourceHint, relativeHint, resolveLocalFrame, type Frame } from "./sourcemap.js";
+import { WINDOWS } from "./exec.js";
 import { applyPatch, type FileChange } from "./snapshots.js";
 import { Workspaces, type Workspace } from "./workspaces.js";
 
@@ -337,10 +338,10 @@ export class Companion {
     const { sourceFrame, callSiteFrame, ...rest } = ctx;
     // A path on this disk is made relative, so a path into the checkout does
     // not send an agent working in the separate copy over to the user's files.
-    const roots = [cwd, ...this.ws.list().map((w) => w.cwd)].map((d) => d + path.sep);
-    const relative = (hint: string) => { const root = roots.find((d) => hint.startsWith(d)); return root ? hint.slice(root.length) : hint; };
+    const roots = [cwd, ...this.ws.list().map((w) => w.cwd)];
     const place = async (hint: string | undefined, frame: Frame | undefined) => {
-      const good = hint && !isBadSourceHint(hint) ? relative(hint) : undefined;
+      const check = hint && WINDOWS ? hint.replace(/\\/g, "/") : hint;
+      const good = check && !isBadSourceHint(check) ? relativeHint(hint!, roots) : undefined;
       const found = frame ? await resolveLocalFrame(cwd, frame) : null;
       if (!found) return good;
       return found.line ? `${found.file}:${found.line}` : good ?? found.file;

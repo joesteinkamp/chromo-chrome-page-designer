@@ -109,7 +109,7 @@ class ClaudeSession implements AgentSession {
 function describe(name: string, input: any): string {
   const file = input?.file_path ?? input?.path ?? input?.notebook_path;
   if (name === "Bash") return `Run ${input?.description || input?.command || "a command"}`;
-  if (file) return `${name === "Read" ? "Read" : name === "Write" ? "Write" : "Edit"} ${String(file).split("/").slice(-2).join("/")}`;
+  if (file) return `${name === "Read" ? "Read" : name === "Write" ? "Write" : "Edit"} ${String(file).split(/[\\/]/).slice(-2).join("/")}`;
   if (name.startsWith("mcp__chromo__")) return name.slice(13).replace(/_/g, " ");
   return input?.pattern ? `${name} ${input.pattern}` : name;
 }
@@ -117,7 +117,7 @@ function describe(name: string, input: any): string {
 export const claude: AgentDriver = {
   kind: "claude", name: "Claude Code", command: "claude", minVersion: "2.0.0",
   modes: ["supervised", "acceptEdits", "auto", "full"],
-  install: { mac: ["/bin/sh", "-c", "curl -fsSL https://claude.ai/install.sh | bash"], linux: ["/bin/sh", "-c", "curl -fsSL https://claude.ai/install.sh | bash"], docs: "https://code.claude.com/docs/en/setup" },
+  install: { mac: ["/bin/sh", "-c", "curl -fsSL https://claude.ai/install.sh | bash"], linux: ["/bin/sh", "-c", "curl -fsSL https://claude.ai/install.sh | bash"], windows: ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "irm https://claude.ai/install.ps1 | iex"], docs: "https://code.claude.com/docs/en/setup" },
   login: ["auth", "login"], update: ["update"], accountEnv: "CLAUDE_CONFIG_DIR",
   async signedIn(bin, env) {
     if (env?.ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY) return true;

@@ -6,7 +6,7 @@
 import { mkdir, writeFile, access } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { run, ExecError } from "./exec.js";
+import { run, ExecError, NO_HOOKS, WINDOWS } from "./exec.js";
 
 /** Files servers generate that belong in no one's diff. */
 const GENERATED = ["next-env.d.ts", "*.tsbuildinfo", ".next", ".nuxt", ".svelte-kit", ".turbo", ".astro", ".vite", ".DS_Store"];
@@ -26,7 +26,8 @@ export class Snapshots {
     // core.hooksPath and filters are pinned so project config cannot run code here.
     return run("git", [
       `--git-dir=${this.gitDir}`, `--work-tree=${this.root}`,
-      "-c", "core.hooksPath=/dev/null", "-c", "core.autocrlf=false", "-c", "core.quotepath=false", "-c", "gc.auto=0", "-c", "core.fsmonitor=false",
+      "-c", NO_HOOKS, "-c", "core.autocrlf=false", "-c", "core.quotepath=false", "-c", "gc.auto=0", "-c", "core.fsmonitor=false",
+      ...(WINDOWS ? ["-c", "core.longpaths=true"] : []),
       ...args,
     ], { cwd: this.root, env: { GIT_INDEX_FILE: undefined, GIT_DIR: undefined, GIT_WORK_TREE: undefined }, ...opts });
   }
@@ -92,7 +93,7 @@ export async function applyPatch(root: string, patch: string, reverse = false): 
   // GIT_CEILING_DIRECTORIES makes git treat `root` as a plain folder, so paths
   // stay relative to it even inside a larger repository.
   const env = { GIT_DIR: undefined, GIT_WORK_TREE: undefined, GIT_INDEX_FILE: undefined, GIT_CEILING_DIRECTORIES: path.dirname(root) };
-  const args = ["-c", "core.hooksPath=/dev/null", "-c", "core.autocrlf=false", "apply", "--whitespace=nowarn", "-p1", ...(reverse ? ["-R"] : [])];
+  const args = ["-c", NO_HOOKS, "-c", "core.autocrlf=false", ...(WINDOWS ? ["-c", "core.longpaths=true"] : []), "apply", "--whitespace=nowarn", "-p1", ...(reverse ? ["-R"] : [])];
   try {
     await run("git", [...args, "--check", "-"], { cwd: root, env, input: patch });
   } catch (e) {

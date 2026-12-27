@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { app, type CompanionStatus, type HelperState } from "../shared/app";
 import { Button, Collapsible, Heading, Link, Notice, Spinner, TextInput } from "../ds";
 import { OtherAgents } from "./OtherAgents";
-import { setupCommand, setupPrompt } from "./setup-prompt";
+import { onWindows, setupCommand, setupPrompt } from "./setup-prompt";
 import { useAction } from "./store";
 
 /** Choose a project to work on, or set up this computer the first time. */
@@ -44,31 +44,28 @@ export function Projects({ status, onBack }: { status: CompanionStatus; onBack?:
   );
 }
 
-const windows = /Win/.test(navigator.platform);
-
 function SetUp({ old, status, onBack }: { old: boolean; status: CompanionStatus; onBack?: () => void }) {
   const [copied, setCopied] = useState(false);
   const [code, setCode] = useState("");
   const [run, busy, error] = useAction();
   const [copy, , copyError] = useAction();
   const wrong = status.state === "wrong-code";
-  const prompt = setupPrompt(chrome.runtime.id, old);
+  const windows = onWindows();
+  const prompt = setupPrompt(chrome.runtime.id, old, windows);
   return (
     <div className="ag-pad ag-stack">
       <div className="ag-row"><Heading level={2} className="ag-grow">{old ? "Update needed" : "Let agents edit your site"}</Heading>{onBack && <Button size="sm" variant="ghost" label="Back" onClick={onBack} />}</div>
-      {windows ? <p>Point at your page, say what to change, and an agent changes the real code. Start it from your project folder with the steps below.</p> : <>
-        <p>{old ? "Page Designer has a new version. Paste this prompt into your coding agent and it updates the rest." : "Point at your page, say what to change, and an agent changes the real code. To set it up, paste this prompt into the coding agent you already use, such as Claude Code or Codex."}</p>
-        <Button variant="primary" label={copied ? "Copy again" : "Copy prompt"} onClick={() => copy(async () => { await navigator.clipboard.writeText(prompt).catch(() => { throw new Error("The prompt could not be copied. Open See the prompt and copy it from there."); }); setCopied(true); })} />
-        {copyError && <Notice tone="error">{copyError}</Notice>}
-        {copied ? <div role="status" className="ag-stack"><p><b>Copied.</b> Paste it into your agent, best in your website's folder.</p><div className="ag-row ag-dim"><Spinner size="sm" aria-label="Waiting" />Waiting for your agent to finish…</div></div>
-          : !old && <p className="ag-dim">You do this once. If you only leave comments, you can skip it.</p>}
-        <Collapsible defaultIsOpen={false} trigger="See the prompt"><pre className="ag-pre">{prompt}</pre></Collapsible>
-      </>}
-      <Collapsible key={String(wrong)} defaultIsOpen={wrong || windows} trigger={windows ? "Start from a terminal" : "Do it yourself in a terminal"}>
+      <p>{old ? "Page Designer has a new version. Paste this prompt into your coding agent and it updates the rest." : "Point at your page, say what to change, and an agent changes the real code. To set it up, paste this prompt into the coding agent you already use, such as Claude Code or Codex."}</p>
+      <Button variant="primary" label={copied ? "Copy again" : "Copy prompt"} onClick={() => copy(async () => { await navigator.clipboard.writeText(prompt).catch(() => { throw new Error("The prompt could not be copied. Open See the prompt and copy it from there."); }); setCopied(true); })} />
+      {copyError && <Notice tone="error">{copyError}</Notice>}
+      {copied ? <div role="status" className="ag-stack"><p><b>Copied.</b> Paste it into your agent, best in your website's folder.</p><div className="ag-row ag-dim"><Spinner size="sm" aria-label="Waiting" />Waiting for your agent to finish…</div></div>
+        : !old && <p className="ag-dim">You do this once. If you only leave comments, you can skip it.</p>}
+      <Collapsible defaultIsOpen={false} trigger="See the prompt"><pre className="ag-pre">{prompt}</pre></Collapsible>
+      <Collapsible key={String(wrong)} defaultIsOpen={wrong} trigger="Do it yourself in a terminal">
         <div className="ag-stack">
-          {!windows && <div>Set up once, with <Link href="https://nodejs.org" target="_blank" rel="noreferrer">Node.js</Link> 20 or later:<pre className="ag-pre">{setupCommand(chrome.runtime.id)}</pre></div>}
+          <div>Set up once, with <Link href="https://nodejs.org" target="_blank" rel="noreferrer">Node.js</Link> 20 or later:<pre className="ag-pre">{setupCommand(chrome.runtime.id, windows)}</pre></div>
           <form className="ag-stack" onSubmit={(e) => { e.preventDefault(); void run(() => app("companion.pair", { code })); }}>
-            <p>{windows ? "Run" : "Or skip setup and run"} <code>npx chromo</code> in your project folder each time. {status.state === "searching" ? "This connects by itself." : "Paste the code it prints."}</p>
+            <p>Or skip setup and run <code>npx chromo</code> in your project folder each time. {status.state === "searching" ? "This connects by itself." : "Paste the code it prints."}</p>
             <TextInput size="sm" label="Pairing code" isLabelHidden type="password" autoComplete="off" placeholder="Pairing code" value={code} onChange={setCode} />
             <Button type="submit" size="sm" label={busy ? "Connecting…" : "Connect"} isDisabled={busy || !code.trim()} />
             {(error || wrong) && <Notice tone="error">{error || "That code does not match. Copy it again from the terminal where npx chromo is running."}</Notice>}

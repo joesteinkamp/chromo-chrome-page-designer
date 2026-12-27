@@ -1,0 +1,21 @@
+name: Windows
+# The companion's other tests need a POSIX shell. These cover what Windows does differently.
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  companion:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix: { node: [20, 24] }
+    defaults: { run: { working-directory: companion } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: "${{ matrix.node }}" }
+      - run: npm ci
+      - run: npm run build
+      - run: node --test --test-force-exit --test-timeout=60000 test/windows.test.mjs

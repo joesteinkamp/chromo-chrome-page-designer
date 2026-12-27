@@ -2,12 +2,16 @@
 import { readFile, writeFile, mkdir, realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { run } from "../exec.js";
+import { run, WINDOWS } from "../exec.js";
 import { JsonRpc } from "./jsonrpc.js";
 import { isSensitive, type AgentDriver, type AgentSession, type ModelInfo, type PermissionMode, type StartArgs } from "./types.js";
 
 const clientInfo = { name: "chromo", title: "Page Designer", version: "0.4.1" };
 const EDITS = new Set(["edit", "delete", "move"]);
+const ps = (script: string) => ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script];
+/** Stays in the project and touches nothing that runs code. On Windows, another drive gives a full path. */
+export const safeEdit = (rel: string[], windows = WINDOWS) =>
+  rel.length > 0 && rel.every((f) => !f.startsWith("..") && !(windows ? path.win32 : path).isAbsolute(f) && !isSensitive(f, windows));
 
 class AcpSession implements AgentSession {
   rpc!: JsonRpc;
@@ -83,7 +87,9 @@ class AcpSession implements AgentSession {
         if (full !== root && !full.startsWith(root + path.sep)) throw new Error("That file is outside the project.");
         return abs;
       }
-      probe = path.dirname(probe);
+      const up = path.dirname(probe);
+      if (up === probe) throw new Error("That file is outside the project.");
+      probe = up;
     }
   }
 
@@ -131,8 +137,7 @@ class AcpSession implements AgentSession {
     const rel = files.map((f) => path.relative(this.a.cwd, path.resolve(this.a.cwd, f)));
     // An edit is only pre-approved when we can see it stays in the project and
     // touches nothing that runs code.
-    const safeEdit = EDITS.has(kind) && rel.length > 0 && rel.every((f) => !f.startsWith("..") && !isSensitive(f));
-    const auto = this.a.mode === "full" || (this.a.mode !== "supervised" && safeEdit);
+    const auto = this.a.mode === "full" || (this.a.mode !== "supervised" && EDITS.has(kind) && safeEdit(rel));
     const allow = p.options.find((o: any) => o.kind === "allow_once") ?? p.options.find((o: any) => o.kind === "allow_always");
     if (auto && allow) return Promise.resolve({ outcome: { outcome: "selected", optionId: allow.optionId } });
     return this.askUser(p.toolCall?.title ?? known?.title ?? "Use a tool", rel.join(", ") || undefined, p.options);
@@ -193,7 +198,7 @@ export const cursor = acpDriver({
   kind: "cursor", name: "Cursor", command: "cursor-agent", fallback: "agent", args: ["acp"], minVersion: "0",
   // Cursor's own settings decide what it asks about, so only offer one mode.
   modes: ["acceptEdits"],
-  install: { mac: ["/bin/sh", "-c", "curl https://cursor.com/install -fsS | bash"], linux: ["/bin/sh", "-c", "curl https://cursor.com/install -fsS | bash"], docs: "https://docs.cursor.com/en/cli/installation" },
+  install: { mac: ["/bin/sh", "-c", "curl https://cursor.com/install -fsS | bash"], linux: ["/bin/sh", "-c", "curl https://cursor.com/install -fsS | bash"], windows: ps("irm 'https://cursor.com/install?win32=true' | iex"), docs: "https://docs.cursor.com/en/cli/installation" },
   login: ["login"], update: ["update"],
   // Grok also installs a command called `agent`; only trust one that says Cursor.
   verify: async (bin) => /cursor/i.test((await run(bin, ["--help"], { timeout: 8000, ok: [1] }).catch(() => ({ stdout: "", stderr: "" }))).stdout),
@@ -206,7 +211,7 @@ export const grok = acpDriver({
   args: ["agent", "stdio"], minVersion: "0",
   meta: (m) => ({ yoloMode: m === "full", autoMode: m === "auto" }),
   modes: ["supervised", "acceptEdits", "auto", "full"],
-  install: { mac: ["/bin/sh", "-c", "curl -fsSL https://x.ai/cli/install.sh | bash"], linux: ["/bin/sh", "-c", "curl -fsSL https://x.ai/cli/install.sh | bash"], docs: "https://docs.x.ai/build/overview" },
+  install: { mac: ["/bin/sh", "-c", "curl -fsSL https://x.ai/cli/install.sh | bash"], linux: ["/bin/sh", "-c", "curl -fsSL https://x.ai/cli/install.sh | bash"], windows: ps("irm https://x.ai/cli/install.ps1 | iex"), docs: "https://docs.x.ai/build/overview" },
   login: ["login"],
 });
 
@@ -215,6 +220,6 @@ export const antigravity = acpDriver({
   // Its own tools edit workspace files without asking, even in its "Ask before
   // edits" mode (seen in 1.6.4), so "Ask first" is not a promise we can make.
   modes: ["acceptEdits", "full"],
-  install: { mac: ["/bin/sh", "-c", "curl -fsSL https://antigravity.google/cli/install.sh | bash"], linux: ["/bin/sh", "-c", "curl -fsSL https://antigravity.google/cli/install.sh | bash"], docs: "https://antigravity.google/docs/cli" },
+  install: { mac: ["/bin/sh", "-c", "curl -fsSL https://antigravity.google/cli/install.sh | bash"], linux: ["/bin/sh", "-c", "curl -fsSL https://antigravity.google/cli/install.sh | bash"], windows: ps("irm https://antigravity.google/cli/install.ps1 | iex"), docs: "https://antigravity.google/docs/cli" },
   login: ["acp", "--login"], update: ["update"],
 });

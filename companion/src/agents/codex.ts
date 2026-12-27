@@ -127,7 +127,7 @@ export const codex: AgentDriver = {
   kind: "codex", name: "Codex", command: "codex", minVersion: "0.100.0",
   // Codex has one workspace-write sandbox, so there is no separate "auto".
   modes: ["supervised", "acceptEdits", "full"],
-  install: { mac: ["npm", "install", "-g", "@openai/codex"], linux: ["npm", "install", "-g", "@openai/codex"], docs: "https://developers.openai.com/codex/cli" },
+  install: { mac: ["npm", "install", "-g", "@openai/codex"], linux: ["npm", "install", "-g", "@openai/codex"], windows: ["npm", "install", "-g", "@openai/codex"], docs: "https://developers.openai.com/codex/cli" },
   login: ["login"], accountEnv: "CODEX_HOME",
   async signedIn(bin, env) {
     if (env?.OPENAI_API_KEY) return true;

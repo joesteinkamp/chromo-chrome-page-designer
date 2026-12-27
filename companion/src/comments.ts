@@ -2,7 +2,7 @@
 import { mkdir, access } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
-import { run, ExecError } from "./exec.js";
+import { NO_HOOKS, run, ExecError } from "./exec.js";
 import { parseEvent, type CommentEvent } from "./comments-model.js";
 import { parseCanvas, type CanvasDoc } from "./canvas-model.js";
 
@@ -62,7 +62,7 @@ export class CommentStore {
   }
 
   private git(args: string[], input?: string) {
-    return run("git", [`--git-dir=${this.dir}`, "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never", ...args], { env: this.env, input, timeout: 60_000 });
+    return run("git", [`--git-dir=${this.dir}`, "-c", NO_HOOKS, "-c", "protocol.ext.allow=never", ...args], { env: this.env, input, timeout: 60_000 });
   }
 
   private init() {

@@ -27,6 +27,7 @@ export default {
     first: story((m) => alone(m)),
     copied: story((m) => alone(m), async () => { navigator.clipboard.writeText = async () => {}; await click("Copy prompt"); }),
     prompt: story((m) => alone(m), async () => { await click("See the prompt"); }),
+    windows: story((m) => { Object.defineProperty(navigator, "platform", { value: "Win32", configurable: true }); alone(m); }, async () => { await click("See the prompt"); }),
     terminal: story((m) => alone(m), async () => { await click("Do it yourself in a terminal"); }),
     "other-agents": story((m) => alone(m, { helper: helper() }), async () => { await click("Use Page Designer from other agents"); }),
     "wrong-code": story((m) => alone(m, { status: { state: "wrong-code" } })),

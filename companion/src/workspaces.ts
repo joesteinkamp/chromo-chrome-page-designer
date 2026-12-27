@@ -2,9 +2,9 @@
  * Before is the user's checkout. After and each variant are separate Git
  * worktrees, or the checkout itself in in-place mode.
  */
-import { cp, mkdir, rm, readdir, lstat, readlink, symlink, copyFile, access, readFile } from "node:fs/promises";
+import { cp, mkdir, rm, readdir, lstat, stat, readlink, symlink, copyFile, access, readFile } from "node:fs/promises";
 import path from "node:path";
-import { run } from "./exec.js";
+import { NO_HOOKS, run, runShell, WINDOWS } from "./exec.js";
 import { Snapshots, applyPatch, type FileChange } from "./snapshots.js";
 
 export interface Workspace {
@@ -25,9 +25,35 @@ export interface StartOptions { copyEnv?: boolean; setupCommand?: string }
 const exists = (p: string) => access(p).then(() => true, () => false);
 const sameFile = (a: string, b: string) => Promise.all([readFile(a), readFile(b)]).then(([x, y]) => x.equals(y), () => false);
 
+/**
+ * Windows links hold full paths, so a plain copy would point After back into
+ * Before. Links into the source tree are pointed at the new one. Junctions
+ * need no special rights, unlike symlinks.
+ */
+export async function copyLink(src: string, dst: string, fromRoot: string, toRoot: string): Promise<void> {
+  const target = path.resolve(path.dirname(src), await readlink(src)), rel = path.relative(fromRoot, target);
+  const inside = !rel.startsWith("..") && !path.isAbsolute(rel), to = inside ? path.join(toRoot, rel) : target;
+  const st = await stat(src).catch(() => null);
+  if (st?.isFile()) return copyFile(src, dst);
+  if (st) await symlink(to, dst, "junction"); // a broken link is left out
+}
+export async function copyTreeRelinked(from: string, to: string, fromRoot = from, toRoot = to): Promise<void> {
+  await mkdir(to, { recursive: true });
+  for (const e of await readdir(from, { withFileTypes: true })) {
+    const a = path.join(from, e.name), b = path.join(to, e.name);
+    if (e.isSymbolicLink()) await copyLink(a, b, fromRoot, toRoot);
+    else if (e.isDirectory()) await copyTreeRelinked(a, b, fromRoot, toRoot);
+    else await copyFile(a, b);
+  }
+}
+
 /** Copy a folder without duplicating disk blocks where the disk allows it. */
-export async function cloneTree(from: string, to: string): Promise<"clone" | "copy"> {
+export async function cloneTree(from: string, to: string, roots?: [string, string]): Promise<"clone" | "copy"> {
   await mkdir(path.dirname(to), { recursive: true });
+  if (WINDOWS) {
+    await copyTreeRelinked(from, to, ...(roots ?? [from, to]));
+    return "copy";
+  }
   if (process.platform === "darwin") {
     try { await run("/bin/cp", ["-cR", from, to]); return "clone"; }
     catch { await rm(to, { recursive: true, force: true }); }
@@ -52,7 +78,7 @@ export class Workspaces {
   static async open(project: string, stateDir: string): Promise<Workspaces> {
     let root = project, isGit = false;
     try {
-      root = (await run("git", ["rev-parse", "--show-toplevel"], { cwd: project })).stdout.trim();
+      root = path.normalize((await run("git", ["rev-parse", "--show-toplevel"], { cwd: project })).stdout.trim());
       await run("git", ["rev-parse", "--verify", "HEAD"], { cwd: project });
       isGit = true;
     } catch { root = project; }
@@ -84,7 +110,7 @@ export class Workspaces {
     const root = path.join(this.stateDir, "worktrees", `${path.basename(this.root)}-${id}`);
     if (await exists(root)) throw new Error(`${root} already exists.`);
     await mkdir(path.dirname(root), { recursive: true });
-    await run("git", ["-c", "core.hooksPath=/dev/null", "worktree", "add", "--detach", root, "HEAD"], { cwd: this.root });
+    await run("git", ["-c", NO_HOOKS, ...(WINDOWS ? ["-c", "core.longpaths=true"] : []), "worktree", "add", "--detach", root, "HEAD"], { cwd: this.root });
     try {
       await this.copyWorkingState(from.root, root);
       const ignored = await this.ignored(from);
@@ -92,8 +118,12 @@ export class Workspaces {
       for (const dir of deps) {
         const target = path.join(root, dir);
         const st = await lstat(path.join(from.root, dir));
-        if (st.isSymbolicLink()) { await symlink(await readlink(path.join(from.root, dir)), target); continue; }
-        await cloneTree(path.join(from.root, dir), target);
+        if (st.isSymbolicLink()) {
+          if (WINDOWS) await copyLink(path.join(from.root, dir), target, from.root, root);
+          else await symlink(await readlink(path.join(from.root, dir)), target);
+          continue;
+        }
+        await cloneTree(path.join(from.root, dir), target, [from.root, root]);
       }
       if (opts.copyEnv) {
         for (const f of await this.envFiles(from)) {
@@ -105,7 +135,7 @@ export class Workspaces {
         id, kind, label, root, cwd: path.join(root, path.relative(this.root, this.project)),
         snapshots: new Snapshots(root, this.stateDir), base: "",
       };
-      if (opts.setupCommand) await run("/bin/sh", ["-c", opts.setupCommand], { cwd: w.cwd, timeout: 600_000 });
+      if (opts.setupCommand) await runShell(opts.setupCommand, { cwd: w.cwd, timeout: 600_000 });
       w.base = await w.snapshots.take();
       this.all.set(id, w);
       return w;
@@ -119,15 +149,19 @@ export class Workspaces {
   private async copyWorkingState(from: string, to: string): Promise<void> {
     const diff = (await run("git", ["-c", "core.quotepath=false", "diff", "--name-only", "--no-renames", "-z", "HEAD"], { cwd: from })).stdout.split("\0");
     const untracked = (await run("git", ["ls-files", "-o", "--exclude-standard", "-z"], { cwd: from })).stdout.split("\0");
-    for (const f of new Set([...diff, ...untracked].filter(Boolean))) {
+    // With core.autocrlf, worktree add writes CRLF where the checkout may hold LF, causing Keep conflicts.
+    const tracked = WINDOWS ? (await run("git", ["ls-files", "-z"], { cwd: from })).stdout.split("\0") : [];
+    for (const f of new Set([...diff, ...untracked, ...tracked].filter(Boolean))) {
       const src = path.join(from, f), dst = path.join(to, f);
       const st = await lstat(src).catch(() => null);
       if (!st) { await rm(dst, { force: true }); continue; }
       if (st.isDirectory()) continue; // submodule or nested repository
       await mkdir(path.dirname(dst), { recursive: true });
       await rm(dst, { force: true });
-      if (st.isSymbolicLink()) await symlink(await readlink(src), dst);
-      else await copyFile(src, dst);
+      if (st.isSymbolicLink()) {
+        if (WINDOWS) await copyLink(src, dst, from, to);
+        else await symlink(await readlink(src), dst);
+      } else await copyFile(src, dst);
     }
   }
 
@@ -163,8 +197,9 @@ export class Workspaces {
     // Only ever delete folders this tool created.
     const safe = path.join(this.stateDir, "worktrees") + path.sep;
     if (!root.startsWith(safe)) throw new Error("Refusing to delete a folder outside the worktree area.");
-    await run("git", ["worktree", "remove", "--force", root], { cwd: this.root }).catch(() => {});
-    await rm(root, { recursive: true, force: true });
+    // git worktree remove may follow junctions into the user's files on Windows.
+    if (!WINDOWS) await run("git", ["worktree", "remove", "--force", root], { cwd: this.root }).catch(() => {});
+    await rm(root, { recursive: true, force: true, ...(WINDOWS ? { maxRetries: 10, retryDelay: 200 } : {}) });
     await run("git", ["worktree", "prune"], { cwd: this.root }).catch(() => {});
   }
 

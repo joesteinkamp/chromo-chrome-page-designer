@@ -1,3 +1,5 @@
+import { WINDOWS } from "../exec.js";
+
 export type PermissionMode = "supervised" | "acceptEdits" | "auto" | "full";
 
 export type AgentEvent =
@@ -38,7 +40,7 @@ export interface AgentDriver {
   minVersion: string;
   modes: PermissionMode[];
   /** Shown to the user, and run only when they click */
-  install: { mac?: string[]; linux?: string[]; docs: string };
+  install: { mac?: string[]; linux?: string[]; windows?: string[]; docs: string };
   login: string[];
   update?: string[];
   /** Variable that points the CLI at a separate account folder, if it has one */
@@ -53,4 +55,9 @@ export interface AgentDriver {
 
 /** Files that run code on the developer's machine. Always confirmed. */
 export const SENSITIVE = /(^|\/)(package\.json|chromo\.config\.json|\.npmrc|\.pnpmfile\.cjs|(vite|next|nuxt|astro|svelte|webpack|rollup|postcss|tailwind|babel|metro|vitest|jest|eslint)\.config\.[cm]?[jt]s|\.husky\/.*|\.git\/.*|\.githooks\/.*|\.env(\..*)?|Makefile|(docker-)?compose.*\.ya?ml|Dockerfile|\.claude\/.*|\.codex\/.*|\.vscode\/tasks\.json)$/;
-export const isSensitive = (p: string) => SENSITIVE.test(p.replace(/\\/g, "/"));
+export const isSensitive = (p: string, windows = WINDOWS) => {
+  const s = p.replace(/\\/g, "/");
+  if (!windows) return SENSITIVE.test(s);
+  const parts = s.toLowerCase().split("/").map((x) => x.replace(/:.*$/, "").replace(/[. ]+$/, ""));
+  return parts.some((x) => /~\d/.test(x)) || new RegExp(SENSITIVE.source, "i").test(parts.join("/"));
+};

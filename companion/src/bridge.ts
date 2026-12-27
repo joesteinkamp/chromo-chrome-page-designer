@@ -4,17 +4,23 @@
  *   agent  <- stdio, MCP ->  `chromo mcp`  <- socket ->  host.ts  <- browser ->  extension
  *
  * The socket is a file only this user can open, so no port is involved and no
- * website can reach it. It exists only while Page Designer is open.
+ * website can reach it. On Windows it is a named pipe with a random name,
+ * written to a file in the user's own folder; Windows lets other accounts see
+ * that a pipe exists, but not write to it. It exists only while Page Designer is open.
  */
+import { randomBytes } from "node:crypto";
 import { chmodSync, unlinkSync } from "node:fs";
-import { mkdir, readdir, stat, unlink } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat, unlink, writeFile } from "node:fs/promises";
 import { connect, createServer, type Socket } from "node:net";
 import path from "node:path";
 import { createInterface } from "node:readline";
+import { WINDOWS } from "./exec.js";
 import { CANVAS_TOOLS, PAGE_TOOLS, serve } from "./mcp.js";
 
-const NAME = /^mcp-\d+\.sock$/;
+const NAME = /^mcp-\d+\.(sock|pipe)$/;
+const PIPE = /^\\\\\.\\pipe\\chromo-mcp-[0-9a-f]{32}$/;
 type Answer = { id: number; result?: string; error?: string };
+type Reply = ((a: Answer) => void) & { close: () => void };
 
 function lines(s: Socket, onLine: (m: any) => void) {
   let buf = "";
@@ -27,9 +33,15 @@ function lines(s: Socket, onLine: (m: any) => void) {
 }
 
 /** Browser side. Passes each request to the extension and its answer back. */
-export async function listen(stateDir: string, ask: (r: { id: number; tool: string; args: unknown }) => void): Promise<(a: Answer) => void> {
+export async function listen(
+  stateDir: string,
+  ask: (r: { id: number; tool: string; args: unknown }) => void,
+  windows = WINDOWS,
+  pipe = `\\\\.\\pipe\\chromo-mcp-${randomBytes(16).toString("hex")}`,
+): Promise<Reply> {
   await mkdir(stateDir, { recursive: true, mode: 0o700 });
-  const file = path.join(stateDir, `mcp-${process.pid}.sock`), waiting = new Map<number, (a: Answer) => void>();
+  const file = path.join(stateDir, `mcp-${process.pid}.${windows ? "pipe" : "sock"}`), addr = windows ? pipe : file;
+  const waiting = new Map<number, (a: Answer) => void>();
   let seq = 0;
   const server = createServer((s) => {
     s.on("error", () => {});
@@ -40,12 +52,15 @@ export async function listen(stateDir: string, ask: (r: { id: number; tool: stri
     });
   });
   await unlink(file).catch(() => {});
-  await new Promise<void>((ok, no) => { server.once("error", no); server.listen(file, ok); });
-  chmodSync(file, 0o600);
+  await new Promise<void>((ok, no) => { server.once("error", no); server.listen(addr, ok); });
+  if (windows) await writeFile(file, pipe, { mode: 0o600 });
+  else chmodSync(file, 0o600);
   const gone = () => { try { unlinkSync(file); } catch { /* already gone */ } };
   process.on("exit", gone);
   for (const s of ["SIGTERM", "SIGINT", "SIGHUP"] as const) process.on(s, () => process.exit(0));
-  return (a) => { waiting.get(a.id)?.(a); waiting.delete(a.id); };
+  const reply = ((a: Answer) => { waiting.get(a.id)?.(a); waiting.delete(a.id); }) as Reply;
+  reply.close = () => { server.close(); gone(); };
+  return reply;
 }
 
 const CLOSED = "Page Designer is not open. Ask the user to open its side panel in the browser, then try again.";
@@ -55,7 +70,17 @@ async function open(stateDir: string): Promise<Socket> {
   const files = (await readdir(stateDir).catch(() => [])).filter((f) => NAME.test(f)).map((f) => path.join(stateDir, f));
   const dated = await Promise.all(files.map(async (f) => ({ f, at: await stat(f).then((s) => s.mtimeMs, () => 0) })));
   for (const { f } of dated.sort((a, b) => b.at - a.at)) {
-    const s = await new Promise<Socket | null>((ok) => { const c = connect(f); c.once("connect", () => ok(c)); c.once("error", (e: NodeJS.ErrnoException) => { if (e.code === "ECONNREFUSED") void unlink(f).catch(() => {}); ok(null); }); });
+    const isPipe = f.endsWith(".pipe");
+    const addr = isPipe ? (await readFile(f, "utf8").catch(() => "")).trim() : f;
+    if (isPipe && (!addr || (WINDOWS && !PIPE.test(addr)))) { void unlink(f).catch(() => {}); continue; }
+    const s = await new Promise<Socket | null>((ok) => {
+      const c = connect(addr);
+      c.once("connect", () => ok(c));
+      c.once("error", (e: NodeJS.ErrnoException) => {
+        if (e.code === "ECONNREFUSED" || (isPipe && e.code === "ENOENT")) void unlink(f).catch(() => {});
+        ok(null);
+      });
+    });
     if (s) return s;
   }
   throw new Error(CLOSED);

@@ -156,7 +156,7 @@ export const groups: Array<{ title: string; pages: DocPage[] }> = [
   ] },
   { title: "Other pages", pages: [
     { id: "popup", title: "Popup", module: "small", size: [320, 330], covers: ["Popup"], about: "Opens from the toolbar icon when the side panel is closed.", stories: [s("popup", "Popup")] },
-    { id: "options", title: "Options", module: "small", size: [640, 760], covers: ["Options", "OnlineRelay"], about: "The extension's settings page.", stories: [s("empty", "First time"), s("key", "Key shown"), s("saved", "Saved"), s("failed", "Did not save"), s("relay", "Online relay on")] },
+    { id: "options", title: "Options", module: "small", size: [640, 760], covers: ["Options", "OnlineRelay"], about: "The extension's settings page.", stories: [s("empty", "First time"), s("saved", "Saved"), s("failed", "Did not save"), s("relay", "Online relay on")] },
   ] },
 ];
 export const pages = groups.flatMap((g) => g.pages);

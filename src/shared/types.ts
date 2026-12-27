@@ -243,7 +243,7 @@ export interface TokenChange extends BaseChange {
   to: string;
 }
 
-/** A CSS custom property defined on :root, surfaced in the Tokens tab */
+/** A CSS custom property defined on :root */
 export interface PageToken {
   name: string;
   value: string;

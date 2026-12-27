@@ -20,7 +20,6 @@ import type {
   DuplicateChange,
   CommentChange,
   PropChange,
-  TokenChange,
 } from "../shared/types";
 
 let changes: Change[] = [];
@@ -441,41 +440,6 @@ export function recordPropChange(
     fromType,
     to,
     toType,
-  };
-  changes.push(change);
-  redoStack = [];
-  broadcastChanges();
-  return change;
-}
-
-export function recordTokenChange(
-  name: string,
-  from: string,
-  to: string
-): Change {
-  // Coalesce repeated edits of the same token
-  for (let i = changes.length - 1; i >= 0; i--) {
-    const c = changes[i];
-    if (c.type === "token" && c.name === name) {
-      c.to = to;
-      c.timestamp = Date.now();
-      c.description = `Changed design token ${name} from "${truncate(c.from)}" to "${truncate(to)}"`;
-      if (c.from === to) {
-        changes.splice(i, 1);
-      }
-      broadcastChanges();
-      return c;
-    }
-  }
-
-  const change: TokenChange = {
-    ...makeBase(),
-    selector: ":root",
-    description: `Changed design token ${name} from "${truncate(from)}" to "${truncate(to)}"`,
-    type: "token",
-    name,
-    from,
-    to,
   };
   changes.push(change);
   redoStack = [];

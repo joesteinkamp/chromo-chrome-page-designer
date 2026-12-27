@@ -1,6 +1,6 @@
 # Page Designer v2 plan
 
-**Status:** Milestones 0–7 are built and merged, `chromo` 0.4.1 is on npm (December 26, 2026), and Windows companion support is prepared for 0.4.2 (pending PR CI and release). This plan was checked against the code, and the gaps found were fixed. The open items need an account, a device or a person:
+**Status:** Milestones 0–7 are built and merged, and `chromo` 0.4.2 is on npm (December 26, 2026). This plan was checked against the code, and the gaps found were fixed. The open items need an account, a device or a person:
 
 - **Cursor and Grok Build** need an install and a sign-in. Their drivers are tested only against stand-ins for the real programs.
 - **Pushing `chromo/comments` to GitLab.** GitHub is tested for real, including several people sending at once. A server that refuses the push is tested locally.
@@ -8,7 +8,7 @@
 - **How trackpad pan and zoom feel.** Frame times are measured (`e2e/canvas-scale.mjs`).
 - **Windows with a live browser.** Chrome starting the helper, the folder dialog, hidden console windows and real agents still need a person on Windows.
 
-**Tested since:** a Next.js 16 + React 19 + Tailwind v4 app end to end (`e2e/next-tailwind.mjs`); Ubuntu 24.04, with the companion's tests, nine browser tests and Btrfs clones; Docker Compose on a fixed port; and the setup prompt (Claude Code) and local MCP (Claude Code and Codex) with the real agents.
+**Tested since:** a Next.js 16 + React 19 + Tailwind v4 app end to end (`e2e/next-tailwind.mjs`); Ubuntu 24.04, with the companion's tests, nine browser tests and Btrfs clones; Docker Compose on a fixed port; the setup prompt (Claude Code) and local MCP (Claude Code and Codex) with the real agents; and the companion's Windows tests on a Windows runner (Node 20 and 24).
 
 **Found by testing and checking, now fixed:**
 

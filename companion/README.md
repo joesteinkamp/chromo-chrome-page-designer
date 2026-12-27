@@ -12,7 +12,7 @@ Open the **Agent** tab in the extension's side panel, choose **Copy prompt** and
 npx chromo@latest setup <extension id> --project <your website folder>
 ```
 
-After that you add and open projects in the panel. This works on macOS and Linux.
+After that you add and open projects in the panel. This works on macOS, Linux and Windows.
 
 To start it by hand instead, run `npx chromo` in your project folder and paste the code it prints.
 
@@ -37,8 +37,8 @@ To start it by hand instead, run `npx chromo` in your project folder and paste t
 
 ## Safety
 
-- Setup adds one small file to each Chrome-based browser's data folder and a copy of this program to `~/.chromo`. Only the extension you name can use it, and it opens only folders you or your agent added.
-- Agents you run elsewhere reach Page Designer through a socket file that only your user account can open, and only while Page Designer is open.
+- Setup adds one small file to each Chrome-based browser's data folder (on Windows, registry entries under your user instead) and a copy of this program to `~/.chromo`. Only the extension you name can use it, and it opens only folders you or your agent added.
+- Agents you run elsewhere reach Page Designer through a socket file (a named pipe on Windows) that only your user account can open, and only while Page Designer is open.
 - It accepts connections only from your own computer, and only with the pairing code.
 - It never reads or stores your agents' logins.
 - Agents can edit files and run commands in your project. Choose how much they may do without asking in the side panel.

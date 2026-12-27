@@ -29,11 +29,11 @@ Separate Vite entry points:
 |---|---|---|---|
 | **Content Script** | `src/content/main.ts` | Injected into every page | Vanilla TS only (no React). Manages overlay, element picker, drag/resize, inline edit. Bundled as IIFE. |
 | **Side Panel** | `src/panel/index.tsx` | Chrome Side Panel API | React app. Figma-like property inspector. Communicates with content script via `chrome.runtime.sendMessage`. |
-| **Background Worker** | `src/background/service-worker.ts` | Service worker | Message relay between content script and side panel. Handles storage, AI API calls, screenshots. |
+| **Background Worker** | `src/background/service-worker.ts` | Service worker | Message relay between content script and side panel. Handles storage and screenshots. |
 | **Popup** | `src/popup/index.tsx` | Browser action popup | Minimal — just opens side panel. |
 | **Canvas** | `src/canvas/index.tsx` | Extension page | React app. Pages as static snapshots plus editable designs. State in `store.ts`, geometry in `geometry.ts`. |
 | **Before** | `src/before/index.ts` | Extension page in an iframe | Shows the stored Before snapshot while B is held. |
-| **Options** | `src/options/index.tsx` | Options page | API key and preferences (Phase 5). |
+| **Options** | `src/options/index.tsx` | Options page | Preferences and the online relay. |
 
 ### Communication Flow
 
@@ -49,7 +49,8 @@ All cross-context messages use the discriminated union type in `src/shared/messa
 
 - `companion/` is the Node program run in the user's project. It runs agents, worktrees, dev servers, the canvas file and Git comments. Its pure modules (`canvas-model`, `comments-model`, `protocol`) are imported by the extension too.
 - `chromo setup` installs `companion/src/host.ts` as a native messaging host, which starts projects as detached `cli.js --managed` programs. It may only start folders in the saved list (picked by the user, or added with `setup --project`). `src/agent/setup-prompt.ts` holds the prompt people paste into their agent; keep it in step with `companion/src/cli.ts`. Raise `OLDEST` in `companion-client.ts` when the extension needs a newer helper.
-- Agents started elsewhere use `chromo mcp` (`companion/src/bridge.ts`): stdio → a socket in `~/.chromo` → `host.ts` → `src/background/mcp.ts`. Tools are listed in `companion/src/mcp.ts`. The line is open only while the side panel or canvas is. `relay/` is the separate online relay, off by default (Options page).
+- Agents started elsewhere use `chromo mcp` (`companion/src/bridge.ts`): stdio → a socket (a named pipe on Windows) → `host.ts` → `src/background/mcp.ts`. Tools are listed in `companion/src/mcp.ts`. The line is open only while the side panel or canvas is. `relay/` is the separate online relay, off by default (Options page).
+- `companion/src/windows.ts` holds what Windows does differently. Start child programs only through `start` / `startShell` in `companion/src/exec.ts` (never a bare `spawn`). `companion/test/windows.test.mjs` runs only in the Windows workflow (`.github/workflows/windows.yml`).
 - `src/shared/app.ts` defines calls between extension pages and the worker (`app()`, `rpc()` for the companion). `messages.ts` is only for page editing. Web pages may call only handlers registered with `fromPages`.
 - `src/background/tab-pool.ts` owns the hidden tabs. Hidden tabs run no animation frames (`settle-shim.ts` helps), and Chrome freezes them in a collapsed group unless they hold a lock (`awake` in `v2.ts`).
 - Snapshots of deployed sites are never stored, and form values there are always masked (`serializer.ts`).
@@ -87,9 +88,9 @@ All cross-context messages use the discriminated union type in `src/shared/messa
 src/shared/          # Types, messages, constants shared across all contexts
 src/content/         # Content script (vanilla TS) — overlay, picker, interactions
 src/panel/           # Side panel React app — property inspector, change log
-src/background/      # Service worker — message relay, storage, AI, screenshots
+src/background/      # Service worker — message relay, storage, screenshots
 src/popup/           # Popup (React) — opens side panel
-src/options/         # Options page (React) — API key config
+src/options/         # Options page (React) — preferences and the online relay
 src/agent/           # Agent, setup and comment panels, shared by side panel and canvas
 src/canvas/          # Canvas page
 companion/           # The `chromo` command

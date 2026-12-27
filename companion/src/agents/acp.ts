@@ -6,7 +6,7 @@ import { run, WINDOWS } from "../exec.js";
 import { JsonRpc } from "./jsonrpc.js";
 import { isSensitive, type AgentDriver, type AgentSession, type ModelInfo, type PermissionMode, type StartArgs } from "./types.js";
 
-const clientInfo = { name: "chromo", title: "Page Designer", version: "0.4.1" };
+const clientInfo = { name: "chromo", title: "Page Designer", version: "0.4.2" };
 const EDITS = new Set(["edit", "delete", "move"]);
 const ps = (script: string) => ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script];
 /** Stays in the project and touches nothing that runs code. On Windows, another drive gives a full path. */
